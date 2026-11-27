@@ -47,8 +47,7 @@ void pruebaMotor::iniciar(int nivel) {
 }
 
 // Teclas de movimiento: se guarda si estan presionadas o no.
-// La paleta se mueve cada cuadro mientras la tecla siga abajo (movimiento fluido).
-// >>> EXTENSION: aqui se agregan mas teclas (pausa, disparo laser, etc.)
+// La paleta se mueve cada cuadro mientras la tecla siga abajo.
 void pruebaMotor::manejarTecla(int tecla, bool presionada) {
     Paleta *paleta = motor->getPaleta();
 
@@ -61,7 +60,7 @@ void pruebaMotor::manejarTecla(int tecla, bool presionada) {
 
 void pruebaMotor::keyPressEvent(QKeyEvent *event) {
     if (event->isAutoRepeat()) {
-        return;                       // se ignora la repeticion automatica del teclado
+        return;
     }
     manejarTecla(event->key(), true);
     QGraphicsView::keyPressEvent(event);

@@ -11,7 +11,7 @@ Paleta::Paleta(QGraphicsScene *nuevaEscena)
 {
     item = escena->addRect(0, 0, Config::PALETA_ANCHO, Config::PALETA_ALTO);
 
-    // Acero con borde neon cyan
+    // color de la paleta
     QLinearGradient degradado(0, 0, 0, 1);
     degradado.setCoordinateMode(QGradient::ObjectBoundingMode);
     degradado.setColorAt(0.0, QColor("#b9c6d3"));
