@@ -8,7 +8,8 @@
 
 Pelota::Pelota(QGraphicsScene *nuevaEscena)
     : escena(nuevaEscena), item(nullptr), vx(0), vy(0),
-      velocidad(Config::PELOTA_VELOCIDAD)
+      velocidad(Config::PELOTA_VELOCIDAD), velocidadBase(Config::PELOTA_VELOCIDAD),
+      siguiente(nullptr), id(0)
 {
     const double d = Config::PELOTA_DIAMETRO;
     item = escena->addEllipse(0, 0, d, d);
@@ -43,9 +44,17 @@ void Pelota::fijarDireccion(double gradosDesdeVertical)
 
 void Pelota::reiniciar(double x, double y)
 {
-    velocidad = Config::PELOTA_VELOCIDAD;
+    velocidad = velocidadBase;
     item->setPos(x, y);
     fijarDireccion(Config::PELOTA_ANGULO_INICIAL);
+}
+
+// Sale desde (x, y) con el angulo pedido. Lo usa el power-up de multipelota.
+void Pelota::lanzar(double x, double y, double gradosDesdeVertical)
+{
+    velocidad = velocidadBase;
+    item->setPos(x, y);
+    fijarDireccion(gradosDesdeVertical);
 }
 
 void Pelota::mover()
@@ -53,67 +62,51 @@ void Pelota::mover()
     item->setPos(item->x() + vx, item->y() + vy);
 }
 
-// Paredes :true si cayo abajo
+// La fisica vive en FisicaBola (fisicabola.cpp). Aqui solo se pasa y se devuelve el resultado.
+
+// Paredes: true si cayo abajo
 bool Pelota::rebotarParedes()
 {
-    const double d = Config::PELOTA_DIAMETRO;
-
-    if (item->x() <= 0) {
-        item->setX(0);
-        vx = qAbs(vx);
-    } else if (item->x() + d >= Config::ESCENA_ANCHO) {
-        item->setX(Config::ESCENA_ANCHO - d);
-        vx = -qAbs(vx);
-    }
-
-    if (item->y() <= 0) {
-        item->setY(0);
-        vy = qAbs(vy);
-    }
-
-    return item->y() + d >= Config::ESCENA_ALTO;
+    BolaDatos d = datos();
+    bool cayo = FisicaBola::rebotarParedes(d);
+    aplicarDatos(d);
+    return cayo;
 }
-
 
 bool Pelota::rebotarContraRect(const QRectF &obstaculo)
 {
-    QRectF r = rect();
-    if (!r.intersects(obstaculo)) {
-        return false;
-    }
-
-    double solapeX = qMin(r.right(), obstaculo.right()) - qMax(r.left(), obstaculo.left());
-    double solapeY = qMin(r.bottom(), obstaculo.bottom()) - qMax(r.top(), obstaculo.top());
-
-    if (solapeX < solapeY) {
-        vx = (r.center().x() < obstaculo.center().x()) ? -qAbs(vx) : qAbs(vx);
-    } else {
-        vy = (r.center().y() < obstaculo.center().y()) ? -qAbs(vy) : qAbs(vy);
-    }
-    return true;
+    BolaDatos d = datos();
+    bool choco = FisicaBola::rebotarContraRect(d, obstaculo);
+    aplicarDatos(d);
+    return choco;
 }
-
 
 bool Pelota::rebotarConPaleta(const QRectF &paleta)
 {
-    if (vy <= 0) {
-        return false;                       // solo cuando la pelota baja
-    }
-    QRectF r = rect();
-    if (!r.intersects(paleta)) {
-        return false;
-    }
-    if (r.center().y() > paleta.center().y()) {
-        return false;                       // golpe por debajo: ya se paso la paleta
-    }
+    BolaDatos d = datos();
+    bool choco = FisicaBola::rebotarConPaleta(d, paleta);
+    aplicarDatos(d);
+    return choco;
+}
 
+BolaDatos Pelota::datos() const
+{
+    BolaDatos d;
+    d.x = item->x();
+    d.y = item->y();
+    d.vx = vx;
+    d.vy = vy;
+    d.velocidad = velocidad;
+    d.id = id;
+    return d;
+}
 
-    double offset = (r.center().x() - paleta.center().x()) / (paleta.width() / 2.0);
-    offset = qBound(-1.0, offset, 1.0);
-
-    fijarDireccion(offset * Config::PELOTA_ANGULO_MAX);
-    item->setY(paleta.top() - Config::PELOTA_DIAMETRO);
-    return true;
+void Pelota::aplicarDatos(const BolaDatos &d)
+{
+    item->setPos(d.x, d.y);
+    vx = d.vx;
+    vy = d.vy;
+    velocidad = d.velocidad;
 }
 
 void Pelota::setVelocidad(double nuevaVelocidad)

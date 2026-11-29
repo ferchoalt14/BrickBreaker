@@ -98,23 +98,32 @@ void GestorUsuarios::cargar()
         if (!linea.empty() && linea.back() == '\r') {
             linea.pop_back();
         }
-        std::size_t pos = linea.find(';');
-        if (pos == std::string::npos || pos == 0 || pos + 1 >= linea.size()) {
-            continue;
+        // Formato: nombre;hash;historiaVista;nivelesCompletados;euroDolares
+        // (las tres ultimas columnas son opcionales: asi se leen archivos viejos)
+        std::string campos[5];
+        int cantidadCampos = 0;
+        std::size_t inicio = 0;
+        while (cantidadCampos < 5) {
+            std::size_t pos = linea.find(';', inicio);
+            if (pos == std::string::npos) {
+                campos[cantidadCampos++] = linea.substr(inicio);
+                break;
+            }
+            campos[cantidadCampos++] = linea.substr(inicio, pos - inicio);
+            inicio = pos + 1;
         }
-        QString nombre = QString::fromStdString(linea.substr(0, pos));
-        std::string resto = linea.substr(pos + 1);
-
-
-        std::size_t pos2 = resto.find(';');
-        bool vista = false;
-        if (pos2 != std::string::npos) {
-            vista = (resto.substr(pos2 + 1) == "1");
-            resto = resto.substr(0, pos2);
+        if (cantidadCampos < 2 || campos[0].empty() || campos[1].empty()) {
+            continue;   // linea danada, se ignora
         }
-        QString hash = QString::fromStdString(resto);
+
+        QString nombre = QString::fromStdString(campos[0]);
+        QString hash = QString::fromStdString(campos[1]);
+        bool vista = (cantidadCampos >= 3 && campos[2] == "1");
+        int niveles = (cantidadCampos >= 4) ? QString::fromStdString(campos[3]).toInt() : 0;
+        int euros = (cantidadCampos >= 5) ? QString::fromStdString(campos[4]).toInt() : 0;
+
         if (buscar(nombre) == nullptr) {
-            agregarAlFinal(new Usuario(nombre, hash, vista));
+            agregarAlFinal(new Usuario(nombre, hash, vista, niveles, euros));
         }
     }
 }
@@ -133,7 +142,9 @@ bool GestorUsuarios::guardar() const
     while (actual != nullptr) {
         archivo << actual->getNombre().toStdString() << ';'
                 << actual->getHashClave().toStdString() << ';'
-                << (actual->getHistoriaVista() ? '1' : '0') << '\n';
+                << (actual->getHistoriaVista() ? '1' : '0') << ';'
+                << actual->getNivelesCompletados() << ';'
+                << actual->getEuroDolares() << '\n';
         actual = actual->getSiguiente();
     }
     archivo.flush();
@@ -203,4 +214,53 @@ bool GestorUsuarios::marcarHistoriaVista(const QString &nombre)
     }
     u->setHistoriaVista(true);
     return guardar();
+}
+
+// ---------- Progreso por niveles ----------
+
+int GestorUsuarios::nivelesCompletados(const QString &nombre) const
+{
+    Usuario *u = buscar(nombre);
+    return (u != nullptr) ? u->getNivelesCompletados() : 0;
+}
+
+// Solo sube el progreso: repetir un nivel viejo no lo borra.
+bool GestorUsuarios::marcarNivelCompletado(const QString &nombre, int nivel)
+{
+    Usuario *u = buscar(nombre);
+    if (u == nullptr) {
+        return false;
+    }
+    if (nivel > u->getNivelesCompletados()) {
+        u->setNivelesCompletados(nivel);
+        return guardar();
+    }
+    return true;
+}
+
+// ---------- EuroDolares ----------
+
+int GestorUsuarios::euroDolares(const QString &nombre) const
+{
+    Usuario *u = buscar(nombre);
+    return (u != nullptr) ? u->getEuroDolares() : 0;
+}
+
+// Suma (o resta, si es negativo) al saldo del usuario y lo guarda en el archivo.
+// El saldo nunca baja de cero.
+bool GestorUsuarios::sumarEuroDolares(const QString &nombre, int cantidad)
+{
+    Usuario *u = buscar(nombre);
+    if (u == nullptr) {
+        return false;
+    }
+    int nuevoSaldo = u->getEuroDolares() + cantidad;
+    u->setEuroDolares(nuevoSaldo < 0 ? 0 : nuevoSaldo);
+    return guardar();
+}
+
+// El nivel 1 siempre esta abierto; los demas piden haber superado el anterior.
+bool GestorUsuarios::nivelDesbloqueado(const QString &nombre, int nivel) const
+{
+    return nivel <= 1 || nivelesCompletados(nombre) >= nivel - 1;
 }

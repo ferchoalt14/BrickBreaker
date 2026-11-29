@@ -10,6 +10,7 @@
 enum class TipoBloque {
     Normal,          // se rompe con 1 golpe
     Reforzado,       // se rompe con 2 golpes (cambia de color al daniarse)
+    Blindado,        // se rompe con 3 golpes (cambia de color en cada golpe)
     Indestructible   // obstaculo fijo
 };
 
@@ -20,6 +21,8 @@ private:
     QGraphicsScene *escena;
     QGraphicsRectItem *item;   // objeto grafico (se elimina al destruir el ladrillo)
     TipoBloque tipo;
+    double ancho;              // tamano propio: cada nivel usa ladrillos de distinto tamano
+    double alto;
     int golpesRestantes;
     bool activo;
 
@@ -31,12 +34,15 @@ public:
     Bloque(const Bloque&) = delete;             // evita copiar punteros por error
     Bloque& operator=(const Bloque&) = delete;
 
-    void crear(QGraphicsScene *escena, double x, double y, TipoBloque tipo);
+    void crear(QGraphicsScene *escena, double x, double y, TipoBloque tipo,
+               double ancho, double alto);
+    void moverA(double x);     // cambia solo la X (filas moviles del nivel 3)
     bool recibirGolpe();       // devuelve true si el ladrillo se destruyo
     void destruir();           // libera SOLO este ladrillo (objeto grafico)
 
     bool estaActivo() const { return activo; }
     bool esDestructible() const { return tipo != TipoBloque::Indestructible; }
+    TipoBloque getTipo() const { return tipo; }
     QRectF rect() const;       // posicion y tamanio en la escena
 };
 

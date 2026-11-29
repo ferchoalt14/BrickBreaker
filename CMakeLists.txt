@@ -23,10 +23,17 @@ qt_add_executable(BrickBreaker
     storyscreen.h storyscreen.cpp
     menuscreen.h menuscreen.cpp
     mapscreen.h mapscreen.cpp
+    winscreen.h winscreen.cpp
+    losescreen.h losescreen.cpp
+    resultado.h
     usuario.h usuario.cpp
     gestorusuarios.h gestorusuarios.cpp
     resources.qrc
     powerup.h powerup.cpp
+    estructuras.h
+    fisicabola.h fisicabola.cpp
+    hilofisicas.h hilofisicas.cpp
+    pausescreen.h pausescreen.cpp
 )
 
 target_link_libraries(BrickBreaker PRIVATE

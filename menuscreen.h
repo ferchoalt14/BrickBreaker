@@ -14,6 +14,7 @@ class MenuScreen : public QWidget
 public:
     explicit MenuScreen(QWidget *parent = nullptr);
     void setUsuario(const QString &usuario);
+    void setEuroDolares(int cantidad);      // saldo que se muestra bajo el titulo
 
 signals:
     void mapaClicked();
@@ -29,6 +30,7 @@ private:
     QPixmap fondo;
     QLabel *lblTitulo;
     QLabel *lblMensaje;
+    QLabel *lblSaldo;
     QPushButton *btnMapa;
     QPushButton *btnConfiguracion;
     QPushButton *btnPerfil;

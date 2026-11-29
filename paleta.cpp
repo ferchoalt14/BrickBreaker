@@ -49,9 +49,9 @@ void Paleta::actualizar()
 
 void Paleta::limitarAPantalla()
 {
-    double maximo = escena->width() - item->rect().width();
-    if (item->x() < 0) {
-        item->setX(0);
+    double maximo = Config::CAMPO_X_MAX - item->rect().width();
+    if (item->x() < Config::CAMPO_X_MIN) {
+        item->setX(Config::CAMPO_X_MIN);
     } else if (item->x() > maximo) {
         item->setX(maximo);
     }

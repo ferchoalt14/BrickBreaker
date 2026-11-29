@@ -4,44 +4,125 @@
 #include <QObject>
 #include <QGraphicsScene>
 #include <QTimer>
+#include <QElapsedTimer>
+#include <QThread>
+#include <QPointF>
 #include "bloque.h"
 #include "paleta.h"
 #include "pelota.h"
+#include "powerup.h"
+#include "estructuras.h"
+#include "hilofisicas.h"
+#include "resultado.h"
 
 // Coordina las piezas: la escena, la paleta, la pelota y la matriz de ladrillos.
-// Cada pieza vive en su propia clase; aqui solo se decide que pasa en cada cuadro.
+// Cada pieza vive en su propia clase; aqui se deciden las REGLAS de la partida
+// (vidas, puntos, tiempo, victoria y derrota), cada una en su propia funcion.
 class MotorJuego : public QObject
 {
     Q_OBJECT
 private:
     QGraphicsScene *escena;
     QTimer *timer;
+    QElapsedTimer reloj;       // tiempo real transcurrido de la partida
     Paleta *paleta;
-    Pelota *pelota;
+    Pelota *pelota;            // la pelota ORIGINAL (si cae, se pierde una vida)
+    Pelota *extras;            // lista enlazada de pelotas extra (multipelota)
+    GestorPowerUps *powerUps;  // capsulas, cola de temporizadores e iconos
+
+    // Hilo secundario (QThread) que calcula las fisicas de las pelotas extra
+    QThread *hilo;
+    TrabajadorFisicas *trabajador;
+    bool esperandoCalculo;     // true mientras el hilo aun no responde
+    int siguienteIdExtra;
+
+    // Inventario de bolas extra: PILA (la ultima guardada es la primera en usarse)
+    Pila<int> reservaBolas;
+    int contadorBolasExtra;
 
     int filas;
     int columnas;
     Bloque **matriz;           // matriz dinamica con punteros dobles (new / delete[])
     int bloquesRestantes;      // ladrillos destructibles que quedan
-    long int cuadros;
-    int tiempoS;
+    double anchoBloque;        // tamano de los ladrillos del nivel actual
+    double altoBloque;
 
-    void crearNivelBasico();
-    void crearNivel2();
+    // Filas moviles (nivel 3): un desplazamiento y una direccion por fila (arreglos dinamicos)
+    double *desplazFilas;      // cuanto se ha movido cada fila respecto a su lugar original
+    int *dirFilas;             // +1 = derecha, -1 = izquierda
+    double velocidadFilas;     // 0 = las filas no se mueven
+
+    // Aceleracion progresiva de la pelota (nivel 3)
+    double velocidadInicial;   // velocidad con la que empieza el nivel
+    double velocidadActual;    // velocidad ahora (sube con el tiempo)
+    double velocidadMaxima;
+    double aceleracion;        // multiplicador; 1.0 = no acelera
+    int ultimaAceleracionS;
+
+    // Pausa: el reloj de la partida NO cuenta el tiempo pausado
+    bool pausado;
+    qint64 msPausados;         // total de milisegundos que estuvo en pausa
+    qint64 inicioPausaMs;
+
+    // Estado de la partida
+    int nivelActual;
+    int vidas;
+    int puntos;
+    int tiempoLimiteS;
+    int ultimoSegundo;
+    bool enJuego;
+
+    // ---- Construccion del nivel ----
+    void crearNivel(int nivel);
     TipoBloque tipoParaCelda(int fila, int columna, int nivel) const;
+    bool celdaVacia(int fila, int columna, int nivel) const;   // true = ahi no va ladrillo
+    bool filaMovil(int fila, int nivel) const;                 // true = la fila se desplaza
     void liberarBloques();
-    void procesarBloques();
+    void moverFilasMoviles();
+    void acelerarPelotas();
+    qint64 ahoraMs() const;    // milisegundos de juego (sin contar la pausa)
+
+    // ---- Reglas del juego (una funcion por regla) ----
+    void procesarBloques(Pelota *bola);
+    void aplicarGolpe(int fila, int columna, const QPointF &centroBola);
+    void registrarDestruccion(const QRectF &rectBloque);
+    int vidasTotales() const;
+    void pedirCalculoExtras();
+    bool promoverExtra();
+    void crearMuros();
+    Pelota* buscarExtra(int id) const;
+    void quitarExtra(Pelota *objetivo);
     void reiniciarPelota();
+    void sumarPuntos(int cantidad);
+    void perderVida();
+    void revisarTiempo();
+    void terminarPorVictoria();
+    void terminarPorDerrota(RazonDerrota razon);
+
+    // ---- Efectos de power-ups (ver REPISA DE POWER-UPS en powerup.h) ----
+    void crearExtras();
+    void liberarExtras();
+    void actualizarTamanoPaleta();
+    void dispararLaser(int fila, int columna, const QRectF &rectGolpeado, const QPointF &centroBola);
+    void dibujarRayo(const QPointF &desde, const QPointF &hasta);
 
 private slots:
     void actualizarFrame();    // se ejecuta cada FRAME_MS milisegundos
+    void aplicarCalculo(SalidaFisica resultado);   // llega del hilo de fisicas
+    void aplicarPowerUp(TipoPowerUp tipo);   // >>> REPISA DE POWER-UPS (2/3)
+    void quitarPowerUp(TipoPowerUp tipo);    // >>> REPISA DE POWER-UPS (3/3)
 
 signals:
-    // >>> EXTENSION: conectar estas senales para puntaje, vidas y pantallas de fin
+    void pedirCalculo(EntradaFisica entrada);      // se envia al hilo de fisicas
+    // >>> REPISA DE SENALES: conectar aqui sonidos, efectos, power-ups, etc.
     void bloqueDestruido();
     void pelotaPerdida();
-    void nivelCompletado();
     void segundoTranscurrido(int tiempoRestante);
+    void vidasCambiaron(int vidas);
+    void puntosCambiaron(int puntos);
+    void nivelGanado(int nivel, int puntos, int tiempoUsadoS);
+    void nivelPerdido(int nivel, RazonDerrota razon, int bloquesFaltantes, int puntos);
+
 public:
     explicit MotorJuego(QObject *padre = nullptr);
     ~MotorJuego() override;
@@ -52,6 +133,10 @@ public:
 
     void iniciar(int nivel);
     void detener();
+    void pausar();             // congela pelotas, ladrillos, power-ups y cronometro
+    void reanudar();
+    bool estaPausado() const { return pausado; }
+    bool estaEnJuego() const { return enJuego; }
 };
 
 #endif // MOTORJUEGO_H
