@@ -5,6 +5,7 @@
 #include <QPixmap>
 #include <QLabel>
 #include <QPushButton>
+#include <QTimer>
 
 // Pantalla de victoria (fondo winScreen): nivel, puntaje y tiempo.
 class WinScreen : public QWidget
@@ -32,8 +33,19 @@ private:
     QPixmap fondo;
     QLabel *lblTitulo;
     QLabel *lblDatos;
-    QLabel *lblPremio;          // "+50 EuroDolares" ganados en este nivel
-    QLabel *lblSaldo;           // saldo total de la cuenta
+    QLabel *lblIconoEuro;       // logo de EuroDolares (PNG con fondo transparente)
+    QLabel *lblPremio;          // "+ 50" ganados en este nivel (sube contando)
+    QLabel *lblSaldo;           // saldo total de la cuenta (tambien sube contando)
+
+    // Animacion de suma: los numeros suben de a poco hasta el premio
+    QTimer *timerPremio;
+    int premioObjetivo;
+    int premioActual;
+    int pasoPremio;
+    int saldoInicial;           // saldo antes de ganar este nivel
+
+    void actualizarTextosPremio();
+    void avanzarPremio();
     QPushButton *btnSiguiente;
     QPushButton *btnRepetir;
     QPushButton *btnMapa;

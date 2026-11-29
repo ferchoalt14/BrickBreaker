@@ -22,6 +22,9 @@ private:
     QLabel *lblVidas;
     QLabel *lblPuntos;
     QLabel *lblNivel;
+    QLabel *lblDev;            // "DEV": aviso visible solo en modo desarrollador
+    int esquemaControles;      // Config::ESQUEMA_FLECHAS o ESQUEMA_WASD
+    bool modoDev;
     PauseScreen *panelPausa;   // menu de pausa (solo se abre con Escape)
     int nivelActual;
 
@@ -54,6 +57,11 @@ public:
     explicit pruebaMotor(QWidget *parent = nullptr);
     ~pruebaMotor() override;
     void iniciar(int nivel);
+
+    // Cual par de teclas mueve la paleta (se elige en Configuracion)
+    void setEsquemaControles(int esquema) { esquemaControles = esquema; }
+    // Modo desarrollador (solo si Config::DEV_MODO_DISPONIBLE): vidas infinitas y tecla P = pasar el nivel
+    void setModoDev(bool activo);
 };
 
 #endif // PRUEBAMOTOR_H

@@ -15,7 +15,7 @@ MotorJuego::MotorJuego(QObject *parent) : QObject(parent),
     desplazFilas(nullptr), dirFilas(nullptr), velocidadFilas(0),
     velocidadInicial(Config::PELOTA_VELOCIDAD), velocidadActual(Config::PELOTA_VELOCIDAD),
     velocidadMaxima(0), aceleracion(1.0), ultimaAceleracionS(0),
-    pausado(false), msPausados(0), inicioPausaMs(0),
+    pausado(false), msPausados(0), inicioPausaMs(0), modoDev(false),
     nivelActual(Config::NIVEL_1), vidas(0), puntos(0),
     tiempoLimiteS(0), ultimoSegundo(0), enJuego(false)
 {
@@ -72,52 +72,30 @@ MotorJuego::~MotorJuego()
 //  CONSTRUCCION DEL NIVEL
 // ============================================================
 
-// >>> REPISA DE NIVELES: aqui se decide que tipo de ladrillo va en cada celda.
-// Para un nivel nuevo: agregar un case con su patron (y su fila en Config::datosNivel).
+// >>> REPISA DE NIVELES: el tipo de ladrillo de cada celda sale del DIBUJO del nivel
+// (MAPA_NIVEL_x en configjuego.h). Aqui solo se traduce la letra a un tipo de ladrillo.
+// Para un tipo nuevo de ladrillo: una letra mas en este switch (y en bloque.cpp).
 TipoBloque MotorJuego::tipoParaCelda(int fila, int columna, int nivel) const
 {
-    switch (nivel) {
-    case Config::NIVEL_3:
-        // Centro de la ciudad (8 filas x 12 columnas). Las filas 1, 3 y 5 se mueven.
-        switch (fila) {
-        case 0:  return TipoBloque::Reforzado;                          // techo reforzado
-        case 1:  return TipoBloque::Normal;                             // fila movil
-        case 2:                                                         // dos pilares de metal
-            return (columna == 2 || columna == columnas - 3) ? TipoBloque::Indestructible
-                                                             : TipoBloque::Normal;
-        case 3:  return TipoBloque::Reforzado;                          // fila movil reforzada
-        case 4:                                                         // nucleo blindado (3 golpes)
-            return (columna >= 4 && columna <= columnas - 5) ? TipoBloque::Blindado
-                                                             : TipoBloque::Normal;
-        case 5:  return TipoBloque::Normal;                             // fila movil
-        case 6:  return (columna % 2 == 0) ? TipoBloque::Reforzado : TipoBloque::Normal;
-        default:                                                        // esquinas de metal
-            return (columna == 0 || columna == columnas - 1) ? TipoBloque::Indestructible
-                                                             : TipoBloque::Normal;
-        }
-    case Config::NIVEL_2:
-        // Marco de ladrillos reforzados (2 golpes) alrededor del muro
-        if (fila == 0 || fila == filas - 1 ||
-            columna == 0 || columna == columnas - 1) {
-            return TipoBloque::Reforzado;
-        }
-        return TipoBloque::Normal;
-    case Config::NIVEL_1:
-    default:
-        return TipoBloque::Normal;
+    switch (Config::celdaDeMapa(nivel, fila, columna)) {
+    case 'R': return TipoBloque::Reforzado;        // 2 golpes
+    case 'B': return TipoBloque::Blindado;         // 3 golpes
+    case 'X': return TipoBloque::Indestructible;   // metal
+    case 'N':
+    default:  return TipoBloque::Normal;           // 1 golpe
     }
 }
 
-// Las filas moviles dejan vacias la primera y la ultima columna: ese hueco es el
-// espacio por el que se desplazan sin salirse de los muros.
+// Un '.' en el dibujo = esa celda no lleva ladrillo.
 bool MotorJuego::celdaVacia(int fila, int columna, int nivel) const
 {
-    return filaMovil(fila, nivel) && (columna == 0 || columna == columnas - 1);
+    return Config::celdaDeMapa(nivel, fila, columna) == '.';
 }
 
+// Las filas moviles se marcan con '1' en MOVIL_NIVEL_x (configjuego.h).
 bool MotorJuego::filaMovil(int fila, int nivel) const
 {
-    return nivel == Config::NIVEL_3 && (fila == 1 || fila == 3 || fila == 5);
+    return Config::filaEsMovil(nivel, fila);
 }
 
 // Arma la matriz de ladrillos del nivel pedido (punteros dobles).
@@ -144,7 +122,7 @@ void MotorJuego::crearNivel(int nivel)
     dirFilas = new int[filas];
     for (int f = 0; f < filas; ++f) {
         desplazFilas[f] = 0.0;
-        dirFilas[f] = (f % 4 == 1) ? 1 : -1;     // filas 1 y 5 salen a la derecha, la 3 a la izquierda
+        dirFilas[f] = (f % 4 == 1) ? 1 : -1;     // filas 1, 5 salen a la derecha; 3, 7 a la izquierda
     }
 
     const double paso = anchoBloque + Config::BLOQUE_SEPARACION;
@@ -162,6 +140,20 @@ void MotorJuego::crearNivel(int nivel)
                 ++bloquesRestantes;
             }
         }
+    }
+}
+
+// true solo si el modo desarrollador existe (Config) Y el usuario lo activo en Configuracion.
+bool MotorJuego::devActivo() const
+{
+    return Config::DEV_MODO_DISPONIBLE && modoDev;
+}
+
+// MODO DESARROLLADOR (tecla P en la partida): gana el nivel al instante.
+void MotorJuego::forzarVictoria()
+{
+    if (devActivo() && enJuego && !pausado) {
+        terminarPorVictoria();
     }
 }
 
@@ -518,7 +510,18 @@ void MotorJuego::aplicarGolpe(int fila, int columna, const QPointF &centroBola)
     }
 
     QRectF rectGolpeado = b.rect();          // se guarda ANTES: al destruirse ya no tiene rect
-    bool destruido = b.recibirGolpe();       // true = el ladrillo se destruyo
+    const bool laser = powerUps->estaActivo(TipoPowerUp::Laser);
+    const bool eraReforzado = b.esDestructible() && b.getTipo() != TipoBloque::Normal;
+
+    bool destruido = false;                  // true = el ladrillo se destruyo
+    if (laser && eraReforzado) {
+        // Con laser, un reforzado/blindado se rompe de un solo golpe
+        for (int i = 0; i < Config::LASER_GOLPES_REFORZADO && !destruido; ++i) {
+            destruido = b.recibirGolpe();
+        }
+    } else {
+        destruido = b.recibirGolpe();
+    }
     if (destruido) {
         registrarDestruccion(rectGolpeado);
         if (!enJuego) {
@@ -526,8 +529,9 @@ void MotorJuego::aplicarGolpe(int fila, int columna, const QPointF &centroBola)
         }
     }
 
-    // Power-up laser (pasivo): el ladrillo de atras tambien recibe golpe
-    if (b.esDestructible() && powerUps->estaActivo(TipoPowerUp::Laser)) {
+    // Power-up laser (pasivo): si el ladrillo golpeado era normal, el rayo sigue y golpea al de atras.
+    // Un ladrillo reforzado detiene el rayo: gasta toda la fuerza del laser en romperse.
+    if (b.esDestructible() && laser && !eraReforzado) {
         dispararLaser(fila, columna, rectGolpeado, centroBola);
     }
 }
@@ -564,7 +568,9 @@ void MotorJuego::sumarPuntos(int cantidad)
 void MotorJuego::perderVida()
 {
     int bolaGuardada = 0;
-    if (reservaBolas.desapilar(bolaGuardada)) {
+    if (devActivo() && Config::DEV_VIDAS_INFINITAS) {
+        // MODO DESARROLLADOR: la pelota vuelve a empezar y no se gasta nada
+    } else if (reservaBolas.desapilar(bolaGuardada)) {
         emit vidasCambiaron(vidasTotales());
     } else {
         --vidas;
@@ -595,7 +601,8 @@ void MotorJuego::revisarTiempo()
     int restante = tiempoLimiteS - usado;
     emit segundoTranscurrido(restante);
 
-    if (restante <= 0) {
+    const bool sinLimite = devActivo() && Config::DEV_TIEMPO_INFINITO;   // modo desarrollador
+    if (restante <= 0 && !sinLimite) {
         terminarPorDerrota(RazonDerrota::TiempoAgotado);
     }
 }

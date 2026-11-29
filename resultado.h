@@ -37,19 +37,4 @@ inline QString nombreDeNivel(int nivel)
     return QString::fromUtf8(Config::nombreNivel(nivel));
 }
 
-// Cantidad de EuroDolares como texto para mostrar en una etiqueta.
-// Si Config::EURODOLARES_USAR_ICONO es true se dibuja el icono (HTML) en vez del nombre,
-// asi que la etiqueta que lo use debe estar en formato Qt::RichText.
-inline QString textoEuroDolares(int cantidad)
-{
-    const QString numero = QString::number(cantidad);
-    if (Config::EURODOLARES_USAR_ICONO) {
-        return QString("<img src=\"%1\" height=\"%2\" style=\"vertical-align: middle;\"> %3")
-            .arg(QString::fromUtf8(Config::EURODOLARES_ICONO_RUTA))
-            .arg(Config::EURODOLARES_ICONO_ALTO)
-            .arg(numero);
-    }
-    return QString("%1 %2").arg(numero, QString::fromUtf8(Config::EURODOLARES_NOMBRE));
-}
-
 #endif // RESULTADO_H

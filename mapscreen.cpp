@@ -68,7 +68,7 @@ MapScreen::MapScreen(QWidget *parent) : QWidget(parent)
 
 // >>> REPISA DEL MAPA: aqui se decide que circulos estan bloqueados.
 // Regla actual: el nivel N se abre al superar el N-1 (el 1 siempre esta abierto).
-void MapScreen::actualizar(int nivelesCompletados)
+void MapScreen::actualizar(int nivelesCompletados, bool devModo)
 {
     for (int i = 0; i < TOTAL_CIRCULOS; ++i) {
         int nivel = i + 1;
@@ -77,7 +77,7 @@ void MapScreen::actualizar(int nivelesCompletados)
             aplicarEstado(i, Estado::Bloqueado, "Próximamente");
         } else if (nivel <= nivelesCompletados) {
             aplicarEstado(i, Estado::Completado, "Repetir");
-        } else if (nivel == nivelesCompletados + 1) {
+        } else if (nivel == nivelesCompletados + 1 || (Config::DEV_MODO_DISPONIBLE && devModo)) {
             aplicarEstado(i, Estado::Disponible, "Jugar");
         } else {
             aplicarEstado(i, Estado::Bloqueado, "Bloqueado");

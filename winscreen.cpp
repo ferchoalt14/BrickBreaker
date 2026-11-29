@@ -1,5 +1,7 @@
 #include "winscreen.h"
 #include "resultado.h"
+#include "configjuego.h"
+#include <QFrame>
 #include <QPainter>
 
 WinScreen::WinScreen(QWidget *parent) : QWidget(parent)
@@ -14,7 +16,9 @@ void WinScreen::construirInterfaz()
     setStyleSheet(
         "QLabel { background: transparent; color: #e8f6ff; font-size: 20px; }"
         "QLabel#titulo { color: #00e5ff; font-size: 36px; font-weight: bold; }"
-        "QLabel#premio { color: #ffd24a; font-size: 26px; font-weight: bold; }"
+        "QFrame#cajaPremio { background-color: rgba(0, 0, 0, 190);"
+        "  border: 2px solid #ffd24a; border-radius: 14px; }"
+        "QLabel#premio { color: #ffd24a; font-size: 34px; font-weight: bold; }"
         "QLabel#saldo { color: #b9c2e6; font-size: 16px; }"
         "QPushButton { background-color: #7a3cff; color: white; border: none;"
         "  border-radius: 8px; font-size: 15px; font-weight: bold; }"
@@ -27,24 +31,44 @@ void WinScreen::construirInterfaz()
     lblTitulo = new QLabel(this);
     lblTitulo->setObjectName("titulo");
     lblTitulo->setAlignment(Qt::AlignCenter);
-    lblTitulo->setGeometry(0, 28, 820, 60);
+    lblTitulo->setGeometry(0, 14, 820, 56);
 
     lblDatos = new QLabel(this);
     lblDatos->setAlignment(Qt::AlignCenter);
-    lblDatos->setGeometry(0, 92, 820, 34);
+    lblDatos->setGeometry(0, 70, 820, 32);
 
-    // Premio de EuroDolares (RichText por si se activa el icono en configjuego.h)
-    lblPremio = new QLabel(this);
+    // Caja del premio: logo de EuroDolares (sin fondo) + "+ N" que sube contando + saldo total
+    QFrame *cajaPremio = new QFrame(this);
+    cajaPremio->setObjectName("cajaPremio");
+    cajaPremio->setGeometry(190, 112, 440, 104);
+
+    lblIconoEuro = new QLabel(cajaPremio);
+    lblIconoEuro->setGeometry(16, 14, 76, 76);
+    lblIconoEuro->setStyleSheet("background: transparent;");
+    QPixmap icono(QString::fromUtf8(Config::EURODOLARES_ICONO_RUTA));
+    if (Config::EURODOLARES_USAR_ICONO && !icono.isNull()) {
+        lblIconoEuro->setPixmap(icono.scaled(lblIconoEuro->size(), Qt::KeepAspectRatio,
+                                             Qt::SmoothTransformation));
+    } else {
+        lblIconoEuro->hide();            // sin icono: solo se muestra el texto
+    }
+
+    lblPremio = new QLabel(cajaPremio);
     lblPremio->setObjectName("premio");
-    lblPremio->setTextFormat(Qt::RichText);
-    lblPremio->setAlignment(Qt::AlignCenter);
-    lblPremio->setGeometry(0, 132, 820, 40);
+    lblPremio->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    lblPremio->setGeometry(lblIconoEuro->isHidden() ? 20 : 108, 12, 320, 48);
 
-    lblSaldo = new QLabel(this);
+    lblSaldo = new QLabel(cajaPremio);
     lblSaldo->setObjectName("saldo");
-    lblSaldo->setTextFormat(Qt::RichText);
-    lblSaldo->setAlignment(Qt::AlignCenter);
-    lblSaldo->setGeometry(0, 172, 820, 28);
+    lblSaldo->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    lblSaldo->setGeometry(lblIconoEuro->isHidden() ? 20 : 108, 62, 320, 28);
+
+    premioObjetivo = 0;
+    premioActual = 0;
+    pasoPremio = 1;
+    saldoInicial = 0;
+    timerPremio = new QTimer(this);
+    connect(timerPremio, &QTimer::timeout, this, &WinScreen::avanzarPremio);
 
     btnSiguiente = new QPushButton("Siguiente nivel", this);
     btnRepetir = new QPushButton("Repetir nivel", this);
@@ -67,9 +91,39 @@ void WinScreen::mostrarResultado(int nivel, int puntos, int tiempoUsadoS, bool h
     lblTitulo->setText(QString("¡NIVEL %1 COMPLETADO!").arg(nivel));
     lblDatos->setText(QString("%1   •   Puntaje: %2   •   Tiempo: %3")
                           .arg(nombreDeNivel(nivel)).arg(puntos).arg(formatearTiempo(tiempoUsadoS)));
-    lblPremio->setText("+ " + textoEuroDolares(premioEuroDolares));
-    lblSaldo->setText("Total en tu cuenta: " + textoEuroDolares(saldoEuroDolares));
+
+    // Arranca la animacion: de 0 hasta el premio en ~1 segundo
+    saldoInicial = saldoEuroDolares - premioEuroDolares;
+    premioObjetivo = premioEuroDolares;
+    premioActual = 0;
+    pasoPremio = (premioObjetivo + 39) / 40;     // 40 pasos (redondeado hacia arriba)
+    if (pasoPremio < 1) {
+        pasoPremio = 1;
+    }
+    actualizarTextosPremio();
+    timerPremio->start(25);
     btnSiguiente->setEnabled(haySiguiente);   // en el ultimo nivel no hay siguiente
+}
+
+// Un paso de la animacion: sube el premio y el total de la cuenta al mismo tiempo.
+void WinScreen::avanzarPremio()
+{
+    premioActual += pasoPremio;
+    if (premioActual >= premioObjetivo) {
+        premioActual = premioObjetivo;
+        timerPremio->stop();
+    }
+    actualizarTextosPremio();
+}
+
+void WinScreen::actualizarTextosPremio()
+{
+    const bool conIcono = !lblIconoEuro->isHidden();
+    const QString nombre = QString::fromUtf8(Config::EURODOLARES_NOMBRE);
+
+    lblPremio->setText(conIcono ? QString("+ %1").arg(premioActual)
+                                : QString("+ %1 %2").arg(premioActual).arg(nombre));
+    lblSaldo->setText(QString("Total en tu cuenta: %1").arg(saldoInicial + premioActual));
 }
 
 void WinScreen::paintEvent(QPaintEvent *event)

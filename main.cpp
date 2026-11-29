@@ -7,16 +7,22 @@
 #include "mapscreen.h"
 #include "winscreen.h"
 #include "losescreen.h"
+#include "configscreen.h"
+#include "tutorialscreen.h"
+#include "rankscreen.h"
 #include "pruebamotor.h"
 #include "gestorusuarios.h"
+#include "gestoraudio.h"
 #include "configjuego.h"
 #include "resultado.h"
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
 
-    // Se crea antes que la ventana: se destruye despues de ella.
+    // Se crean antes que la ventana: se destruyen despues de ella.
     GestorUsuarios gestor;
+    GestorAudio audio;
+    audio.setHabilitado(Config::AUDIO_HABILITADO);
 
     QStackedWidget stack;
     stack.setWindowTitle("Brick Breaker");
@@ -30,6 +36,9 @@ int main(int argc, char *argv[]) {
     StoryScreen *storyScreen = new StoryScreen(&stack);
     MenuScreen *menuScreen = new MenuScreen(&stack);
     MapScreen *mapScreen = new MapScreen(&stack);
+    ConfigScreen *configScreen = new ConfigScreen(&gestor, &stack);
+    TutorialScreen *tutorialScreen = new TutorialScreen(&stack);
+    RankScreen *rankScreen = new RankScreen(&stack);
     pruebaMotor *gameView = new pruebaMotor(&stack);
     WinScreen *winScreen = new WinScreen(&stack);
     LoseScreen *loseScreen = new LoseScreen(&stack);
@@ -39,6 +48,9 @@ int main(int argc, char *argv[]) {
     stack.addWidget(storyScreen);
     stack.addWidget(menuScreen);
     stack.addWidget(mapScreen);
+    stack.addWidget(configScreen);
+    stack.addWidget(tutorialScreen);
+    stack.addWidget(rankScreen);
     stack.addWidget(gameView);
     stack.addWidget(winScreen);
     stack.addWidget(loseScreen);
@@ -46,24 +58,26 @@ int main(int argc, char *argv[]) {
 
     QString usuarioActual;
     int nivelActual = Config::NIVEL_1;
+    bool devModo = false;     // modo desarrollador (maniobra secreta en Configuracion)
 
     // ---- Atajos reutilizables (una funcion por accion) ----
 
     // Muestra el mapa con los niveles bloqueados/abiertos segun el usuario.
     auto irAlMapa = [&]() {
-        mapScreen->actualizar(gestor.nivelesCompletados(usuarioActual));
+        mapScreen->actualizar(gestor.nivelesCompletados(usuarioActual), devModo);
         stack.setCurrentWidget(mapScreen);
     };
 
-    // Muestra el menu principal con el saldo de EuroDolares al dia.
     auto irAlMenu = [&]() {
-        menuScreen->setEuroDolares(gestor.euroDolares(usuarioActual));
+        audio.reproducirMusica(GestorAudio::Pista::TheRain);
         stack.setCurrentWidget(menuScreen);
     };
 
     // Empieza (o reinicia) un nivel.
     auto jugarNivel = [&](int nivel) {
+        audio.reproducirMusica(GestorAudio::Pista::FightAgainstTime);
         nivelActual = nivel;
+        gameView->setEsquemaControles(gestor.esquemaControles(usuarioActual));   // flechas o A / D
         stack.setCurrentWidget(gameView);
         gameView->iniciar(nivel);
         gameView->setFocus();
@@ -99,15 +113,55 @@ int main(int argc, char *argv[]) {
         }
     });
 
-    // Al terminar o saltar la historia se recuerda para no mostrarla otra vez.
+    // Al terminar o saltar la historia se recuerda para no mostrarla otra vez
+    // y la primera vez sigue el tutorial con Isa.
     QObject::connect(storyScreen, &StoryScreen::historiaTerminada, [&]() {
         gestor.marcarHistoriaVista(usuarioActual);
+        tutorialScreen->iniciar();
+        stack.setCurrentWidget(tutorialScreen);
+    });
+    QObject::connect(tutorialScreen, &TutorialScreen::tutorialTerminado, [&]() {
         irAlMenu();
     });
 
     // ---- Menu principal ----
     QObject::connect(menuScreen, &MenuScreen::mapaClicked, [&]() {
         irAlMapa();
+    });
+
+    // Tabla de posiciones: se recalcula cada vez que se abre
+    QObject::connect(menuScreen, &MenuScreen::rankingClicked, [&]() {
+        int cuantos = 0;
+        EntradaRanking *ranking = gestor.obtenerRanking(cuantos);   // arreglo con new[]
+        rankScreen->actualizar(ranking, cuantos, usuarioActual);
+        delete[] ranking;
+        stack.setCurrentWidget(rankScreen);
+    });
+    QObject::connect(rankScreen, &RankScreen::volverClicked, [&]() {
+        irAlMenu();
+    });
+
+    QObject::connect(menuScreen, &MenuScreen::configuracionClicked, [&]() {
+        configScreen->setUsuario(usuarioActual);
+        configScreen->setEsquema(gestor.esquemaControles(usuarioActual));
+        stack.setCurrentWidget(configScreen);
+    });
+    QObject::connect(configScreen, &ConfigScreen::esquemaElegido, [&](int esquema) {
+        gestor.setEsquemaControles(usuarioActual, esquema);
+    });
+    QObject::connect(configScreen, &ConfigScreen::restablecerConfirmado, [&]() {
+        gestor.restablecerDatos(usuarioActual);     // niveles, EuroDolares, puntajes y tiempos
+    });
+    QObject::connect(configScreen, &ConfigScreen::devModoCambiado, [&](bool activo) {
+        devModo = activo;
+        gameView->setModoDev(activo);
+    });
+    QObject::connect(configScreen, &ConfigScreen::volverClicked, [&]() {
+        irAlMenu();
+    });
+    QObject::connect(configScreen, &ConfigScreen::tutorialClicked, [&]() {
+        tutorialScreen->iniciar();
+        stack.setCurrentWidget(tutorialScreen);
     });
 
     QObject::connect(menuScreen, &MenuScreen::cerrarSesionClicked, [&]() {
@@ -135,11 +189,18 @@ int main(int argc, char *argv[]) {
 
     // Victoria: se guarda el progreso del usuario, se suman los EuroDolares del nivel
     // a su cuenta y se muestra el resultado.
+    // En modo desarrollador NO se guarda nada (a menos que Config::DEV_GUARDA_PROGRESO sea true):
+    // asi pasar niveles con la tecla P no ensucia la cuenta ni el ranking.
     QObject::connect(gameView, &pruebaMotor::nivelGanado,
                      [&](int nivel, int puntos, int tiempoUsadoS) {
-        gestor.marcarNivelCompletado(usuarioActual, nivel);
-        int premio = Config::datosNivel(nivel).eurodolares;
-        gestor.sumarEuroDolares(usuarioActual, premio);
+        const bool guardar = !(Config::DEV_MODO_DISPONIBLE && devModo) || Config::DEV_GUARDA_PROGRESO;
+        int premio = 0;
+        if (guardar) {
+            gestor.marcarNivelCompletado(usuarioActual, nivel);
+            gestor.registrarResultado(usuarioActual, nivel, puntos, tiempoUsadoS);   // records para el ranking
+            premio = Config::datosNivel(nivel).eurodolares;
+            gestor.sumarEuroDolares(usuarioActual, premio);
+        }
         winScreen->mostrarResultado(nivel, puntos, tiempoUsadoS,
                                     nivel < Config::NIVELES_DISPONIBLES,
                                     premio, gestor.euroDolares(usuarioActual));

@@ -64,6 +64,9 @@ private:
     qint64 msPausados;         // total de milisegundos que estuvo en pausa
     qint64 inicioPausaMs;
 
+    // Modo desarrollador (ver Config::DEV_MODO_DISPONIBLE): vidas infinitas y tecla P para pasar el nivel
+    bool modoDev;
+
     // Estado de la partida
     int nivelActual;
     int vidas;
@@ -81,6 +84,7 @@ private:
     void moverFilasMoviles();
     void acelerarPelotas();
     qint64 ahoraMs() const;    // milisegundos de juego (sin contar la pausa)
+    bool devActivo() const;    // true solo si el modo desarrollador existe Y esta activado
 
     // ---- Reglas del juego (una funcion por regla) ----
     void procesarBloques(Pelota *bola);
@@ -131,6 +135,8 @@ public:
     Paleta* getPaleta() const { return paleta; }
     Pelota* getPelota() const { return pelota; }
 
+    void setModoDev(bool activo) { modoDev = activo; }
+    void forzarVictoria();         // solo modo desarrollador (tecla P): gana el nivel al instante
     void iniciar(int nivel);
     void detener();
     void pausar();             // congela pelotas, ladrillos, power-ups y cronometro

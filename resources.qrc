@@ -3,6 +3,11 @@
         <file>images/startScreen.jpg</file>
         <file>images/loginScreen.jpg</file>
         <file>images/basicScreen.jpg</file>
+        <file>images/menuScreen.jpg</file>
+        <file>images/configScreen.png</file>
+        <file>images/tutorial.jpg</file>
+        <file>images/rankScreen.jpg</file>
+        <file>images/euroDollar.png</file>
         <file>images/levelsScreen.jpg</file>
         <file>images/rulesScreen1.jpg</file>
         <file>images/rulesScreen2.jpg</file>
@@ -16,5 +21,8 @@
         <file>images/plusBall.png</file>
         <file>images/plusPaleta.png</file>
         <file>images/doublePts.png</file>
+        <file>images/isaSide.png</file>
+        <file>images/isaFront.png</file>
     </qresource>
 </RCC>
+    

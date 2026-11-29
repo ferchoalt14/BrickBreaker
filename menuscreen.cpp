@@ -1,5 +1,4 @@
 #include "menuscreen.h"
-#include "resultado.h"
 #include <QPainter>
 #include <QFrame>
 #include <QVBoxLayout>
@@ -7,7 +6,7 @@
 
 MenuScreen::MenuScreen(QWidget *parent) : QWidget(parent)
 {
-    fondo = QPixmap(":/images/basicScreen.jpg");
+    fondo = QPixmap(":/images/menuScreen.jpg");
     setFixedSize(820, 620);
     construirInterfaz();
 }
@@ -19,7 +18,6 @@ void MenuScreen::construirInterfaz()
         "  border: 2px solid #00e5ff; border-radius: 14px; }"
         "QLabel { background: transparent; color: #e8f6ff; font-size: 14px; }"
         "QLabel#titulo { color: #00e5ff; font-size: 24px; font-weight: bold; }"
-        "QLabel#saldo { color: #ffd24a; font-size: 16px; font-weight: bold; }"
         "QPushButton { background-color: #7a3cff; color: white; border: none;"
         "  border-radius: 8px; font-size: 16px; font-weight: bold; }"
         "QPushButton:hover { background-color: #9a63ff; }"
@@ -43,20 +41,15 @@ void MenuScreen::construirInterfaz()
     lblTitulo->setAlignment(Qt::AlignCenter);
     lblTitulo->setWordWrap(true);
 
-    lblSaldo = new QLabel(panel);
-    lblSaldo->setObjectName("saldo");
-    lblSaldo->setAlignment(Qt::AlignCenter);
-    lblSaldo->setTextFormat(Qt::RichText);   // por si se activa el icono de EuroDolares
-    setEuroDolares(0);
-
     btnMapa = new QPushButton("Mapa de misiones", panel);
+    btnRanking = new QPushButton("Tabla de posiciones", panel);
     btnConfiguracion = new QPushButton("Configuración", panel);
     btnPerfil = new QPushButton("Perfil", panel);
     btnCerrarSesion = new QPushButton("Cerrar sesión", panel);
     btnCerrarSesion->setObjectName("cerrar");
 
-    QPushButton *botones[4] = { btnMapa, btnConfiguracion, btnPerfil, btnCerrarSesion };
-    for (int i = 0; i < 4; ++i) {
+    QPushButton *botones[5] = { btnMapa, btnRanking, btnConfiguracion, btnPerfil, btnCerrarSesion };
+    for (int i = 0; i < 5; ++i) {
         botones[i]->setFixedHeight(46);
     }
 
@@ -65,9 +58,9 @@ void MenuScreen::construirInterfaz()
     lblMensaje->setMinimumHeight(20);
 
     layout->addWidget(lblTitulo);
-    layout->addWidget(lblSaldo);
     layout->addSpacing(6);
     layout->addWidget(btnMapa);
+    layout->addWidget(btnRanking);
     layout->addWidget(btnConfiguracion);
     layout->addWidget(btnPerfil);
     layout->addWidget(btnCerrarSesion);
@@ -80,7 +73,8 @@ void MenuScreen::construirInterfaz()
     connect(btnMapa, &QPushButton::clicked, this, &MenuScreen::mapaClicked);
     connect(btnCerrarSesion, &QPushButton::clicked, this, &MenuScreen::cerrarSesionClicked);
 
-    connect(btnConfiguracion, &QPushButton::clicked, this, &MenuScreen::mostrarProximamente);
+    connect(btnRanking, &QPushButton::clicked, this, &MenuScreen::rankingClicked);
+    connect(btnConfiguracion, &QPushButton::clicked, this, &MenuScreen::configuracionClicked);
     connect(btnPerfil, &QPushButton::clicked, this, &MenuScreen::mostrarProximamente);
 }
 
@@ -88,11 +82,6 @@ void MenuScreen::setUsuario(const QString &usuario)
 {
     lblTitulo->setText("Bienvenido, " + usuario);
     lblMensaje->clear();
-}
-
-void MenuScreen::setEuroDolares(int cantidad)
-{
-    lblSaldo->setText(textoEuroDolares(cantidad));
 }
 
 void MenuScreen::mostrarProximamente()

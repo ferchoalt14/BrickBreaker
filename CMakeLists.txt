@@ -28,12 +28,17 @@ qt_add_executable(BrickBreaker
     resultado.h
     usuario.h usuario.cpp
     gestorusuarios.h gestorusuarios.cpp
+    gestoraudio.h gestoraudio.cpp
     resources.qrc
     powerup.h powerup.cpp
     estructuras.h
     fisicabola.h fisicabola.cpp
     hilofisicas.h hilofisicas.cpp
     pausescreen.h pausescreen.cpp
+    configscreen.h configscreen.cpp
+    dialogointerno.h dialogointerno.cpp
+    tutorialscreen.h tutorialscreen.cpp
+    rankscreen.h rankscreen.cpp
 )
 
 target_link_libraries(BrickBreaker PRIVATE
@@ -48,3 +53,6 @@ install(TARGETS BrickBreaker
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
+
+# Copia automatica de la carpeta sounds junto al ejecutable
+file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/sounds DESTINATION ${CMAKE_CURRENT_BINARY_DIR})

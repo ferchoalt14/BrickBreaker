@@ -2,6 +2,7 @@
 #define GESTORUSUARIOS_H
 
 #include <QString>
+#include <string>
 #include "usuario.h"
 
 enum class ResultadoRegistro {
@@ -12,6 +13,24 @@ enum class ResultadoRegistro {
     ErrorGuardado
 };
 
+// Resultado de cambiar la contrasena (>>> REPISA: un caso nuevo aqui, en cambiarClave() y en
+// ConfigScreen::procesarCambioClave() para agregar otra regla)
+enum class ResultadoCambioClave {
+    Ok,
+    UsuarioNoExiste,
+    ClaveActualIncorrecta,
+    ClaveNuevaInvalida,
+    ClaveIgualALaActual,
+    ErrorGuardado
+};
+
+// Una fila de la tabla de posiciones (ya ordenada por GestorUsuarios::obtenerRanking)
+struct EntradaRanking {
+    QString nombre;
+    int niveles;        // niveles completados
+    int puntos;         // suma de los mejores puntajes
+    int tiempoS;        // suma de los mejores tiempos
+};
 
 class GestorUsuarios
 {
@@ -25,6 +44,7 @@ private:
     void agregarAlFinal(Usuario *nuevo);
     void liberar();
     void cargar();
+    static void leerLista(const std::string &texto, Usuario *u, bool puntajes);
     bool guardar() const;
 
     static QString calcularHash(const QString &nombre, const QString &clave);
@@ -40,6 +60,10 @@ public:
 
     ResultadoRegistro registrar(const QString &nombre, const QString &clave);
     bool validar(const QString &nombre, const QString &clave) const;
+
+    // Cambia la contrasena del usuario (pide la actual para confirmar que es el dueno)
+    ResultadoCambioClave cambiarClave(const QString &nombre, const QString &claveActual,
+                                      const QString &claveNueva);
     bool existe(const QString &nombre) const;
     bool historiaVista(const QString &nombre) const;
     bool marcarHistoriaVista(const QString &nombre);
@@ -52,6 +76,21 @@ public:
     // EuroDolares del perfil (moneda del juego)
     int euroDolares(const QString &nombre) const;
     bool sumarEuroDolares(const QString &nombre, int cantidad);
+
+    // Controles de la paleta: Config::ESQUEMA_FLECHAS o Config::ESQUEMA_WASD
+    int esquemaControles(const QString &nombre) const;
+    bool setEsquemaControles(const QString &nombre, int esquema);
+
+    // Records: guarda el puntaje y el tiempo de un nivel ganado si mejoran los anteriores
+    bool registrarResultado(const QString &nombre, int nivel, int puntos, int tiempoS);
+
+    // Borra niveles, EuroDolares, puntajes y tiempos del usuario (la cuenta se conserva)
+    bool restablecerDatos(const QString &nombre);
+
+    // Tabla de posiciones de TODOS los usuarios registrados, de mejor a peor.
+    // Devuelve un arreglo creado con new[] (quien llama debe hacer delete[]); cuantos = tamano.
+    EntradaRanking* obtenerRanking(int &cuantos) const;
+
     int cantidad() const { return total; }
 
     static bool nombreValido(const QString &nombre);

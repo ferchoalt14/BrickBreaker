@@ -86,6 +86,31 @@ void GestorUsuarios::liberar()
 }
 
 
+// Lee una lista "a,b,c,..." (una cifra por nivel) y la guarda en los records del usuario.
+// puntajes = true -> mejores puntajes; false -> mejores tiempos.
+void GestorUsuarios::leerLista(const std::string &texto, Usuario *u, bool puntajes)
+{
+    std::size_t inicio = 0;
+    for (int nivel = 1; nivel <= Config::TOTAL_NIVELES; ++nivel) {
+        std::size_t pos = texto.find(',', inicio);
+        std::string cifra = (pos == std::string::npos) ? texto.substr(inicio)
+                                                       : texto.substr(inicio, pos - inicio);
+        int valor = QString::fromStdString(cifra).toInt();
+        if (valor < 0) {
+            valor = 0;
+        }
+        if (puntajes) {
+            u->setMejorPuntaje(nivel, valor);
+        } else {
+            u->setMejorTiempoS(nivel, valor);
+        }
+        if (pos == std::string::npos) {
+            break;
+        }
+        inicio = pos + 1;
+    }
+}
+
 void GestorUsuarios::cargar()
 {
     std::ifstream archivo{std::filesystem::path(rutaArchivo.toStdWString())};
@@ -98,12 +123,13 @@ void GestorUsuarios::cargar()
         if (!linea.empty() && linea.back() == '\r') {
             linea.pop_back();
         }
-        // Formato: nombre;hash;historiaVista;nivelesCompletados;euroDolares
-        // (las tres ultimas columnas son opcionales: asi se leen archivos viejos)
-        std::string campos[5];
+        // Formato: nombre;hash;historiaVista;nivelesCompletados;euroDolares;controles;puntajes;tiempos
+        // "puntajes" y "tiempos" son listas separadas por coma (una cifra por nivel).
+        // (las columnas despues del hash son opcionales: asi se leen archivos viejos)
+        std::string campos[8];
         int cantidadCampos = 0;
         std::size_t inicio = 0;
-        while (cantidadCampos < 5) {
+        while (cantidadCampos < 8) {
             std::size_t pos = linea.find(';', inicio);
             if (pos == std::string::npos) {
                 campos[cantidadCampos++] = linea.substr(inicio);
@@ -123,7 +149,18 @@ void GestorUsuarios::cargar()
         int euros = (cantidadCampos >= 5) ? QString::fromStdString(campos[4]).toInt() : 0;
 
         if (buscar(nombre) == nullptr) {
-            agregarAlFinal(new Usuario(nombre, hash, vista, niveles, euros));
+            Usuario *nuevo = new Usuario(nombre, hash, vista, niveles, euros);
+            if (cantidadCampos >= 6) {
+                nuevo->setEsquemaControles(QString::fromStdString(campos[5]).toInt() == Config::ESQUEMA_WASD
+                                               ? Config::ESQUEMA_WASD : Config::ESQUEMA_FLECHAS);
+            }
+            if (cantidadCampos >= 7) {
+                leerLista(campos[6], nuevo, true);
+            }
+            if (cantidadCampos >= 8) {
+                leerLista(campos[7], nuevo, false);
+            }
+            agregarAlFinal(nuevo);
         }
     }
 }
@@ -144,7 +181,14 @@ bool GestorUsuarios::guardar() const
                 << actual->getHashClave().toStdString() << ';'
                 << (actual->getHistoriaVista() ? '1' : '0') << ';'
                 << actual->getNivelesCompletados() << ';'
-                << actual->getEuroDolares() << '\n';
+                << actual->getEuroDolares() << ';'
+                << actual->getEsquemaControles() << ';';
+        for (int nivel = 1; nivel <= Config::TOTAL_NIVELES; ++nivel) {
+            archivo << actual->getMejorPuntaje(nivel) << (nivel < Config::TOTAL_NIVELES ? ',' : ';');
+        }
+        for (int nivel = 1; nivel <= Config::TOTAL_NIVELES; ++nivel) {
+            archivo << actual->getMejorTiempoS(nivel) << (nivel < Config::TOTAL_NIVELES ? ',' : '\n');
+        }
         actual = actual->getSiguiente();
     }
     archivo.flush();
@@ -198,6 +242,34 @@ bool GestorUsuarios::validar(const QString &nombre, const QString &clave) const
         return false;
     }
     return u->getHashClave() == calcularHash(u->getNombre(), clave);
+}
+
+// Pasos: 1) el usuario existe, 2) la clave actual es correcta, 3) la nueva es valida y distinta,
+// 4) se cambia el hash y se guarda. Si no se puede guardar, se deja la clave anterior.
+ResultadoCambioClave GestorUsuarios::cambiarClave(const QString &nombre, const QString &claveActual,
+                                                  const QString &claveNueva)
+{
+    Usuario *u = buscar(nombre);
+    if (u == nullptr) {
+        return ResultadoCambioClave::UsuarioNoExiste;
+    }
+    if (u->getHashClave() != calcularHash(u->getNombre(), claveActual)) {
+        return ResultadoCambioClave::ClaveActualIncorrecta;
+    }
+    if (!claveValida(claveNueva)) {
+        return ResultadoCambioClave::ClaveNuevaInvalida;
+    }
+    if (claveNueva == claveActual) {
+        return ResultadoCambioClave::ClaveIgualALaActual;
+    }
+
+    const QString hashAnterior = u->getHashClave();
+    u->setHashClave(calcularHash(u->getNombre(), claveNueva));
+    if (!guardar()) {
+        u->setHashClave(hashAnterior);           // no se pudo guardar: todo queda como estaba
+        return ResultadoCambioClave::ErrorGuardado;
+    }
+    return ResultadoCambioClave::Ok;
 }
 
 bool GestorUsuarios::historiaVista(const QString &nombre) const
@@ -263,4 +335,95 @@ bool GestorUsuarios::sumarEuroDolares(const QString &nombre, int cantidad)
 bool GestorUsuarios::nivelDesbloqueado(const QString &nombre, int nivel) const
 {
     return nivel <= 1 || nivelesCompletados(nombre) >= nivel - 1;
+}
+
+// ---------- Controles ----------
+
+int GestorUsuarios::esquemaControles(const QString &nombre) const
+{
+    Usuario *u = buscar(nombre);
+    return (u != nullptr) ? u->getEsquemaControles() : Config::ESQUEMA_FLECHAS;
+}
+
+bool GestorUsuarios::setEsquemaControles(const QString &nombre, int esquema)
+{
+    Usuario *u = buscar(nombre);
+    if (u == nullptr) {
+        return false;
+    }
+    u->setEsquemaControles(esquema == Config::ESQUEMA_WASD ? Config::ESQUEMA_WASD
+                                                          : Config::ESQUEMA_FLECHAS);
+    return guardar();
+}
+
+// ---------- Records y ranking ----------
+
+// Solo se guarda si mejora: mas puntos, o menos tiempo en ese nivel.
+bool GestorUsuarios::registrarResultado(const QString &nombre, int nivel, int puntos, int tiempoS)
+{
+    Usuario *u = buscar(nombre);
+    if (u == nullptr || nivel < 1 || nivel > Config::TOTAL_NIVELES) {
+        return false;
+    }
+    if (puntos > u->getMejorPuntaje(nivel)) {
+        u->setMejorPuntaje(nivel, puntos);
+    }
+    int tiempoViejo = u->getMejorTiempoS(nivel);
+    if (tiempoS > 0 && (tiempoViejo == 0 || tiempoS < tiempoViejo)) {
+        u->setMejorTiempoS(nivel, tiempoS);
+    }
+    return guardar();
+}
+
+bool GestorUsuarios::restablecerDatos(const QString &nombre)
+{
+    Usuario *u = buscar(nombre);
+    if (u == nullptr) {
+        return false;
+    }
+    u->reiniciarProgreso();
+    return guardar();
+}
+
+// Copia los datos de la lista enlazada a un arreglo dinamico y lo ordena por insercion:
+// mas puntos primero; si empatan, mas niveles; si empatan, menos tiempo; luego por nombre.
+EntradaRanking* GestorUsuarios::obtenerRanking(int &cuantos) const
+{
+    cuantos = total;
+    if (total == 0) {
+        return nullptr;
+    }
+    EntradaRanking *lista = new EntradaRanking[total];
+
+    auto va_antes = [](const EntradaRanking &a, const EntradaRanking &b) {
+        if (a.puntos != b.puntos) {
+            return a.puntos > b.puntos;
+        }
+        if (a.niveles != b.niveles) {
+            return a.niveles > b.niveles;
+        }
+        if (a.tiempoS != b.tiempoS) {
+            // sin tiempo (0) cuenta como el peor
+            if (a.tiempoS == 0) return false;
+            if (b.tiempoS == 0) return true;
+            return a.tiempoS < b.tiempoS;
+        }
+        return QString::compare(a.nombre, b.nombre, Qt::CaseInsensitive) < 0;
+    };
+
+    int n = 0;
+    Usuario *actual = cabeza;
+    while (actual != nullptr) {
+        EntradaRanking nueva{ actual->getNombre(), actual->getNivelesCompletados(),
+                              actual->puntosTotales(), actual->tiempoTotalS() };
+        int i = n - 1;                       // insercion ordenada
+        while (i >= 0 && va_antes(nueva, lista[i])) {
+            lista[i + 1] = lista[i];
+            --i;
+        }
+        lista[i + 1] = nueva;
+        ++n;
+        actual = actual->getSiguiente();
+    }
+    return lista;
 }

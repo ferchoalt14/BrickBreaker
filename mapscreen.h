@@ -17,7 +17,8 @@ public:
 
     // Se llama cada vez que se muestra el mapa: recibe el mayor nivel superado
     // por el usuario y actualiza los circulos.
-    void actualizar(int nivelesCompletados);
+    // En modo desarrollador (devModo) todos los niveles hechos quedan abiertos.
+    void actualizar(int nivelesCompletados, bool devModo = false);
 
 signals:
     void jugarNivelClicked(int nivel);

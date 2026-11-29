@@ -65,7 +65,7 @@ namespace Config {
     constexpr double PALETA_FACTOR_GRANDE    = 2.0;   // paleta grande = doble
     constexpr double PALETA_FACTOR_CHICA     = 0.5;   // paleta chica = mitad
     constexpr int    MULTIPELOTA_EXTRAS      = 4;     // pelotas extra (4 + la original = 5)
-    constexpr int    LASER_GOLPES_REFORZADO  = 2;     // golpes que el laser da a un reforzado
+    constexpr int    LASER_GOLPES_REFORZADO  = 3;     // golpes del laser a un ladrillo de atras: suficiente para romper cualquiera de un solo disparo
     constexpr int    LASER_VISIBLE_MS        = 120;   // cuanto dura dibujado el rayo rojo
     // Iconos del HUD (fila bajo la barra superior, alineados a la derecha)
     constexpr double ICONO_ANCHO             = 72.0;
@@ -80,25 +80,41 @@ namespace Config {
 
     // ---- INTERRUPTORES (activar/desactivar funciones) ----
     constexpr bool   PALETA_SIGUE_MOUSE = false; // true: la paleta tambien sigue al mouse
+    constexpr bool   AUDIO_HABILITADO   = false; // true: activa la musica y sonidos del juego
 
     // ---- EuroDolares (moneda del juego, para la futura tienda de cosmeticos) ----
-    // INTERRUPTOR DEL ICONO: de momento no hay imagen, asi que se muestra el texto
-    // "EuroDolares". Cuando exista el icono:
-    //   1) copiar la imagen a la carpeta images/ (ej. images/eurodolar.png)
-    //   2) agregar <file>images/eurodolar.png</file> en resources.qrc
-    //   3) poner EURODOLARES_USAR_ICONO = true (y ajustar la ruta si el nombre es otro)
-    // Con eso el icono reemplaza al texto en el menu y en la pantalla de victoria.
-    constexpr bool        EURODOLARES_USAR_ICONO = false;
-    constexpr const char* EURODOLARES_ICONO_RUTA = ":/images/eurodolar.png";
-    constexpr int         EURODOLARES_ICONO_ALTO = 22;     // alto del icono en pixeles
+    // INTERRUPTOR DEL ICONO: true = la pantalla de victoria muestra el logo (images/euroDollar.png,
+    // ya esta en resources.qrc); false = muestra solo el texto "EuroDolares".
+    constexpr bool        EURODOLARES_USAR_ICONO = true;
+    constexpr const char* EURODOLARES_ICONO_RUTA = ":/images/euroDollar.png";
+    constexpr int         EURODOLARES_ICONO_ALTO = 76;     // alto del icono en pixeles (pantalla de victoria)
     constexpr const char* EURODOLARES_NOMBRE     = "EuroDolares";
+
+    // ---- Controles de la paleta (se elige en Configuracion, por usuario) ----
+    constexpr int ESQUEMA_FLECHAS = 0;     // flechas izquierda / derecha
+    constexpr int ESQUEMA_WASD    = 1;     // teclas A / D
+
+    // ---- MODO DESARROLLADOR (solo para pruebas) ----
+    // Se activa con una maniobra secreta en la pantalla de Configuracion (ver
+    // ConfigScreen::mousePressEvent). >>> PONER EN false ANTES DE ENTREGAR: asi el modo
+    // no existe en el programa final y ningun usuario puede activarlo.
+    // Que hace el modo cuando esta activo:
+    //   - todos los niveles hechos quedan abiertos en el mapa
+    //   - los niveles se juegan COMPLETOS (con todos sus ladrillos)
+    //   - tecla P = pasar el nivel al instante
+    constexpr bool DEV_MODO_DISPONIBLE = true;
+    constexpr int  DEV_CLICS_TITULO    = 7;      // clics seguidos sobre el titulo para activarlo
+    constexpr bool DEV_VIDAS_INFINITAS = true;   // true: al caer la pelota no se pierde ninguna vida
+    constexpr bool DEV_TIEMPO_INFINITO = true;   // true: el cronometro llega a 00:00 y NO se pierde
+    constexpr bool DEV_GUARDA_PROGRESO = false;  // false: en modo dev no se guardan niveles, records ni EuroDolares
 
     // ---- Niveles ----
     constexpr int NIVEL_1 = 1;
     constexpr int NIVEL_2 = 2;
     constexpr int NIVEL_3 = 3;
+    constexpr int NIVEL_4 = 4;
     constexpr int TOTAL_NIVELES       = 6;       // los que aparecen en el mapa
-    constexpr int NIVELES_DISPONIBLES = 3;       // cuantos niveles estan hechos (el mapa bloquea el resto)
+    constexpr int NIVELES_DISPONIBLES = 4;       // cuantos niveles estan hechos (el mapa bloquea el resto)
 
     constexpr int ACELERACION_CADA_S  = 15;      // nivel con aceleracion: cada cuantos segundos sube la velocidad
 
@@ -116,9 +132,77 @@ namespace Config {
         }
     }
 
-    // >>> REPISA DE NIVELES: datos que cambian de un nivel a otro.
-    // Para agregar el nivel 4: un case nuevo aqui, otro en MotorJuego::tipoParaCelda()
-    // (y celdaVacia()/filaMovil() si lo necesita), y subir NIVELES_DISPONIBLES.
+    // ============================================================
+    //  >>> REPISA DE NIVELES
+    //  Cada nivel es un DIBUJO de ladrillos (una letra por ladrillo) + unos numeros.
+    //  Para modificar un nivel: se cambian letras del dibujo o numeros de datosNivel().
+    //  Para crear el nivel 5: un dibujo nuevo, su case en datosNivel() y subir
+    //  NIVELES_DISPONIBLES. No hay que tocar motorjuego.cpp.
+    //
+    //  LEYENDA DEL DIBUJO
+    //     N = normal (1 golpe)        R = reforzado (2 golpes)
+    //     B = blindado (3 golpes)     X = indestructible (metal)
+    //     . = vacio (no hay ladrillo)
+    //  El dibujo debe tener tantas filas como "filas" y tantas letras por fila como "columnas".
+    //
+    //  FILAS MOVILES: un texto con un caracter por fila: '1' = esa fila se desplaza, '0' = quieta.
+    //  Una fila movil debe tener '.' en su primera y ultima columna (por ahi se desliza).
+    // ============================================================
+
+    // Nivel 1: muro estandar, 9 x 9, todo normal
+    inline constexpr const char* MAPA_NIVEL_1[9] = {
+        "NNNNNNNNN",
+        "NNNNNNNNN",
+        "NNNNNNNNN",
+        "NNNNNNNNN",
+        "NNNNNNNNN",
+        "NNNNNNNNN",
+        "NNNNNNNNN",
+        "NNNNNNNNN",
+        "NNNNNNNNN",
+    };
+
+    // Nivel 2: muro blindado, 9 x 12. Pocos reforzados: el techo y un nucleo en el centro.
+    inline constexpr const char* MAPA_NIVEL_2[9] = {
+        "RRRRRRRRRRRR",
+        "NNNNNNNNNNNN",
+        "NNNNNNNNNNNN",
+        "NNNNNNNNNNNN",
+        "NNNNRRRRNNNN",
+        "NNNNNNNNNNNN",
+        "NNNNNNNNNNNN",
+        "NNNNNNNNNNNN",
+        "RNNNNNNNNNNR",
+    };
+
+    // Nivel 3: centro de la ciudad, 8 x 12. Filas 1, 3 y 5 moviles.
+    inline constexpr const char* MAPA_NIVEL_3[8] = {
+        "RRRRRRRRRRRR",
+        ".NNNNNNNNNN.",    // movil
+        "NNXNNNNNNXNN",
+        ".RRRRRRRRRR.",    // movil
+        "NNNNBBBBNNNN",
+        ".NNNNNNNNNN.",    // movil
+        "RNRNRNRNRNRN",
+        "XNNNNNNNNNNX",
+    };
+    inline constexpr const char* MOVIL_NIVEL_3 = "01010100";
+
+    // Nivel 4: Neo Jaragua, 9 x 12. Es el nivel 3 con mas de todo: 4 filas moviles
+    // (mas rapidas), mas ladrillos blindados y reforzados, y la pelota acelera mas.
+    inline constexpr const char* MAPA_NIVEL_4[9] = {
+        "RRRRRRRRRRRR",
+        ".NNNNNNNNNN.",    // movil
+        "NNXNNNNNNXNN",
+        ".RRRRRRRRRR.",    // movil
+        "NNNBBBBBBNNN",
+        ".NRNRNRNRNN.",    // movil
+        "RNRNRNRNRNRN",
+        ".RNRNRNRNRN.",    // movil
+        "XRNNNNNNNNRX",
+    };
+    inline constexpr const char* MOVIL_NIVEL_4 = "010101010";
+
     struct DatosNivel {
         int    tiempoS          = 360;               // segundos que tiene el jugador
         int    vidas            = VIDAS_INICIALES;   // vidas al empezar
@@ -131,21 +215,26 @@ namespace Config {
         double aceleracion      = 1.0;               // multiplicador de la pelota cada ACELERACION_CADA_S (1 = nunca)
         double velocidadMaxima  = 0.0;               // tope de velocidad al acelerar
         int    pesoMultipelota  = 0;                 // peso EXTRA del power-up Multipelota (mas = cae mas seguido)
+        const char* const *mapa = nullptr;           // dibujo de ladrillos (ver leyenda arriba)
+        const char* filasMoviles = "";               // '1' = fila movil (ver arriba)
     };
 
+    // >>> REPISA DE NIVELES (numeros): tiempo, velocidades, tamano y premio de cada nivel.
     inline DatosNivel datosNivel(int nivel)
     {
         DatosNivel d;
         switch (nivel) {
-        case NIVEL_1:   // Barrios bajos: 9 x 9 = 81 ladrillos grandes (antes eran 162 pequenos)
+        case NIVEL_1:   // Barrios bajos: 9 x 9 = 81 ladrillos grandes
             d.tiempoS = 360;  d.velocidadPelota = 7.0;
             d.filas = 9;      d.columnas = 9;       d.bloqueAlto = 22.0;
             d.eurodolares = 50;
+            d.mapa = MAPA_NIVEL_1;
             break;
-        case NIVEL_2:   // Alcantarillas: muro blindado
-            d.tiempoS = 420;  d.velocidadPelota = 8.0;
-            d.filas = 9;      d.columnas = 18;      d.bloqueAlto = 14.0;
+        case NIVEL_2:   // Alcantarillas: muro blindado, 12 x 9 = 108 ladrillos (pocos reforzados)
+            d.tiempoS = 450;  d.velocidadPelota = 7.5;
+            d.filas = 9;      d.columnas = 12;      d.bloqueAlto = 22.0;
             d.eurodolares = 100;
+            d.mapa = MAPA_NIVEL_2;
             break;
         case NIVEL_3:   // Centro de la ciudad: filas moviles + aceleracion + mas multipelota
             d.tiempoS = 480;  d.velocidadPelota = 8.0;
@@ -154,11 +243,49 @@ namespace Config {
             d.velocidadFilas = 1.2;
             d.aceleracion = 1.06;  d.velocidadMaxima = 11.0;
             d.pesoMultipelota = 4;
+            d.mapa = MAPA_NIVEL_3;  d.filasMoviles = MOVIL_NIVEL_3;
+            break;
+        case NIVEL_4:   // Neo Jaragua: como el 3 pero mas rapido, mas denso y con 4 filas moviles
+            d.tiempoS = 540;  d.velocidadPelota = 8.5;
+            d.filas = 9;      d.columnas = 12;      d.bloqueAlto = 22.0;
+            d.eurodolares = 200;
+            d.velocidadFilas = 1.8;
+            d.aceleracion = 1.07;  d.velocidadMaxima = 12.0;
+            d.pesoMultipelota = 4;
+            d.mapa = MAPA_NIVEL_4;  d.filasMoviles = MOVIL_NIVEL_4;
             break;
         default:
             break;
         }
         return d;
+    }
+
+    // Letra del dibujo en esa celda ('.' si la celda esta fuera del dibujo o no tiene ladrillo)
+    inline char celdaDeMapa(int nivel, int fila, int columna)
+    {
+        DatosNivel d = datosNivel(nivel);
+        if (!d.mapa || fila < 0 || fila >= d.filas || columna < 0 || columna >= d.columnas) {
+            return '.';
+        }
+        const char *linea = d.mapa[fila];
+        for (int i = 0; linea && i <= columna; ++i) {
+            if (linea[i] == '\0') {
+                return '.';              // la fila del dibujo es mas corta que "columnas"
+            }
+        }
+        return linea ? linea[columna] : '.';
+    }
+
+    // true si esa fila se desplaza de lado a lado en ese nivel
+    inline bool filaEsMovil(int nivel, int fila)
+    {
+        DatosNivel d = datosNivel(nivel);
+        for (int i = 0; d.filasMoviles && i <= fila; ++i) {
+            if (d.filasMoviles[i] == '\0') {
+                return false;
+            }
+        }
+        return d.filasMoviles && fila >= 0 && d.filasMoviles[fila] == '1';
     }
 }
 
