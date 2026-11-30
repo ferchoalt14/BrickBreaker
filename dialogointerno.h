@@ -16,11 +16,12 @@
 // los clics hasta que el jugador responde.
 //
 // Como se usa (dos "plantillas"):
-//   1) Pregunta si / no:   dialogo->mostrarPregunta(titulo, texto, textoSi, textoNo, peligro);
-//   2) Formulario de clave: dialogo->mostrarFormularioClave(titulo, textoAceptar);
+//   1) Pregunta si / no:  dialogo->mostrarPregunta(titulo, texto, textoSi, textoNo, peligro);
+//   2) Formulario de hasta 3 campos:
+//        dialogo->mostrarFormulario(titulo, textoAceptar, "Campo 1", "Campo 2", "Campo 3");
+//      (un campo con texto vacio no se muestra; el primero puede ser texto normal en vez de clave)
 // En ambas se escucha aceptado() y cancelado(). La pantalla duena decide que hacer.
-// >>> REPISA: para otro tipo de ventana (por ejemplo cambiar de nombre), agregar un
-// metodo mostrarXxx() parecido a mostrarFormularioClave().
+// >>> REPISA: mostrarFormularioClave() es solo un atajo de mostrarFormulario().
 class DialogoInterno : public QWidget
 {
     Q_OBJECT
@@ -30,7 +31,10 @@ public:
 
     void mostrarPregunta(const QString &titulo, const QString &texto,
                          const QString &textoSi, const QString &textoNo, bool peligro = false);
-    void mostrarFormularioClave(const QString &titulo, const QString &textoAceptar);
+    void mostrarFormulario(const QString &titulo, const QString &textoAceptar,
+                           const QString &campo1, const QString &campo2 = QString(),
+                           const QString &campo3 = QString(), bool primeroEsTexto = false);
+    void mostrarFormularioClave(const QString &titulo, const QString &textoAceptar);   // atajo
 
     QString textoCampo(int indice) const;         // lo que escribio el jugador (0, 1 o 2)
     void mostrarError(const QString &texto);      // mensaje rojo dentro de la ventana
@@ -50,7 +54,7 @@ protected:
 private:
     void construirInterfaz();
     void prepararVentana(const QString &titulo, bool peligro);   // parte comun de las plantillas
-    void mostrarCampos(bool visibles);
+    void ocultarCampos();
 
     QFrame *tarjeta;
     QLabel *lblTitulo;
@@ -58,6 +62,7 @@ private:
     QLabel *lblError;
     QLineEdit *campos[CAMPOS];
     QCheckBox *chkMostrar;
+    bool esClave[CAMPOS];          // true = el campo esconde lo que se escribe
     QPushButton *btnAceptar;
     QPushButton *btnCancelar;
 };

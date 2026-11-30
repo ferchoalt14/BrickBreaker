@@ -27,6 +27,7 @@ public:
             int euroDolares = 0);
 
     QString getNombre() const { return nombre; }
+    void setNombre(const QString &n) { nombre = n; }
     QString getHashClave() const { return hashClave; }
     void setHashClave(const QString &h) { hashClave = h; }
     bool getHistoriaVista() const { return historiaVista; }

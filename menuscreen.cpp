@@ -2,7 +2,6 @@
 #include <QPainter>
 #include <QFrame>
 #include <QVBoxLayout>
-#include <QTimer>
 
 MenuScreen::MenuScreen(QWidget *parent) : QWidget(parent)
 {
@@ -75,20 +74,13 @@ void MenuScreen::construirInterfaz()
 
     connect(btnRanking, &QPushButton::clicked, this, &MenuScreen::rankingClicked);
     connect(btnConfiguracion, &QPushButton::clicked, this, &MenuScreen::configuracionClicked);
-    connect(btnPerfil, &QPushButton::clicked, this, &MenuScreen::mostrarProximamente);
+    connect(btnPerfil, &QPushButton::clicked, this, &MenuScreen::perfilClicked);
 }
 
 void MenuScreen::setUsuario(const QString &usuario)
 {
     lblTitulo->setText("Bienvenido, " + usuario);
     lblMensaje->clear();
-}
-
-void MenuScreen::mostrarProximamente()
-{
-    lblMensaje->setStyleSheet("color: #ffd24a;");
-    lblMensaje->setText("Disponible próximamente.");
-    QTimer::singleShot(2000, this, [this]() { lblMensaje->clear(); });
 }
 
 void MenuScreen::paintEvent(QPaintEvent *event)

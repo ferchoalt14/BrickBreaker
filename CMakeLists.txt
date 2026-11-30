@@ -37,6 +37,9 @@ qt_add_executable(BrickBreaker
     pausescreen.h pausescreen.cpp
     configscreen.h configscreen.cpp
     dialogointerno.h dialogointerno.cpp
+    ajustessonido.h ajustessonido.cpp
+    perfilscreen.h perfilscreen.cpp
+    bolasscreen.h bolasscreen.cpp
     tutorialscreen.h tutorialscreen.cpp
     rankscreen.h rankscreen.cpp
 )

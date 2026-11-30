@@ -6,6 +6,7 @@
 #include <QMouseEvent>
 #include <QFocusEvent>
 #include <QLabel>
+#include <QPixmap>
 #include "motorjuego.h"
 #include "resultado.h"
 #include "pausescreen.h"
@@ -22,13 +23,18 @@ private:
     QLabel *lblVidas;
     QLabel *lblPuntos;
     QLabel *lblNivel;
+    QLabel *lblInicio;         // cartel "Haz clic para iniciar el nivel"
     QLabel *lblDev;            // "DEV": aviso visible solo en modo desarrollador
     int esquemaControles;      // Config::ESQUEMA_FLECHAS o ESQUEMA_WASD
     bool modoDev;
     PauseScreen *panelPausa;   // menu de pausa (solo se abre con Escape)
     int nivelActual;
+    QPixmap fondoNivel;        // fondo del nivel actual (ya escalado y oscurecido)
+    int nivelDelFondo;         // de que nivel es ese fondo (para no recargarlo si no cambia)
 
+    void cargarFondoNivel(int nivel);   // >>> REPISA: imagen y oscurecido salen de Config::fondoNivel
     void manejarTecla(int tecla, bool presionada);
+    void comenzarNivel();      // quita el cartel y arranca el nivel (clic, Espacio o Enter)
     void alternarPausa();      // Escape: pausa si esta jugando, continua si ya esta en pausa
     void ocultarPausa();
     QLabel* crearEtiquetaHUD(const QString &texto, int x);   // >>> REPISA HUD: una linea por dato nuevo
@@ -49,9 +55,11 @@ private slots:
 
 protected:
     void keyPressEvent(QKeyEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
     void keyReleaseEvent(QKeyEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void focusOutEvent(QFocusEvent *event) override;
+    void drawBackground(QPainter *painter, const QRectF &rect) override;   // dibuja el fondo del nivel
 
 public:
     explicit pruebaMotor(QWidget *parent = nullptr);

@@ -74,6 +74,7 @@ private:
     int tiempoLimiteS;
     int ultimoSegundo;
     bool enJuego;
+    bool esperandoInicio;      // true: el nivel esta armado pero quieto, esperando el clic del jugador
 
     // ---- Construccion del nivel ----
     void crearNivel(int nivel);
@@ -107,6 +108,7 @@ private:
     void crearExtras();
     void liberarExtras();
     void actualizarTamanoPaleta();
+    bool golpearConLaser(Bloque &b);   // >>> REPISA DEL LASER: dano de un impacto segun el tipo de ladrillo
     void dispararLaser(int fila, int columna, const QRectF &rectGolpeado, const QPointF &centroBola);
     void dibujarRayo(const QPointF &desde, const QPointF &hasta);
 
@@ -142,6 +144,8 @@ public:
     void pausar();             // congela pelotas, ladrillos, power-ups y cronometro
     void reanudar();
     bool estaPausado() const { return pausado; }
+    bool estaEsperando() const { return esperandoInicio; }
+    void comenzar();               // el jugador hizo clic: empieza a correr el nivel
     bool estaEnJuego() const { return enJuego; }
 };
 

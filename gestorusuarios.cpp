@@ -272,6 +272,89 @@ ResultadoCambioClave GestorUsuarios::cambiarClave(const QString &nombre, const Q
     return ResultadoCambioClave::Ok;
 }
 
+// Pasos: 1) existe, 2) la clave es correcta, 3) el nombre nuevo es valido, distinto y libre,
+// 4) se cambia nombre + hash y se guarda (si falla el guardado, todo vuelve a como estaba).
+ResultadoCambioNombre GestorUsuarios::cambiarNombre(const QString &nombreActual,
+                                                    const QString &nombreNuevo, const QString &clave)
+{
+    Usuario *u = buscar(nombreActual);
+    if (u == nullptr) {
+        return ResultadoCambioNombre::UsuarioNoExiste;
+    }
+    if (u->getHashClave() != calcularHash(u->getNombre(), clave)) {
+        return ResultadoCambioNombre::ClaveIncorrecta;
+    }
+    if (!nombreValido(nombreNuevo)) {
+        return ResultadoCambioNombre::NombreInvalido;
+    }
+    if (nombreNuevo == u->getNombre()) {
+        return ResultadoCambioNombre::IgualAlActual;
+    }
+    Usuario *otro = buscar(nombreNuevo);
+    if (otro != nullptr && otro != u) {
+        return ResultadoCambioNombre::NombreEnUso;     // (cambiar solo mayusculas de TU nombre si se permite)
+    }
+
+    const QString nombreAnterior = u->getNombre();
+    const QString hashAnterior = u->getHashClave();
+    u->setNombre(nombreNuevo);
+    u->setHashClave(calcularHash(nombreNuevo, clave));
+    if (!guardar()) {
+        u->setNombre(nombreAnterior);
+        u->setHashClave(hashAnterior);
+        return ResultadoCambioNombre::ErrorGuardado;
+    }
+    return ResultadoCambioNombre::Ok;
+}
+
+// Se saca el nodo de la lista enlazada, se guarda el archivo y solo entonces se libera.
+// Si no se puede guardar, el nodo vuelve a su lugar.
+bool GestorUsuarios::eliminarCuenta(const QString &nombre)
+{
+    Usuario *previo = nullptr;
+    Usuario *actual = cabeza;
+    while (actual != nullptr &&
+           QString::compare(actual->getNombre(), nombre, Qt::CaseInsensitive) != 0) {
+        previo = actual;
+        actual = actual->getSiguiente();
+    }
+    if (actual == nullptr) {
+        return false;
+    }
+
+    Usuario *siguiente = actual->getSiguiente();
+    if (previo != nullptr) {
+        previo->setSiguiente(siguiente);
+    } else {
+        cabeza = siguiente;
+    }
+    if (cola == actual) {
+        cola = previo;
+    }
+    --total;
+
+    if (!guardar()) {                          // deshacer
+        if (previo != nullptr) {
+            previo->setSiguiente(actual);
+        } else {
+            cabeza = actual;
+        }
+        if (siguiente == nullptr) {
+            cola = actual;
+        }
+        ++total;
+        return false;
+    }
+    delete actual;
+    return true;
+}
+
+int GestorUsuarios::puntosTotales(const QString &nombre) const
+{
+    Usuario *u = buscar(nombre);
+    return (u != nullptr) ? u->puntosTotales() : 0;
+}
+
 bool GestorUsuarios::historiaVista(const QString &nombre) const
 {
     Usuario *u = buscar(nombre);

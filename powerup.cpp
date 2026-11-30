@@ -255,8 +255,10 @@ void GestorPowerUps::activar(TipoPowerUp tipo, qint64 ahoraMs)
     if (!yaEstaba) {
         crearIcono(i);
         acomodarIconos();
-        emit efectoActivado(tipo);
     }
+    // Se avisa en CADA recogida (no solo la primera): asi la multipelota vuelve a sacar sus
+    // pelotas aunque el temporizador anterior siga corriendo. Los demas efectos son idempotentes.
+    emit efectoActivado(tipo);
 }
 
 void GestorPowerUps::finalizarEfecto(int indice)

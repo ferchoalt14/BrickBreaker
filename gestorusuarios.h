@@ -24,6 +24,17 @@ enum class ResultadoCambioClave {
     ErrorGuardado
 };
 
+// Resultado de cambiar el nombre de usuario
+enum class ResultadoCambioNombre {
+    Ok,
+    UsuarioNoExiste,
+    ClaveIncorrecta,
+    NombreInvalido,
+    IgualAlActual,
+    NombreEnUso,
+    ErrorGuardado
+};
+
 // Una fila de la tabla de posiciones (ya ordenada por GestorUsuarios::obtenerRanking)
 struct EntradaRanking {
     QString nombre;
@@ -64,6 +75,17 @@ public:
     // Cambia la contrasena del usuario (pide la actual para confirmar que es el dueno)
     ResultadoCambioClave cambiarClave(const QString &nombre, const QString &claveActual,
                                       const QString &claveNueva);
+
+    // Cambia el nombre de usuario (pide la clave: el hash de la clave depende del nombre)
+    ResultadoCambioNombre cambiarNombre(const QString &nombreActual, const QString &nombreNuevo,
+                                        const QString &clave);
+
+    // Elimina la cuenta por completo (nodo de la lista enlazada y linea del archivo)
+    bool eliminarCuenta(const QString &nombre);
+
+    // Suma de los mejores puntajes de todos los niveles (la "puntuacion" del perfil)
+    int puntosTotales(const QString &nombre) const;
+
     bool existe(const QString &nombre) const;
     bool historiaVista(const QString &nombre) const;
     bool marcarHistoriaVista(const QString &nombre);

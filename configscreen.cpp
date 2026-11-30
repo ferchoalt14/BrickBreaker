@@ -1,5 +1,6 @@
 #include "configscreen.h"
 #include "configjuego.h"
+#include <QFrame>
 #include <QGraphicsDropShadowEffect>
 #include <QHBoxLayout>
 #include <QLinearGradient>
@@ -8,21 +9,25 @@
 #include <QVBoxLayout>
 
 namespace {
-    // >>> REPISA DE MEDIDAS: tamano de las tarjetas y de la columna
+    // >>> REPISA DE MEDIDAS
     const int ANCHO_COLUMNA = 430;
-    const int ALTO_TARJETA  = 70;
-    const int ESPACIO       = 10;     // separacion entre tarjetas
+    const int ALTO_CUADRO   = 340;    // alto del cuadro con scroll (lo que no cabe, se desplaza)
+    const int ALTO_FILA     = 62;     // alto de una fila normal
+    const int ALTO_FILA_VOL = 70;     // alto de una fila de volumen
+    const int ESPACIO       = 10;     // separacion entre las partes de la columna
     const int MARGEN_IZQ    = 44;     // la columna va a la izquierda para que el fondo se vea
 }
 
-ConfigScreen::ConfigScreen(GestorUsuarios *gestor, QWidget *parent)
-    : QWidget(parent), gestor(gestor), esquemaActual(Config::ESQUEMA_FLECHAS),
-      paso(Paso::Ninguno), columna(nullptr), clicsTitulo(0), devModo(false)
+ConfigScreen::ConfigScreen(GestorUsuarios *gestor, AjustesSonido *ajustes, QWidget *parent)
+    : QWidget(parent), gestor(gestor), ajustes(ajustes), esquemaActual(Config::ESQUEMA_FLECHAS),
+      idiomaActual(Config::IDIOMA_ESPANOL), paso(Paso::Ninguno), columna(nullptr),
+      clicsTitulo(0), devModo(false)
 {
     fondo = QPixmap(":/images/configScreen.png");
     setFixedSize(820, 620);
     construirInterfaz();
     setEsquema(Config::ESQUEMA_FLECHAS);
+    sincronizarSonido();
 }
 
 // >>> REPISA DE ESTILO: todos los colores y tamanos de letra de la pantalla estan en este texto.
@@ -31,19 +36,39 @@ void ConfigScreen::construirInterfaz()
     setStyleSheet(
         "QLabel#tituloPantalla { background: transparent; color: #00e5ff; font-size: 34px; font-weight: bold; }"
         "QLabel#subtitulo { background: transparent; color: #d6defa; font-size: 14px; }"
-        "QLabel#tarjetaTitulo { background: transparent; color: #ffffff; font-size: 16px; font-weight: bold; }"
-        "QLabel#tarjetaDesc { background: transparent; color: #aeb8e0; font-size: 12px; }"
-        "QLabel#tarjetaValor { background: transparent; color: #ffd24a; font-size: 14px; font-weight: bold; }"
-        // Tarjeta normal: fondo semitransparente para que se vea la ciudad detras
-        "QPushButton#tarjeta { background-color: rgba(6, 8, 28, 175);"
-        "  border: 1px solid rgba(0, 229, 255, 120); border-radius: 10px; }"
-        "QPushButton#tarjeta:hover { background-color: rgba(24, 32, 96, 215); border: 1px solid #00e5ff; }"
-        "QPushButton#tarjeta:pressed { background-color: rgba(122, 60, 255, 200); }"
-        // Tarjeta de peligro (rosada)
-        "QPushButton#tarjetaPeligro { background-color: rgba(6, 8, 28, 175);"
-        "  border: 1px solid rgba(255, 60, 142, 140); border-radius: 10px; }"
-        "QPushButton#tarjetaPeligro:hover { background-color: rgba(110, 20, 66, 215); border: 1px solid #ff3c8e; }"
-        "QPushButton#tarjetaPeligro:pressed { background-color: rgba(214, 45, 117, 220); }"
+        // El cuadro grande con scroll: UN solo panel semitransparente, las filas van adentro sin caja
+        "QScrollArea#cuadro { background-color: rgba(6, 8, 28, 175);"
+        "  border: 1px solid rgba(0, 229, 255, 120); border-radius: 12px; }"
+        "QWidget#contenido { background: transparent; }"
+        "QScrollBar:vertical { background: rgba(0, 0, 0, 90); width: 10px; margin: 6px 3px 6px 0; border-radius: 4px; }"
+        "QScrollBar::handle:vertical { background: #00e5ff; border-radius: 4px; min-height: 28px; }"
+        "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; }"
+        "QFrame#separador { background-color: rgba(0, 229, 255, 40); max-height: 1px; border: none; }"
+        // Filas
+        "QLabel#filaTitulo { background: transparent; color: #ffffff; font-size: 16px; font-weight: bold; }"
+        "QLabel#filaDesc { background: transparent; color: #aeb8e0; font-size: 12px; }"
+        "QLabel#filaValor { background: transparent; color: #ffd24a; font-size: 14px; font-weight: bold; }"
+        "QLabel#filaPct { background: transparent; color: #e8f6ff; font-size: 13px; font-weight: bold; }"
+        "QPushButton#fila { background: transparent; border: none; border-radius: 8px; }"
+        "QPushButton#fila:hover { background-color: rgba(24, 32, 96, 170); }"
+        "QPushButton#fila:pressed { background-color: rgba(122, 60, 255, 190); }"
+        "QPushButton#filaPeligro { background: transparent; border: none; border-radius: 8px; }"
+        "QPushButton#filaPeligro:hover { background-color: rgba(110, 20, 66, 190); }"
+        "QPushButton#filaPeligro:pressed { background-color: rgba(214, 45, 117, 210); }"
+        "QWidget#filaVolumen { background: transparent; }"
+        // Botones de silencio (el pequeno de cada volumen y el grande de arriba)
+        "QPushButton#silencio { background-color: rgba(27, 33, 80, 200); color: #e8f6ff;"
+        "  border: 1px solid #2a3280; border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: bold; }"
+        "QPushButton#silencio:hover { border: 1px solid #00e5ff; }"
+        "QPushButton#silencio:checked { background-color: #d62d75; border: 1px solid #ff3c8e; }"
+        "QPushButton#silenciarTodo { background-color: rgba(6, 8, 28, 190); color: #e8f6ff;"
+        "  border: 1px solid #00e5ff; border-radius: 8px; padding: 6px 12px; font-size: 14px; font-weight: bold; }"
+        "QPushButton#silenciarTodo:hover { background-color: rgba(24, 32, 96, 215); }"
+        "QPushButton#silenciarTodo:checked { background-color: #d62d75; border: 1px solid #ff3c8e; }"
+        // Barra de volumen
+        "QSlider::groove:horizontal { height: 6px; background: rgba(255, 255, 255, 40); border-radius: 3px; }"
+        "QSlider::sub-page:horizontal { background: #00e5ff; border-radius: 3px; }"
+        "QSlider::handle:horizontal { background: #ffffff; width: 16px; height: 16px; margin: -5px 0; border-radius: 8px; }"
         // Boton de volver
         "QPushButton#volver { background-color: #7a3cff; color: white; border: none;"
         "  border-radius: 10px; font-size: 15px; font-weight: bold; }"
@@ -60,26 +85,71 @@ void ConfigScreen::construirInterfaz()
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(ESPACIO);
 
-    // ---- Encabezado ----
+    // ---- Encabezado: titulo + boton para silenciar todo ----
     lblTitulo = new QLabel("Configuración", columna);
     lblTitulo->setObjectName("tituloPantalla");
     ponerSombra(lblTitulo);
+
+    btnSilenciarTodo = new QPushButton(columna);
+    btnSilenciarTodo->setObjectName("silenciarTodo");
+    btnSilenciarTodo->setCheckable(true);
+    btnSilenciarTodo->setCursor(Qt::PointingHandCursor);
+    btnSilenciarTodo->setFixedSize(150, 38);
+
+    QHBoxLayout *filaTitulo = new QHBoxLayout;
+    filaTitulo->addWidget(lblTitulo, 1);
+    filaTitulo->addWidget(btnSilenciarTodo, 0, Qt::AlignVCenter);
 
     lblUsuario = new QLabel(columna);
     lblUsuario->setObjectName("subtitulo");
     ponerSombra(lblUsuario);
 
-    // ---- Tarjetas (una por opcion, todas iguales) ----
-    btnControles = crearTarjeta("Controles de la paleta",
-                                "Pulsa para cambiar entre flechas y A / D. Esc pausa el juego.",
-                                false, &lblValorControles);
-    btnClave = crearTarjeta("Cambiar contraseña",
-                            "Elige una contraseña nueva para tu cuenta.", false);
-    btnTutorial = crearTarjeta("Ver tutorial con Isa",
-                               "Repite la guía de cómo se juega.", false);
-    btnRestablecer = crearTarjeta("Restablecer mis datos",
-                                  "Borra niveles, EuroDolares, puntajes y tiempos. Tu cuenta se conserva.",
-                                  true);
+    // ---- Cuadro grande con scroll ----
+    cuadro = new QScrollArea(columna);
+    cuadro->setObjectName("cuadro");
+    cuadro->setFixedSize(ANCHO_COLUMNA, ALTO_CUADRO);
+    cuadro->setWidgetResizable(true);
+    cuadro->setFrameShape(QFrame::NoFrame);
+    cuadro->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    cuadro->viewport()->setAutoFillBackground(false);
+
+    contenido = new QWidget;
+    contenido->setObjectName("contenido");
+    layoutFilas = new QVBoxLayout(contenido);
+    layoutFilas->setContentsMargins(8, 8, 8, 8);
+    layoutFilas->setSpacing(0);
+    cuadro->setWidget(contenido);
+
+    // >>> REPISA DE OPCIONES: el orden de estas lineas es el orden en pantalla.
+    agregarFila(crearFilaVolumen("Música", &sliderMusica, &btnSilencioMusica, &lblPorcentajeMusica));
+    agregarFila(crearFilaVolumen("Efectos del juego", &sliderEfectos, &btnSilencioEfectos, &lblPorcentajeEfectos));
+
+    btnControles = crearFila("Controles de la paleta",
+                             "Pulsa para cambiar entre flechas y A / D. Esc pausa.",
+                             false, &lblValorControles);
+    agregarFila(btnControles);
+
+    btnIdioma = crearFila("Idioma", "Pulsa para cambiar entre español e inglés.",
+                          false, &lblValorIdioma);
+    lblValorIdioma->setText("Español");
+    agregarFila(btnIdioma);
+
+    btnClave = crearFila("Cambiar contraseña", "Elige una contraseña nueva para tu cuenta.", false);
+    agregarFila(btnClave);
+
+    btnTutorial = crearFila("Ver tutorial con Isa", "Repite la guía de cómo se juega.", false);
+    agregarFila(btnTutorial);
+
+    btnRestablecer = crearFila("Restablecer mis datos",
+                               "Borra niveles, EuroDolares, puntajes y tiempos. Tu cuenta se conserva.",
+                               true);
+    agregarFila(btnRestablecer);
+
+    btnEliminar = crearFila("Eliminar mi cuenta",
+                            "Borra tu cuenta y todo su progreso para siempre.", true);
+    agregarFila(btnEliminar, false);             // la ultima no lleva linea debajo
+
+    layoutFilas->addStretch();
 
     btnVolver = new QPushButton("Volver al menú", columna);
     btnVolver->setObjectName("volver");
@@ -89,14 +159,9 @@ void ConfigScreen::construirInterfaz()
     lblAviso = new QLabel(columna);
     lblAviso->setMinimumHeight(22);
 
-    layout->addWidget(lblTitulo);
+    layout->addLayout(filaTitulo);
     layout->addWidget(lblUsuario);
-    layout->addSpacing(6);
-    layout->addWidget(btnControles);
-    layout->addWidget(btnClave);
-    layout->addWidget(btnTutorial);
-    layout->addWidget(btnRestablecer);
-    layout->addSpacing(6);
+    layout->addWidget(cuadro);
     layout->addWidget(btnVolver);
     layout->addWidget(lblAviso);
 
@@ -104,36 +169,46 @@ void ConfigScreen::construirInterfaz()
     externo->addWidget(columna, 0, Qt::AlignLeft);
     externo->addStretch();
 
-    // Ventana interna (confirmaciones y cambio de clave). Se crea al final: queda encima de todo.
+    // Ventana interna (confirmaciones y formularios). Se crea al final: queda encima de todo.
     dialogo = new DialogoInterno(this);
     connect(dialogo, &DialogoInterno::aceptado, this, &ConfigScreen::alAceptarDialogo);
     connect(dialogo, &DialogoInterno::cancelado, this, &ConfigScreen::alCancelarDialogo);
 
-    // ---- Conexiones: cada tarjeta llama a su funcion ----
+    // ---- Conexiones: cada fila llama a su funcion ----
     connect(btnControles, &QPushButton::clicked, this, &ConfigScreen::alCambiarControles);
+    connect(btnIdioma, &QPushButton::clicked, this, &ConfigScreen::alCambiarIdioma);
     connect(btnClave, &QPushButton::clicked, this, &ConfigScreen::alCambiarClave);
     connect(btnTutorial, &QPushButton::clicked, this, &ConfigScreen::tutorialClicked);
     connect(btnRestablecer, &QPushButton::clicked, this, &ConfigScreen::alRestablecer);
+    connect(btnEliminar, &QPushButton::clicked, this, &ConfigScreen::alEliminarCuenta);
     connect(btnVolver, &QPushButton::clicked, this, &ConfigScreen::volverClicked);
+
+    // ---- Sonido: los controles escriben en AjustesSonido ----
+    connect(btnSilenciarTodo, &QPushButton::toggled, this, [this](bool on) { ajustes->setTodoSilenciado(on); });
+    connect(sliderMusica, &QSlider::valueChanged, this, [this](int v) { ajustes->setVolumenMusica(v); });
+    connect(sliderEfectos, &QSlider::valueChanged, this, [this](int v) { ajustes->setVolumenEfectos(v); });
+    connect(btnSilencioMusica, &QPushButton::toggled, this, [this](bool on) { ajustes->setMusicaSilenciada(on); });
+    connect(btnSilencioEfectos, &QPushButton::toggled, this, [this](bool on) { ajustes->setEfectosSilenciados(on); });
+    connect(ajustes, &AjustesSonido::cambiado, this, &ConfigScreen::sincronizarSonido);
 }
 
-// PLANTILLA DE TARJETA: boton ancho con titulo, descripcion corta y (opcional) un valor a la derecha.
-// Si "lblValor" no es nullptr, se crea la etiqueta del valor y se devuelve por ahi.
-QPushButton* ConfigScreen::crearTarjeta(const QString &titulo, const QString &descripcion,
-                                        bool peligro, QLabel **lblValor)
+// PLANTILLA DE FILA: boton ancho y transparente con titulo, descripcion corta y
+// (opcional) un valor a la derecha. Si "lblValor" no es nullptr, se crea y se devuelve por ahi.
+QPushButton* ConfigScreen::crearFila(const QString &titulo, const QString &descripcion,
+                                     bool peligro, QLabel **lblValor)
 {
-    QPushButton *tarjeta = new QPushButton(columna);
-    tarjeta->setObjectName(peligro ? "tarjetaPeligro" : "tarjeta");
-    tarjeta->setFixedSize(ANCHO_COLUMNA, ALTO_TARJETA);
-    tarjeta->setCursor(Qt::PointingHandCursor);
+    QPushButton *fila = new QPushButton(contenido);
+    fila->setObjectName(peligro ? "filaPeligro" : "fila");
+    fila->setFixedHeight(ALTO_FILA);
+    fila->setCursor(Qt::PointingHandCursor);
 
-    QLabel *lblT = new QLabel(titulo, tarjeta);
-    lblT->setObjectName("tarjetaTitulo");
+    QLabel *lblT = new QLabel(titulo, fila);
+    lblT->setObjectName("filaTitulo");
     if (peligro) {
         lblT->setStyleSheet("color: #ff8fb3;");
     }
-    QLabel *lblD = new QLabel(descripcion, tarjeta);
-    lblD->setObjectName("tarjetaDesc");
+    QLabel *lblD = new QLabel(descripcion, fila);
+    lblD->setObjectName("filaDesc");
     lblD->setWordWrap(true);
 
     // Los textos dejan pasar el clic al boton
@@ -147,17 +222,70 @@ QPushButton* ConfigScreen::crearTarjeta(const QString &titulo, const QString &de
     textos->addWidget(lblD);
     textos->addStretch();
 
-    QHBoxLayout *fila = new QHBoxLayout(tarjeta);
-    fila->setContentsMargins(18, 6, 18, 6);
-    fila->addLayout(textos, 1);
+    QHBoxLayout *interno = new QHBoxLayout(fila);
+    interno->setContentsMargins(12, 4, 12, 4);
+    interno->addLayout(textos, 1);
 
     if (lblValor) {
-        *lblValor = new QLabel(tarjeta);
-        (*lblValor)->setObjectName("tarjetaValor");
+        *lblValor = new QLabel(fila);
+        (*lblValor)->setObjectName("filaValor");
         (*lblValor)->setAttribute(Qt::WA_TransparentForMouseEvents);
-        fila->addWidget(*lblValor);
+        interno->addWidget(*lblValor);
     }
-    return tarjeta;
+    return fila;
+}
+
+// PLANTILLA DE FILA DE VOLUMEN: titulo + boton de silencio arriba, barra y porcentaje abajo.
+QWidget* ConfigScreen::crearFilaVolumen(const QString &titulo, QSlider **slider,
+                                        QPushButton **btnSilencio, QLabel **lblPorcentaje)
+{
+    QWidget *fila = new QWidget(contenido);
+    fila->setObjectName("filaVolumen");
+    fila->setFixedHeight(ALTO_FILA_VOL);
+
+    QLabel *lblT = new QLabel(titulo, fila);
+    lblT->setObjectName("filaTitulo");
+
+    *btnSilencio = new QPushButton("Silenciar", fila);
+    (*btnSilencio)->setObjectName("silencio");
+    (*btnSilencio)->setCheckable(true);
+    (*btnSilencio)->setCursor(Qt::PointingHandCursor);
+
+    *slider = new QSlider(Qt::Horizontal, fila);
+    (*slider)->setRange(0, 100);
+    (*slider)->setCursor(Qt::PointingHandCursor);
+
+    *lblPorcentaje = new QLabel("0%", fila);
+    (*lblPorcentaje)->setObjectName("filaPct");
+    (*lblPorcentaje)->setFixedWidth(44);
+    (*lblPorcentaje)->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+
+    QHBoxLayout *arriba = new QHBoxLayout;
+    arriba->addWidget(lblT, 1);
+    arriba->addWidget(*btnSilencio);
+
+    QHBoxLayout *abajo = new QHBoxLayout;
+    abajo->addWidget(*slider, 1);
+    abajo->addWidget(*lblPorcentaje);
+
+    QVBoxLayout *interno = new QVBoxLayout(fila);
+    interno->setContentsMargins(12, 6, 12, 6);
+    interno->setSpacing(4);
+    interno->addLayout(arriba);
+    interno->addLayout(abajo);
+    return fila;
+}
+
+// Mete una fila en el cuadro con scroll (con una linea fina debajo para separarla de la siguiente).
+void ConfigScreen::agregarFila(QWidget *fila, bool conSeparador)
+{
+    layoutFilas->addWidget(fila);
+    if (conSeparador) {
+        QFrame *linea = new QFrame(contenido);
+        linea->setObjectName("separador");
+        linea->setFixedHeight(1);
+        layoutFilas->addWidget(linea);
+    }
 }
 
 // Sombra oscura detras de un texto, para que se lea sobre cualquier parte del fondo.
@@ -168,6 +296,27 @@ void ConfigScreen::ponerSombra(QLabel *etiqueta)
     sombra->setOffset(0, 2);
     sombra->setColor(QColor(0, 0, 0, 230));
     etiqueta->setGraphicsEffect(sombra);
+}
+
+// Copia los ajustes guardados a los controles. Los QSignalBlocker evitan que, al poner
+// un valor, el control vuelva a escribir en AjustesSonido (seria un ciclo).
+void ConfigScreen::sincronizarSonido()
+{
+    QSignalBlocker b1(sliderMusica), b2(sliderEfectos), b3(btnSilencioMusica),
+                   b4(btnSilencioEfectos), b5(btnSilenciarTodo);
+
+    sliderMusica->setValue(ajustes->volumenMusica());
+    sliderEfectos->setValue(ajustes->volumenEfectos());
+    lblPorcentajeMusica->setText(QString("%1%").arg(ajustes->volumenMusica()));
+    lblPorcentajeEfectos->setText(QString("%1%").arg(ajustes->volumenEfectos()));
+
+    btnSilencioMusica->setChecked(ajustes->musicaSilenciada());
+    btnSilencioMusica->setText(ajustes->musicaSilenciada() ? "Silenciada" : "Silenciar");
+    btnSilencioEfectos->setChecked(ajustes->efectosSilenciados());
+    btnSilencioEfectos->setText(ajustes->efectosSilenciados() ? "Silenciados" : "Silenciar");
+
+    btnSilenciarTodo->setChecked(ajustes->todoSilenciado());
+    btnSilenciarTodo->setText(ajustes->todoSilenciado() ? "Sin sonido" : "Silenciar todo");
 }
 
 void ConfigScreen::setUsuario(const QString &nombre)
@@ -195,6 +344,19 @@ void ConfigScreen::alCambiarControles()
     emit esquemaElegido(nuevo);
 }
 
+// ---------------- Idioma ----------------
+
+// De momento solo cambia lo que dice la fila: el juego todavia no esta traducido.
+// >>> REPISA: cuando exista el ingles, quien escuche idiomaElegido() recarga los textos.
+void ConfigScreen::alCambiarIdioma()
+{
+    idiomaActual = (idiomaActual == Config::IDIOMA_ESPANOL) ? Config::IDIOMA_INGLES
+                                                            : Config::IDIOMA_ESPANOL;
+    lblValorIdioma->setText(idiomaActual == Config::IDIOMA_INGLES ? "English" : "Español");
+    emit idiomaElegido(idiomaActual);
+    mostrarAviso("El inglés llegará pronto: por ahora el juego sigue en español.", "#ffd24a");
+}
+
 // ---------------- Ventana interna: abrir ----------------
 
 void ConfigScreen::alCambiarClave()
@@ -212,6 +374,16 @@ void ConfigScreen::alRestablecer()
     dialogo->mostrarPregunta("Restablecer datos",
                              "Se borrarán tus niveles completados, tus EuroDolares, "
                              "tus puntajes y tus tiempos.\n\n¿Quieres continuar?",
+                             "Sí, continuar", "Cancelar", true);
+}
+
+void ConfigScreen::alEliminarCuenta()
+{
+    paso = Paso::EliminarPrimera;
+    columna->setEnabled(false);
+    dialogo->mostrarPregunta("Eliminar cuenta",
+                             "Se eliminará tu cuenta \"" + usuario + "\" con todo su progreso: "
+                             "niveles, EuroDolares, puntajes y tiempos.\n\n¿Quieres continuar?",
                              "Sí, continuar", "Cancelar", true);
 }
 
@@ -234,6 +406,17 @@ void ConfigScreen::alAceptarDialogo()
         cerrarDialogo();
         emit restablecerConfirmado();
         mostrarAviso("Tus datos fueron restablecidos.", "#ffd24a");
+        break;
+    case Paso::EliminarPrimera:
+        paso = Paso::EliminarFinal;
+        dialogo->mostrarPregunta("Última confirmación",
+                                 "Tu cuenta se borrará para siempre y saldrás del juego. "
+                                 "Esta acción NO se puede deshacer.\n\n¿Seguro que quieres eliminarla?",
+                                 "Sí, eliminar mi cuenta", "No, conservarla", true);
+        break;
+    case Paso::EliminarFinal:
+        cerrarDialogo();
+        emit eliminarCuentaConfirmado();         // main.cpp borra la cuenta y vuelve al inicio
         break;
     case Paso::Ninguno:
         break;

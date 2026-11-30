@@ -19,6 +19,7 @@ signals:
     void mapaClicked();
     void rankingClicked();
     void configuracionClicked();
+    void perfilClicked();
     void cerrarSesionClicked();
 
 protected:
@@ -26,7 +27,6 @@ protected:
 
 private:
     void construirInterfaz();
-    void mostrarProximamente();
 
     QPixmap fondo;
     QLabel *lblTitulo;

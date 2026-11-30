@@ -23,6 +23,14 @@
         <file>images/doublePts.png</file>
         <file>images/isaSide.png</file>
         <file>images/isaFront.png</file>
+        <file>images/userScreen.jpg</file>
+        <file>images/ballsScreen.png</file>
+        <file>images/level1Screen.jpg</file>
+        <file>images/level2Screen.jpg</file>
+        <file>images/level3Screen.jpg</file>
+        <file>images/level4Screen.jpg</file>
+        <file>images/level5Screen.jpg</file>
+        <file>images/level6Screen.jpg</file>
     </qresource>
 </RCC>
     

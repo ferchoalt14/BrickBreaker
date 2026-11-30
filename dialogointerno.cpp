@@ -4,6 +4,12 @@
 #include <QStyle>
 #include <QVBoxLayout>
 
+namespace {
+    // >>> REPISA DE MEDIDAS: ancho de la ventana y margen interno (el texto se mide con estos numeros)
+    const int ANCHO_TARJETA = 500;
+    const int MARGEN        = 30;
+}
+
 DialogoInterno::DialogoInterno(QWidget *pantalla)
     : QWidget(pantalla)
 {
@@ -44,10 +50,10 @@ void DialogoInterno::construirInterfaz()
 
     tarjeta = new QFrame(this);
     tarjeta->setObjectName("tarjeta");
-    tarjeta->setFixedWidth(430);
+    tarjeta->setFixedWidth(ANCHO_TARJETA);
 
     QVBoxLayout *layout = new QVBoxLayout(tarjeta);
-    layout->setContentsMargins(28, 22, 28, 22);
+    layout->setContentsMargins(MARGEN, 24, MARGEN, 24);
     layout->setSpacing(10);
 
     lblTitulo = new QLabel(tarjeta);
@@ -63,20 +69,20 @@ void DialogoInterno::construirInterfaz()
 
     // Campos de texto (solo los usa el formulario de clave)
     for (int i = 0; i < CAMPOS; ++i) {
+        esClave[i] = true;
         campos[i] = new QLineEdit(tarjeta);
         campos[i]->setEchoMode(QLineEdit::Password);
         campos[i]->setMaxLength(32);
         layout->addWidget(campos[i]);
         connect(campos[i], &QLineEdit::returnPressed, this, [this]() { emit aceptado(); });
     }
-    campos[0]->setPlaceholderText("Contraseña actual");
-    campos[1]->setPlaceholderText("Nueva contraseña");
-    campos[2]->setPlaceholderText("Confirmar nueva contraseña");
 
     chkMostrar = new QCheckBox("Mostrar contraseñas", tarjeta);
     connect(chkMostrar, &QCheckBox::toggled, this, [this](bool visible) {
         for (int i = 0; i < CAMPOS; ++i) {
-            campos[i]->setEchoMode(visible ? QLineEdit::Normal : QLineEdit::Password);
+            if (esClave[i]) {                     // solo los campos de contrasena
+                campos[i]->setEchoMode(visible ? QLineEdit::Normal : QLineEdit::Password);
+            }
         }
     });
     layout->addWidget(chkMostrar);
@@ -129,37 +135,62 @@ void DialogoInterno::prepararVentana(const QString &titulo, bool peligro)
     show();
 }
 
-void DialogoInterno::mostrarCampos(bool visibles)
+void DialogoInterno::ocultarCampos()
 {
     for (int i = 0; i < CAMPOS; ++i) {
-        campos[i]->setVisible(visibles);
+        campos[i]->hide();
         campos[i]->clear();
     }
-    chkMostrar->setVisible(visibles);
+    chkMostrar->hide();
     chkMostrar->setChecked(false);
-    lblTexto->setVisible(!visibles);
 }
 
 // ---------- PLANTILLA 1: pregunta de si / no ----------
 void DialogoInterno::mostrarPregunta(const QString &titulo, const QString &texto,
                                      const QString &textoSi, const QString &textoNo, bool peligro)
 {
-    mostrarCampos(false);
+    ocultarCampos();
     lblTexto->setText(texto);
+    // Se reserva la altura que necesita el texto (si no, el texto largo se corta)
+    lblTexto->setMinimumHeight(lblTexto->heightForWidth(ANCHO_TARJETA - 2 * MARGEN) + 10);
+    lblTexto->show();
     btnAceptar->setText(textoSi);
     btnCancelar->setText(textoNo);
     prepararVentana(titulo, peligro);
     setFocus();                                   // para que Esc funcione
 }
 
-// ---------- PLANTILLA 2: formulario con tres campos de contrasena ----------
-void DialogoInterno::mostrarFormularioClave(const QString &titulo, const QString &textoAceptar)
+// ---------- PLANTILLA 2: formulario de hasta tres campos ----------
+// Un campo con el texto vacio no se muestra. Si "primeroEsTexto" es true, el primer campo
+// muestra lo que se escribe (por ejemplo un nombre); los demas esconden el texto (contrasenas).
+void DialogoInterno::mostrarFormulario(const QString &titulo, const QString &textoAceptar,
+                                       const QString &campo1, const QString &campo2,
+                                       const QString &campo3, bool primeroEsTexto)
 {
-    mostrarCampos(true);
+    const QString textos[CAMPOS] = { campo1, campo2, campo3 };
+    bool hayClaves = false;
+    for (int i = 0; i < CAMPOS; ++i) {
+        esClave[i] = !(i == 0 && primeroEsTexto);
+        campos[i]->clear();
+        campos[i]->setEchoMode(esClave[i] ? QLineEdit::Password : QLineEdit::Normal);
+        campos[i]->setPlaceholderText(textos[i]);
+        campos[i]->setVisible(!textos[i].isEmpty());
+        hayClaves = hayClaves || (esClave[i] && !textos[i].isEmpty());
+    }
+    chkMostrar->setChecked(false);
+    chkMostrar->setVisible(hayClaves);
+    lblTexto->hide();
     btnAceptar->setText(textoAceptar);
     btnCancelar->setText("Cancelar");
     prepararVentana(titulo, false);
     campos[0]->setFocus();
+}
+
+// Atajo: formulario de cambio de contrasena (actual, nueva, confirmar)
+void DialogoInterno::mostrarFormularioClave(const QString &titulo, const QString &textoAceptar)
+{
+    mostrarFormulario(titulo, textoAceptar, "Contraseña actual", "Nueva contraseña",
+                      "Confirmar nueva contraseña");
 }
 
 QString DialogoInterno::textoCampo(int indice) const

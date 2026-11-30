@@ -1,119 +1,255 @@
 #include "gestoraudio.h"
+#include "ajustessonido.h"
+#include "configjuego.h"
+#include <QAudioOutput>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QMediaPlayer>
 #include <QUrl>
 
-GestorAudio::GestorAudio(QObject *parent)
-    : QObject(parent),
-      reproductorMusica(new QMediaPlayer(this)),
-      salidaMusica(new QAudioOutput(this)),
-      habilitado(false),      // >>> CAMBIAR A true CUANDO QUIERAS QUE YA SUENE
-      volumenActual(0.5f)
+// =====================================================================
+//  ReproductorMusica (corre en el hilo de audio)
+// =====================================================================
+
+// >>> REPISA DE LISTAS: las canciones de cada lista, en orden. (Maximo 4 por lista;
+// para mas, subir el tamano de "pistas" en gestoraudio.h.)
+ReproductorMusica::DatosLista ReproductorMusica::pistasDeLista(ListaMusica lista)
 {
-    reproductorMusica->setAudioOutput(salidaMusica);
-    salidaMusica->setVolume(volumenActual);
-    salidaMusica->setMuted(!habilitado);
+    switch (lista) {
+    case ListaMusica::Menu:
+        return { 2, { Pista::TheRain, Pista::UniqueByDesign } };
+    case ListaMusica::Niveles1a3:
+        return { 1, { Pista::FightAgainstTime } };
+    case ListaMusica::Nivel4:
+        return { 1, { Pista::AnotherParadox } };
+    case ListaMusica::Ninguna:
+        break;
+    }
+    return { 0, { Pista::TheRain } };
 }
 
-QString GestorAudio::rutaDePista(Pista pista) const
+// Busca el mp3 junto al ejecutable (carpeta sounds/ que CMake copia al compilar).
+QString ReproductorMusica::rutaDePista(Pista pista)
 {
-    QString nombreArchivo;
+    QString archivo;
     switch (pista) {
-    case Pista::AnotherParadox:
-        nombreArchivo = "Another Paradox.mp3";
-        break;
-    case Pista::FightAgainstTime:
-        nombreArchivo = "Fight Against Time.mp3";
-        break;
-    case Pista::IReallyWantToStayAtYourHouse:
-        nombreArchivo = "I Really Want to Stay at Your House.mp3";
-        break;
-    case Pista::TheRain:
-        nombreArchivo = "The Rain.mp3";
-        break;
-    case Pista::UniqueByDesign:
-        nombreArchivo = "Unique by Design.mp3";
-        break;
+    case Pista::AnotherParadox:               archivo = "Another Paradox.mp3"; break;
+    case Pista::FightAgainstTime:             archivo = "Fight Against Time.mp3"; break;
+    case Pista::IReallyWantToStayAtYourHouse: archivo = "I Really Want to Stay at Your House.mp3"; break;
+    case Pista::TheRain:                      archivo = "The Rain.mp3"; break;
+    case Pista::UniqueByDesign:               archivo = "Unique by Design.mp3"; break;
     }
 
-    // 1) Busca junto al ejecutable (build/.../sounds/)
-    QString rutaBuild = QCoreApplication::applicationDirPath() + "/sounds/" + nombreArchivo;
-    if (QFileInfo::exists(rutaBuild)) {
-        return rutaBuild;
+    const QString junto = QCoreApplication::applicationDirPath() + "/sounds/" + archivo;
+    if (QFileInfo::exists(junto)) {
+        return junto;
     }
-
-    // 2) Respaldo: busca un nivel arriba por si el ejecutable esta en subcarpeta Debug/Release
-    QString rutaSuperior = QCoreApplication::applicationDirPath() + "/../sounds/" + nombreArchivo;
-    if (QFileInfo::exists(rutaSuperior)) {
-        return QDir::cleanPath(rutaSuperior);
+    const QString arriba = QCoreApplication::applicationDirPath() + "/../sounds/" + archivo;
+    if (QFileInfo::exists(arriba)) {
+        return QDir::cleanPath(arriba);
     }
-
-    return rutaBuild;
+    return junto;
 }
 
-void GestorAudio::reproducirMusica(Pista pista, bool enBucle)
+// Se ejecuta apenas arranca el hilo: el reproductor se crea AQUI para que pertenezca a este hilo.
+void ReproductorMusica::iniciar()
 {
-    const QString ruta = rutaDePista(pista);
-    if (!QFileInfo::exists(ruta)) {
+    reproductor = new QMediaPlayer(this);
+    salida = new QAudioOutput(this);
+    reproductor->setAudioOutput(salida);
+    salida->setVolume(volumenActual);
+    salida->setMuted(silenciadoActual);
+    connect(reproductor, &QMediaPlayer::mediaStatusChanged, this,
+            [this](QMediaPlayer::MediaStatus estado) { alCambiarEstado(static_cast<int>(estado)); });
+}
+
+void ReproductorMusica::reproducirLista(int lista)
+{
+    const ListaMusica nueva = static_cast<ListaMusica>(lista);
+    if (reproductor == nullptr || nueva == ListaMusica::Ninguna) {
         return;
     }
+    if (nueva == listaActual) {                  // esa lista ya esta puesta: solo se asegura de que suene
+        if (habilitado && reproductor->playbackState() != QMediaPlayer::PlayingState) {
+            reproductor->play();
+        }
+        return;
+    }
+    listaActual = nueva;
+    indice = 0;
+    cargarYReproducir();
+}
 
-    const QUrl nuevaUrl = QUrl::fromLocalFile(ruta);
-    if (reproductorMusica->source() != nuevaUrl) {
-        reproductorMusica->setSource(nuevaUrl);
+void ReproductorMusica::cargarYReproducir()
+{
+    const DatosLista datos = pistasDeLista(listaActual);
+    if (datos.cantidad <= 0) {
+        return;
+    }
+    const QString ruta = rutaDePista(datos.pistas[indice]);
+    if (!QFileInfo::exists(ruta)) {
+        return;                                  // sin archivo no hay musica (pero el juego sigue)
     }
 
-    reproductorMusica->setLoops(enBucle ? QMediaPlayer::Infinite : 1);
-
+    // Una sola cancion: se repite sola. Varias: al terminar, alCambiarEstado() pone la siguiente.
+    reproductor->setLoops(datos.cantidad == 1 ? QMediaPlayer::Infinite : 1);
+    reproductor->setSource(QUrl::fromLocalFile(ruta));
     if (habilitado) {
-        salidaMusica->setMuted(false);
-        reproductorMusica->play();
+        reproductor->play();
     }
 }
 
-void GestorAudio::detenerMusica()
+// Cuando una cancion termina (EndOfMedia), pasa a la siguiente de la lista (y vuelve a la primera).
+void ReproductorMusica::alCambiarEstado(int estado)
 {
-    reproductorMusica->stop();
-}
-
-void GestorAudio::pausarMusica()
-{
-    reproductorMusica->pause();
-}
-
-void GestorAudio::reanudarMusica()
-{
-    if (habilitado) {
-        reproductorMusica->play();
+    if (static_cast<QMediaPlayer::MediaStatus>(estado) != QMediaPlayer::EndOfMedia) {
+        return;
     }
+    const DatosLista datos = pistasDeLista(listaActual);
+    if (datos.cantidad > 1) {
+        indice = (indice + 1) % datos.cantidad;
+        cargarYReproducir();
+    }
+}
+
+void ReproductorMusica::detener()
+{
+    if (reproductor) {
+        reproductor->stop();
+    }
+    listaActual = ListaMusica::Ninguna;          // la proxima vez que se pida, arranca de cero
+}
+
+void ReproductorMusica::pausar()
+{
+    if (reproductor) {
+        reproductor->pause();
+    }
+}
+
+void ReproductorMusica::reanudar()
+{
+    if (reproductor && habilitado && !reproductor->source().isEmpty()) {
+        reproductor->play();
+    }
+}
+
+void ReproductorMusica::aplicarVolumen(float volumen, bool silenciado)
+{
+    volumenActual = volumen;
+    silenciadoActual = silenciado;
+    if (salida) {
+        salida->setVolume(volumenActual);
+        salida->setMuted(silenciadoActual);
+    }
+}
+
+void ReproductorMusica::habilitar(bool activo)
+{
+    habilitado = activo;
+    if (!reproductor) {
+        return;
+    }
+    if (!habilitado) {
+        reproductor->pause();
+    } else if (!reproductor->source().isEmpty()) {
+        reproductor->play();
+    } else if (listaActual != ListaMusica::Ninguna) {
+        cargarYReproducir();
+    }
+}
+
+// =====================================================================
+//  GestorAudio (hilo principal)
+// =====================================================================
+
+GestorAudio::GestorAudio(QObject *parent)
+    : QObject(parent), hiloAudio(new QThread(this)), trabajador(new ReproductorMusica),
+      ajustes(nullptr), listaPedida(ListaMusica::Ninguna), habilitado(false)
+{
+    // El trabajador se mueve al hilo: desde ahora sus slots corren alli.
+    trabajador->moveToThread(hiloAudio);
+    connect(hiloAudio, &QThread::started, trabajador, &ReproductorMusica::iniciar);
+    connect(hiloAudio, &QThread::finished, trabajador, &QObject::deleteLater);
+
+    // Pedidos: este objeto emite una senal y el trabajador la recibe en su propio hilo.
+    connect(this, &GestorAudio::pedirLista, trabajador, &ReproductorMusica::reproducirLista);
+    connect(this, &GestorAudio::pedirDetener, trabajador, &ReproductorMusica::detener);
+    connect(this, &GestorAudio::pedirPausar, trabajador, &ReproductorMusica::pausar);
+    connect(this, &GestorAudio::pedirReanudar, trabajador, &ReproductorMusica::reanudar);
+    connect(this, &GestorAudio::pedirVolumen, trabajador, &ReproductorMusica::aplicarVolumen);
+    connect(this, &GestorAudio::pedirHabilitar, trabajador, &ReproductorMusica::habilitar);
+
+    hiloAudio->start();
+}
+
+// Se cierra el hilo y se espera a que termine antes de destruir nada.
+GestorAudio::~GestorAudio()
+{
+    hiloAudio->quit();
+    hiloAudio->wait();
+}
+
+void GestorAudio::enlazarAjustes(AjustesSonido *nuevosAjustes)
+{
+    ajustes = nuevosAjustes;
+    if (ajustes) {
+        connect(ajustes, &AjustesSonido::cambiado, this, &GestorAudio::aplicarAjustes);
+    }
+    aplicarAjustes();
+}
+
+// Pasa el volumen de Configuracion (0 a 100) al reproductor (0.0 a 1.0).
+// >>> REPISA: el volumen se eleva al cuadrado para que la barra se sienta mas natural
+// (el oido no percibe el volumen de forma lineal). Para volumen lineal: usar "v" en vez de "v * v".
+void GestorAudio::aplicarAjustes()
+{
+    if (ajustes == nullptr) {
+        return;
+    }
+    const int efectivo = ajustes->volumenMusicaEfectivo();      // 0 si esta silenciado
+    const float v = efectivo / 100.0f;
+    emit pedirVolumen(v * v, efectivo == 0);
 }
 
 void GestorAudio::setHabilitado(bool activo)
 {
     habilitado = activo;
-    salidaMusica->setMuted(!habilitado);
-    if (!habilitado) {
-        reproductorMusica->pause();
-    } else if (!reproductorMusica->source().isEmpty()) {
-        reproductorMusica->play();
+    emit pedirHabilitar(activo);
+}
+
+void GestorAudio::reproducirLista(ListaMusica lista)
+{
+    if (lista == ListaMusica::Ninguna) {
+        return;
     }
+    listaPedida = lista;
+    emit pedirLista(static_cast<int>(lista));
 }
 
-bool GestorAudio::estaHabilitado() const
+void GestorAudio::detenerMusica()
 {
-    return habilitado;
+    listaPedida = ListaMusica::Ninguna;
+    emit pedirDetener();
 }
 
-void GestorAudio::setVolumen(float volumen)
+void GestorAudio::pausarMusica()
 {
-    if (volumen < 0.0f) volumen = 0.0f;
-    if (volumen > 1.0f) volumen = 1.0f;
-    volumenActual = volumen;
-    salidaMusica->setVolume(volumenActual);
+    emit pedirPausar();
 }
 
-float GestorAudio::volumen() const
+void GestorAudio::reanudarMusica()
 {
-    return volumenActual;
+    emit pedirReanudar();
+}
+
+// >>> REPISA: niveles 1 a 3 -> Fight Against Time; nivel 4 -> Another Paradox.
+// Para el nivel 5 (o mas): una lista nueva en gestoraudio.h y un "if" aqui.
+ListaMusica GestorAudio::listaDeNivel(int nivel)
+{
+    if (nivel >= Config::NIVEL_4) {
+        return ListaMusica::Nivel4;
+    }
+    return ListaMusica::Niveles1a3;
 }

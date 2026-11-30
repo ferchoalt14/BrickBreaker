@@ -65,7 +65,7 @@ namespace Config {
     constexpr double PALETA_FACTOR_GRANDE    = 2.0;   // paleta grande = doble
     constexpr double PALETA_FACTOR_CHICA     = 0.5;   // paleta chica = mitad
     constexpr int    MULTIPELOTA_EXTRAS      = 4;     // pelotas extra (4 + la original = 5)
-    constexpr int    LASER_GOLPES_REFORZADO  = 3;     // golpes del laser a un ladrillo de atras: suficiente para romper cualquiera de un solo disparo
+    constexpr int    LASER_GOLPES            = 2;     // dano de un impacto de laser (en golpes): rompe normales y reforzados; a un blindado (3) le deja 1
     constexpr int    LASER_VISIBLE_MS        = 120;   // cuanto dura dibujado el rayo rojo
     // Iconos del HUD (fila bajo la barra superior, alineados a la derecha)
     constexpr double ICONO_ANCHO             = 72.0;
@@ -80,7 +80,6 @@ namespace Config {
 
     // ---- INTERRUPTORES (activar/desactivar funciones) ----
     constexpr bool   PALETA_SIGUE_MOUSE = false; // true: la paleta tambien sigue al mouse
-    constexpr bool   AUDIO_HABILITADO   = false; // true: activa la musica y sonidos del juego
 
     // ---- EuroDolares (moneda del juego, para la futura tienda de cosmeticos) ----
     // INTERRUPTOR DEL ICONO: true = la pantalla de victoria muestra el logo (images/euroDollar.png,
@@ -93,6 +92,13 @@ namespace Config {
     // ---- Controles de la paleta (se elige en Configuracion, por usuario) ----
     constexpr int ESQUEMA_FLECHAS = 0;     // flechas izquierda / derecha
     constexpr int ESQUEMA_WASD    = 1;     // teclas A / D
+
+    // ---- Audio ----
+    constexpr bool AUDIO_HABILITADO = true;   // false: el juego no reproduce musica (sin tocar nada mas)
+
+    // ---- Idioma (por ahora solo se elige en Configuracion; el juego aun no se traduce) ----
+    constexpr int IDIOMA_ESPANOL = 0;
+    constexpr int IDIOMA_INGLES  = 1;
 
     // ---- MODO DESARROLLADOR (solo para pruebas) ----
     // Se activa con una maniobra secreta en la pantalla de Configuracion (ver
@@ -124,13 +130,30 @@ namespace Config {
         switch (nivel) {
         case 1:  return "Barrios bajos";
         case 2:  return "Alcantarillas";
-        case 3:  return "Centro de la ciudad";
-        case 4:  return "Neo Jaragua";
+        case 3:  return "Neo Jaragua";
+        case 4:  return "Centro de la ciudad";
         case 5:  return "Corpo Plaza";
         case 6:  return "Torre Idi\xC3\xA1quez";   // UTF-8: "Torre Idiáquez"
         default: return "Nivel";
         }
     }
+
+    // >>> REPISA DE FONDOS: imagen de fondo de cada nivel durante la partida
+    // (las imagenes estan en resources.qrc). Para cambiar el fondo de un nivel, se cambia su linea.
+    inline const char* fondoNivel(int nivel)
+    {
+        switch (nivel) {
+        case 1:  return ":/images/level1Screen.jpg";
+        case 2:  return ":/images/level2Screen.jpg";
+        case 3:  return ":/images/level3Screen.jpg";
+        case 4:  return ":/images/level4Screen.jpg";
+        case 5:  return ":/images/level5Screen.jpg";
+        case 6:  return ":/images/level6Screen.jpg";
+        default: return "";                      // sin imagen: se usa el color liso oscuro
+        }
+    }
+    // Que tanto se oscurece el fondo para que ladrillos y pelota se vean bien (0 = nada, 255 = negro)
+    constexpr int FONDO_OSCURECER = 90;
 
     // ============================================================
     //  >>> REPISA DE NIVELES
@@ -175,7 +198,7 @@ namespace Config {
         "RNNNNNNNNNNR",
     };
 
-    // Nivel 3: centro de la ciudad, 8 x 12. Filas 1, 3 y 5 moviles.
+    // Nivel 3: Neo Jaragua, 8 x 12. Filas 1, 3 y 5 moviles.
     inline constexpr const char* MAPA_NIVEL_3[8] = {
         "RRRRRRRRRRRR",
         ".NNNNNNNNNN.",    // movil
@@ -188,7 +211,7 @@ namespace Config {
     };
     inline constexpr const char* MOVIL_NIVEL_3 = "01010100";
 
-    // Nivel 4: Neo Jaragua, 9 x 12. Es el nivel 3 con mas de todo: 4 filas moviles
+    // Nivel 4: Centro de la ciudad, 9 x 12. Es el nivel 3 con mas de todo: 4 filas moviles
     // (mas rapidas), mas ladrillos blindados y reforzados, y la pelota acelera mas.
     inline constexpr const char* MAPA_NIVEL_4[9] = {
         "RRRRRRRRRRRR",
@@ -236,7 +259,7 @@ namespace Config {
             d.eurodolares = 100;
             d.mapa = MAPA_NIVEL_2;
             break;
-        case NIVEL_3:   // Centro de la ciudad: filas moviles + aceleracion + mas multipelota
+        case NIVEL_3:   // Neo Jaragua: filas moviles + aceleracion + mas multipelota
             d.tiempoS = 480;  d.velocidadPelota = 8.0;
             d.filas = 8;      d.columnas = 12;      d.bloqueAlto = 22.0;
             d.eurodolares = 150;
@@ -245,7 +268,7 @@ namespace Config {
             d.pesoMultipelota = 4;
             d.mapa = MAPA_NIVEL_3;  d.filasMoviles = MOVIL_NIVEL_3;
             break;
-        case NIVEL_4:   // Neo Jaragua: como el 3 pero mas rapido, mas denso y con 4 filas moviles
+        case NIVEL_4:   // Centro de la ciudad: como el 3 pero mas rapido, mas denso y con 4 filas moviles
             d.tiempoS = 540;  d.velocidadPelota = 8.5;
             d.filas = 9;      d.columnas = 12;      d.bloqueAlto = 22.0;
             d.eurodolares = 200;

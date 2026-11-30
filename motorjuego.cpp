@@ -17,7 +17,7 @@ MotorJuego::MotorJuego(QObject *parent) : QObject(parent),
     velocidadMaxima(0), aceleracion(1.0), ultimaAceleracionS(0),
     pausado(false), msPausados(0), inicioPausaMs(0), modoDev(false),
     nivelActual(Config::NIVEL_1), vidas(0), puntos(0),
-    tiempoLimiteS(0), ultimoSegundo(0), enJuego(false)
+    tiempoLimiteS(0), ultimoSegundo(0), enJuego(false), esperandoInicio(false)
 {
     escena = new QGraphicsScene(this);
     escena->setSceneRect(0, 0, Config::ESCENA_ANCHO, Config::ESCENA_ALTO);
@@ -271,15 +271,31 @@ void MotorJuego::iniciar(int nivel)
     emit puntosCambiaron(puntos);
     emit segundoTranscurrido(tiempoLimiteS);
 
+    // El nivel queda armado pero QUIETO (sin cronometro ni movimiento): empieza cuando el
+    // jugador hace clic (comenzar()). Asi no arranca de golpe.
     enJuego = true;
     reloj.start();
-    timer->start(Config::FRAME_MS);
+    pausado = true;
+    esperandoInicio = true;
+    inicioPausaMs = reloj.elapsed();
+    timer->stop();
+}
+
+// El jugador hizo clic: se quita la espera y corre igual que al reanudar una pausa.
+void MotorJuego::comenzar()
+{
+    if (!esperandoInicio) {
+        return;
+    }
+    esperandoInicio = false;
+    reanudar();
 }
 
 void MotorJuego::detener()
 {
     enJuego = false;
     pausado = false;
+    esperandoInicio = false;
     timer->stop();
 }
 
@@ -513,15 +529,8 @@ void MotorJuego::aplicarGolpe(int fila, int columna, const QPointF &centroBola)
     const bool laser = powerUps->estaActivo(TipoPowerUp::Laser);
     const bool eraReforzado = b.esDestructible() && b.getTipo() != TipoBloque::Normal;
 
-    bool destruido = false;                  // true = el ladrillo se destruyo
-    if (laser && eraReforzado) {
-        // Con laser, un reforzado/blindado se rompe de un solo golpe
-        for (int i = 0; i < Config::LASER_GOLPES_REFORZADO && !destruido; ++i) {
-            destruido = b.recibirGolpe();
-        }
-    } else {
-        destruido = b.recibirGolpe();
-    }
+    // Con laser el golpe es mas fuerte (ver golpearConLaser); sin laser es un golpe normal.
+    bool destruido = laser ? golpearConLaser(b) : b.recibirGolpe();   // true = el ladrillo se destruyo
     if (destruido) {
         registrarDestruccion(rectGolpeado);
         if (!enJuego) {
@@ -529,8 +538,8 @@ void MotorJuego::aplicarGolpe(int fila, int columna, const QPointF &centroBola)
         }
     }
 
-    // Power-up laser (pasivo): si el ladrillo golpeado era normal, el rayo sigue y golpea al de atras.
-    // Un ladrillo reforzado detiene el rayo: gasta toda la fuerza del laser en romperse.
+    // Power-up laser (pasivo): si el ladrillo golpeado era NORMAL, el rayo lo atraviesa y golpea al de atras.
+    // Un reforzado o blindado detiene el rayo: gasta su fuerza en ese ladrillo y no toca al de atras.
     if (b.esDestructible() && laser && !eraReforzado) {
         dispararLaser(fila, columna, rectGolpeado, centroBola);
     }
@@ -712,6 +721,21 @@ void MotorJuego::liberarExtras()
     }
 }
 
+// >>> REPISA DEL LASER: un impacto de laser = Config::LASER_GOLPES golpes seguidos (2 por defecto).
+//   Normal (1 de durabilidad)    -> se rompe
+//   Reforzado (2 de durabilidad) -> se rompe
+//   Blindado (3 de durabilidad)  -> le quita 2 y queda con 1
+//   Indestructible               -> no le pasa nada
+// Devuelve true si el ladrillo se destruyo.
+bool MotorJuego::golpearConLaser(Bloque &b)
+{
+    bool destruido = false;
+    for (int i = 0; i < Config::LASER_GOLPES && !destruido; ++i) {
+        destruido = b.recibirGolpe();
+    }
+    return destruido;
+}
+
 // Laser: busca el primer ladrillo "detras" del golpeado, en su misma columna,
 // saltando huecos. Un metalico indestructible absorbe el rayo.
 void MotorJuego::dispararLaser(int fila, int columna, const QRectF &rectGolpeado, const QPointF &centroBola)
@@ -731,11 +755,7 @@ void MotorJuego::dispararLaser(int fila, int columna, const QRectF &rectGolpeado
         QRectF rectObjetivo = objetivo.rect();
         dibujarRayo(centroBola, rectObjetivo.center());
 
-        int golpes = (objetivo.getTipo() == TipoBloque::Normal) ? 1 : Config::LASER_GOLPES_REFORZADO;
-        bool destruido = false;
-        for (int i = 0; i < golpes && !destruido; ++i) {
-            destruido = objetivo.recibirGolpe();
-        }
+        bool destruido = golpearConLaser(objetivo);     // mismas reglas que el ladrillo golpeado
         if (destruido) {
             registrarDestruccion(rectObjetivo);
         }

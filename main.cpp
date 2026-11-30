@@ -10,8 +10,11 @@
 #include "configscreen.h"
 #include "tutorialscreen.h"
 #include "rankscreen.h"
+#include "perfilscreen.h"
+#include "bolasscreen.h"
 #include "pruebamotor.h"
 #include "gestorusuarios.h"
+#include "ajustessonido.h"
 #include "gestoraudio.h"
 #include "configjuego.h"
 #include "resultado.h"
@@ -21,8 +24,11 @@ int main(int argc, char *argv[]) {
 
     // Se crean antes que la ventana: se destruyen despues de ella.
     GestorUsuarios gestor;
-    GestorAudio audio;
+    AjustesSonido ajustes;      // volumen y silencio (se guardan en un archivo)
+    GestorAudio audio;          // musica en un hilo secundario (QThread)
+    audio.enlazarAjustes(&ajustes);                    // el volumen de Configuracion mueve la musica
     audio.setHabilitado(Config::AUDIO_HABILITADO);
+    audio.reproducirMusicaMenu();                      // suena desde que se abre el juego
 
     QStackedWidget stack;
     stack.setWindowTitle("Brick Breaker");
@@ -36,9 +42,11 @@ int main(int argc, char *argv[]) {
     StoryScreen *storyScreen = new StoryScreen(&stack);
     MenuScreen *menuScreen = new MenuScreen(&stack);
     MapScreen *mapScreen = new MapScreen(&stack);
-    ConfigScreen *configScreen = new ConfigScreen(&gestor, &stack);
+    ConfigScreen *configScreen = new ConfigScreen(&gestor, &ajustes, &stack);
     TutorialScreen *tutorialScreen = new TutorialScreen(&stack);
     RankScreen *rankScreen = new RankScreen(&stack);
+    PerfilScreen *perfilScreen = new PerfilScreen(&gestor, &stack);
+    BolasScreen *bolasScreen = new BolasScreen(&stack);
     pruebaMotor *gameView = new pruebaMotor(&stack);
     WinScreen *winScreen = new WinScreen(&stack);
     LoseScreen *loseScreen = new LoseScreen(&stack);
@@ -51,6 +59,8 @@ int main(int argc, char *argv[]) {
     stack.addWidget(configScreen);
     stack.addWidget(tutorialScreen);
     stack.addWidget(rankScreen);
+    stack.addWidget(perfilScreen);
+    stack.addWidget(bolasScreen);
     stack.addWidget(gameView);
     stack.addWidget(winScreen);
     stack.addWidget(loseScreen);
@@ -64,18 +74,19 @@ int main(int argc, char *argv[]) {
 
     // Muestra el mapa con los niveles bloqueados/abiertos segun el usuario.
     auto irAlMapa = [&]() {
+        audio.reproducirMusicaMenu();      // si ya suena la musica del menu, no se reinicia
         mapScreen->actualizar(gestor.nivelesCompletados(usuarioActual), devModo);
         stack.setCurrentWidget(mapScreen);
     };
 
     auto irAlMenu = [&]() {
-        audio.reproducirMusica(GestorAudio::Pista::TheRain);
+        audio.reproducirMusicaMenu();      // The Rain -> Unique by Design -> The Rain ...
         stack.setCurrentWidget(menuScreen);
     };
 
     // Empieza (o reinicia) un nivel.
     auto jugarNivel = [&](int nivel) {
-        audio.reproducirMusica(GestorAudio::Pista::FightAgainstTime);
+        audio.reproducirMusicaNivel(nivel);   // niveles 1 a 3: Fight Against Time; nivel 4: Another Paradox
         nivelActual = nivel;
         gameView->setEsquemaControles(gestor.esquemaControles(usuarioActual));   // flechas o A / D
         stack.setCurrentWidget(gameView);
@@ -164,9 +175,39 @@ int main(int argc, char *argv[]) {
         stack.setCurrentWidget(tutorialScreen);
     });
 
+    // Eliminar la cuenta (confirmada dos veces en Configuracion): se borra y se vuelve al inicio
+    QObject::connect(configScreen, &ConfigScreen::eliminarCuentaConfirmado, [&]() {
+        gestor.eliminarCuenta(usuarioActual);
+        usuarioActual.clear();
+        audio.reproducirMusicaMenu();      // la musica del menu sigue en la pantalla de inicio
+        stack.setCurrentWidget(startScreen);
+    });
+
     QObject::connect(menuScreen, &MenuScreen::cerrarSesionClicked, [&]() {
         usuarioActual.clear();
+        audio.reproducirMusicaMenu();      // la musica del menu sigue en la pantalla de inicio
         stack.setCurrentWidget(startScreen);
+    });
+
+    // ---- Perfil y personalizacion de bolas ----
+    QObject::connect(menuScreen, &MenuScreen::perfilClicked, [&]() {
+        perfilScreen->actualizar(usuarioActual);
+        stack.setCurrentWidget(perfilScreen);
+    });
+    QObject::connect(perfilScreen, &PerfilScreen::volverClicked, [&]() {
+        irAlMenu();
+    });
+    QObject::connect(perfilScreen, &PerfilScreen::usuarioCambiado, [&](const QString &nuevo) {
+        usuarioActual = nuevo;             // el resto del juego usa el nombre nuevo
+        menuScreen->setUsuario(nuevo);
+    });
+    QObject::connect(perfilScreen, &PerfilScreen::bolasClicked, [&]() {
+        bolasScreen->actualizar(gestor.euroDolares(usuarioActual));
+        stack.setCurrentWidget(bolasScreen);
+    });
+    QObject::connect(bolasScreen, &BolasScreen::volverClicked, [&]() {
+        perfilScreen->actualizar(usuarioActual);
+        stack.setCurrentWidget(perfilScreen);
     });
 
     // ---- Mapa de misiones ----
