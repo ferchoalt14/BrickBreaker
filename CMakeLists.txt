@@ -44,6 +44,7 @@ qt_add_executable(BrickBreaker
     tutorialscreen.h tutorialscreen.cpp
     rankscreen.h rankscreen.cpp
     galeriascreen.h galeriascreen.cpp
+    estrellaswidget.h estrellaswidget.cpp
 )
 
 target_link_libraries(BrickBreaker PRIVATE

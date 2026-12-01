@@ -19,6 +19,7 @@ private:
     int esquemaControles;       // Config::ESQUEMA_FLECHAS o ESQUEMA_WASD
     int mejorPuntaje[Config::TOTAL_NIVELES];    // mejor puntaje por nivel (0 = sin registro)
     int mejorTiempoS[Config::TOTAL_NIVELES];    // mejor tiempo por nivel en segundos (0 = sin registro)
+    int mejoresEstrellas[Config::TOTAL_NIVELES]; // mejores estrellas por nivel (0 = sin registro, maximo 3)
     Usuario *siguiente;
 
 public:
@@ -44,6 +45,9 @@ public:
     int getMejorTiempoS(int nivel) const;
     void setMejorPuntaje(int nivel, int puntaje);
     void setMejorTiempoS(int nivel, int segundos);
+    int getMejoresEstrellas(int nivel) const;
+    void setMejoresEstrellas(int nivel, int estrellas);
+    int estrellasTotales() const;   // suma de las mejores estrellas de todos los niveles
     int puntosTotales() const;      // suma de los mejores puntajes (es lo que ordena el ranking)
     int tiempoTotalS() const;       // suma de los mejores tiempos
 

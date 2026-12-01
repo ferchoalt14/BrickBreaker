@@ -6,10 +6,10 @@
 #include <QVBoxLayout>
 
 namespace {
-    // >>> REPISA DE MEDIDAS: donde va la tarjeta (en la zona oscura de la izquierda del fondo)
-    const int TARJETA_X = 36;
-    const int TARJETA_Y = 28;
-    const int TARJETA_ANCHO = 430;
+// >>> REPISA DE MEDIDAS: donde va la tarjeta (en la zona oscura de la izquierda del fondo)
+const int TARJETA_X = 36;
+const int TARJETA_Y = 28;
+const int TARJETA_ANCHO = 430;
 }
 
 PerfilScreen::PerfilScreen(GestorUsuarios *gestor, QWidget *parent)
@@ -39,7 +39,7 @@ void PerfilScreen::construirInterfaz()
         "QPushButton#bolas:hover { background-color: #ff3c8e; }"
         "QPushButton#volver { background-color: rgba(27, 33, 80, 220); border: 1px solid #2a3280; }"
         "QPushButton#volver:hover { border: 1px solid #00e5ff; }"
-    );
+        );
 
     QFrame *tarjeta = new QFrame(this);
     tarjeta->setObjectName("tarjeta");
@@ -57,6 +57,7 @@ void PerfilScreen::construirInterfaz()
     lblNombre = crearDato("Jugador", tarjeta, layout);
     lblEuroDolares = crearDato("EuroDolares", tarjeta, layout, true);
     lblPuntos = crearDato("Puntuación total", tarjeta, layout);
+    lblEstrellas = crearDato("Estrellas", tarjeta, layout);
 
     lblAviso = new QLabel(tarjeta);
     lblAviso->setMinimumHeight(18);
@@ -124,6 +125,8 @@ void PerfilScreen::actualizar(const QString &nombre)
     lblNombre->setText(nombre);
     lblEuroDolares->setText(QString::number(gestor->euroDolares(nombre)));
     lblPuntos->setText(QString::number(gestor->puntosTotales(nombre)));
+    lblEstrellas->setText(QString("%1 / %2").arg(gestor->estrellasTotales(nombre))
+                              .arg(Config::TOTAL_NIVELES * Config::ESTRELLAS_MAX));
     lblAviso->clear();
 }
 

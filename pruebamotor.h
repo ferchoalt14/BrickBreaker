@@ -42,7 +42,7 @@ private:
 signals:
     void salirPresionado();             // "Volver al mapa" desde el menu de pausa
     void reiniciarPresionado();         // "Reiniciar nivel" desde el menu de pausa
-    void nivelGanado(int nivel, int puntos, int tiempoUsadoS);
+    void nivelGanado(int nivel, int puntos, int tiempoUsadoS, int estrellas, int bonoTiempo, int bonoVidas);
     void nivelPerdido(int nivel, RazonDerrota razon, int bloquesFaltantes, int puntos);
 
 private slots:

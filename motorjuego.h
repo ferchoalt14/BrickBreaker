@@ -128,7 +128,8 @@ signals:
     void segundoTranscurrido(int tiempoRestante);
     void vidasCambiaron(int vidas);
     void puntosCambiaron(int puntos);
-    void nivelGanado(int nivel, int puntos, int tiempoUsadoS);
+    // puntos = puntaje FINAL (ladrillos + bono de tiempo + bono de vidas); estrellas de 1 a 3
+    void nivelGanado(int nivel, int puntos, int tiempoUsadoS, int estrellas, int bonoTiempo, int bonoVidas);
     void nivelPerdido(int nivel, RazonDerrota razon, int bloquesFaltantes, int puntos);
 
 public:

@@ -678,7 +678,12 @@ void MotorJuego::terminarPorVictoria()
 {
     detener();
     int usado = static_cast<int>(ahoraMs() / 1000);
-    emit nivelGanado(nivelActual, puntos, usado);
+
+    // Puntaje final = ladrillos + bono por tiempo sobrante + bono por vidas restantes (ver resultado.h)
+    const DesgloseNivel d = calcularDesglose(nivelActual, puntos, usado, vidasTotales());
+    puntos = d.total;
+    emit puntosCambiaron(puntos);
+    emit nivelGanado(nivelActual, d.total, usado, d.estrellas, d.bonoTiempo, d.bonoVidas);
 }
 
 void MotorJuego::terminarPorDerrota(RazonDerrota razon)

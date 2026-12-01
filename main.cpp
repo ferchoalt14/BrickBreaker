@@ -120,15 +120,15 @@ int main(int argc, char *argv[]) {
     // Primera vez de la cuenta -> historia; si ya la vio -> menu principal.
     QObject::connect(loginScreen, &LoginScreen::loginExitoso,
                      [&](const QString &usuario) {
-        usuarioActual = usuario;
-        menuScreen->setUsuario(usuario);
-        if (gestor.historiaVista(usuario)) {
-            irAlMenu();
-        } else {
-            storyScreen->iniciar();
-            stack.setCurrentWidget(storyScreen);
-        }
-    });
+                         usuarioActual = usuario;
+                         menuScreen->setUsuario(usuario);
+                         if (gestor.historiaVista(usuario)) {
+                             irAlMenu();
+                         } else {
+                             storyScreen->iniciar();
+                             stack.setCurrentWidget(storyScreen);
+                         }
+                     });
 
     // Al terminar o saltar la historia se recuerda para no mostrarla otra vez
     // y la primera vez sigue el tutorial con Isa.
@@ -249,34 +249,35 @@ int main(int argc, char *argv[]) {
     // En modo desarrollador NO se guarda nada (a menos que Config::DEV_GUARDA_PROGRESO sea true):
     // asi pasar niveles con la tecla P no ensucia la cuenta ni el ranking.
     QObject::connect(gameView, &pruebaMotor::nivelGanado,
-                     [&](int nivel, int puntos, int tiempoUsadoS) {
-        const bool guardar = !(Config::DEV_MODO_DISPONIBLE && devModo) || Config::DEV_GUARDA_PROGRESO;
-        int premio = 0;
-        if (guardar) {
-            gestor.marcarNivelCompletado(usuarioActual, nivel);
-            gestor.registrarResultado(usuarioActual, nivel, puntos, tiempoUsadoS);   // records para el ranking
-            premio = Config::datosNivel(nivel).eurodolares;
-            gestor.sumarEuroDolares(usuarioActual, premio);
-        }
-        // Ultimo nivel: en vez de la pantalla de victoria normal sale el ENDING
-        if (nivel == Config::NIVEL_6) {
-            endingScreen->mostrarResultado(nivel, puntos, tiempoUsadoS,
-                                           premio, gestor.euroDolares(usuarioActual));
-            stack.setCurrentWidget(endingScreen);
-            return;
-        }
-        winScreen->mostrarResultado(nivel, puntos, tiempoUsadoS,
-                                    nivel < Config::NIVELES_DISPONIBLES,
-                                    premio, gestor.euroDolares(usuarioActual));
-        stack.setCurrentWidget(winScreen);
-    });
+                     [&](int nivel, int puntos, int tiempoUsadoS, int estrellas, int bonoTiempo, int bonoVidas) {
+                         const bool guardar = !(Config::DEV_MODO_DISPONIBLE && devModo) || Config::DEV_GUARDA_PROGRESO;
+                         int premio = 0;
+                         if (guardar) {
+                             gestor.marcarNivelCompletado(usuarioActual, nivel);
+                             gestor.registrarResultado(usuarioActual, nivel, puntos, tiempoUsadoS, estrellas);   // records y estrellas del perfil
+                             premio = Config::datosNivel(nivel).eurodolares;
+                             gestor.sumarEuroDolares(usuarioActual, premio);
+                         }
+                         // Ultimo nivel: en vez de la pantalla de victoria normal sale el ENDING
+                         if (nivel == Config::NIVEL_6) {
+                             endingScreen->mostrarResultado(nivel, puntos, tiempoUsadoS,
+                                                            premio, gestor.euroDolares(usuarioActual));
+                             stack.setCurrentWidget(endingScreen);
+                             return;
+                         }
+                         winScreen->mostrarResultado(nivel, puntos, tiempoUsadoS,
+                                                     nivel < Config::NIVELES_DISPONIBLES,
+                                                     premio, gestor.euroDolares(usuarioActual),
+                                                     estrellas, bonoTiempo, bonoVidas);
+                         stack.setCurrentWidget(winScreen);
+                     });
 
     // Derrota: sin vidas o sin tiempo.
     QObject::connect(gameView, &pruebaMotor::nivelPerdido,
                      [&](int nivel, RazonDerrota razon, int bloquesFaltantes, int puntos) {
-        loseScreen->mostrarResultado(nivel, razon, bloquesFaltantes, puntos);
-        stack.setCurrentWidget(loseScreen);
-    });
+                         loseScreen->mostrarResultado(nivel, razon, bloquesFaltantes, puntos);
+                         stack.setCurrentWidget(loseScreen);
+                     });
 
     // ---- Pantalla de victoria ----
     QObject::connect(winScreen, &WinScreen::siguienteNivelClicked, [&]() {

@@ -50,6 +50,7 @@ private:
     QLabel *lblNombre;
     QLabel *lblEuroDolares;
     QLabel *lblPuntos;
+    QLabel *lblEstrellas;
     QLabel *lblAviso;
     QPushButton *btnUsuario;
     QPushButton *btnBolas;

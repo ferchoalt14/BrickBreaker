@@ -87,8 +87,8 @@ void GestorUsuarios::liberar()
 
 
 // Lee una lista "a,b,c,..." (una cifra por nivel) y la guarda en los records del usuario.
-// puntajes = true -> mejores puntajes; false -> mejores tiempos.
-void GestorUsuarios::leerLista(const std::string &texto, Usuario *u, bool puntajes)
+// tipo: mejores puntajes, mejores tiempos o mejores estrellas.
+void GestorUsuarios::leerLista(const std::string &texto, Usuario *u, TipoLista tipo)
 {
     std::size_t inicio = 0;
     for (int nivel = 1; nivel <= Config::TOTAL_NIVELES; ++nivel) {
@@ -99,10 +99,10 @@ void GestorUsuarios::leerLista(const std::string &texto, Usuario *u, bool puntaj
         if (valor < 0) {
             valor = 0;
         }
-        if (puntajes) {
-            u->setMejorPuntaje(nivel, valor);
-        } else {
-            u->setMejorTiempoS(nivel, valor);
+        switch (tipo) {
+        case TipoLista::Puntajes:  u->setMejorPuntaje(nivel, valor); break;
+        case TipoLista::Tiempos:   u->setMejorTiempoS(nivel, valor); break;
+        case TipoLista::Estrellas: u->setMejoresEstrellas(nivel, valor); break;
         }
         if (pos == std::string::npos) {
             break;
@@ -123,13 +123,13 @@ void GestorUsuarios::cargar()
         if (!linea.empty() && linea.back() == '\r') {
             linea.pop_back();
         }
-        // Formato: nombre;hash;historiaVista;nivelesCompletados;euroDolares;controles;puntajes;tiempos
-        // "puntajes" y "tiempos" son listas separadas por coma (una cifra por nivel).
+        // Formato: nombre;hash;historiaVista;nivelesCompletados;euroDolares;controles;puntajes;tiempos;estrellas
+        // "puntajes", "tiempos" y "estrellas" son listas separadas por coma (una cifra por nivel).
         // (las columnas despues del hash son opcionales: asi se leen archivos viejos)
-        std::string campos[8];
+        std::string campos[9];
         int cantidadCampos = 0;
         std::size_t inicio = 0;
-        while (cantidadCampos < 8) {
+        while (cantidadCampos < 9) {
             std::size_t pos = linea.find(';', inicio);
             if (pos == std::string::npos) {
                 campos[cantidadCampos++] = linea.substr(inicio);
@@ -155,10 +155,13 @@ void GestorUsuarios::cargar()
                                                ? Config::ESQUEMA_WASD : Config::ESQUEMA_FLECHAS);
             }
             if (cantidadCampos >= 7) {
-                leerLista(campos[6], nuevo, true);
+                leerLista(campos[6], nuevo, TipoLista::Puntajes);
             }
             if (cantidadCampos >= 8) {
-                leerLista(campos[7], nuevo, false);
+                leerLista(campos[7], nuevo, TipoLista::Tiempos);
+            }
+            if (cantidadCampos >= 9) {
+                leerLista(campos[8], nuevo, TipoLista::Estrellas);
             }
             agregarAlFinal(nuevo);
         }
@@ -187,7 +190,10 @@ bool GestorUsuarios::guardar() const
             archivo << actual->getMejorPuntaje(nivel) << (nivel < Config::TOTAL_NIVELES ? ',' : ';');
         }
         for (int nivel = 1; nivel <= Config::TOTAL_NIVELES; ++nivel) {
-            archivo << actual->getMejorTiempoS(nivel) << (nivel < Config::TOTAL_NIVELES ? ',' : '\n');
+            archivo << actual->getMejorTiempoS(nivel) << (nivel < Config::TOTAL_NIVELES ? ',' : ';');
+        }
+        for (int nivel = 1; nivel <= Config::TOTAL_NIVELES; ++nivel) {
+            archivo << actual->getMejoresEstrellas(nivel) << (nivel < Config::TOTAL_NIVELES ? ',' : '\n');
         }
         actual = actual->getSiguiente();
     }
@@ -435,14 +441,14 @@ bool GestorUsuarios::setEsquemaControles(const QString &nombre, int esquema)
         return false;
     }
     u->setEsquemaControles(esquema == Config::ESQUEMA_WASD ? Config::ESQUEMA_WASD
-                                                          : Config::ESQUEMA_FLECHAS);
+                                                           : Config::ESQUEMA_FLECHAS);
     return guardar();
 }
 
 // ---------- Records y ranking ----------
 
-// Solo se guarda si mejora: mas puntos, o menos tiempo en ese nivel.
-bool GestorUsuarios::registrarResultado(const QString &nombre, int nivel, int puntos, int tiempoS)
+// Solo se guarda si mejora: mas puntos, mas estrellas, o menos tiempo en ese nivel.
+bool GestorUsuarios::registrarResultado(const QString &nombre, int nivel, int puntos, int tiempoS, int estrellas)
 {
     Usuario *u = buscar(nombre);
     if (u == nullptr || nivel < 1 || nivel > Config::TOTAL_NIVELES) {
@@ -451,11 +457,26 @@ bool GestorUsuarios::registrarResultado(const QString &nombre, int nivel, int pu
     if (puntos > u->getMejorPuntaje(nivel)) {
         u->setMejorPuntaje(nivel, puntos);
     }
+    if (estrellas > u->getMejoresEstrellas(nivel)) {
+        u->setMejoresEstrellas(nivel, estrellas);
+    }
     int tiempoViejo = u->getMejorTiempoS(nivel);
     if (tiempoS > 0 && (tiempoViejo == 0 || tiempoS < tiempoViejo)) {
         u->setMejorTiempoS(nivel, tiempoS);
     }
     return guardar();
+}
+
+int GestorUsuarios::estrellasNivel(const QString &nombre, int nivel) const
+{
+    Usuario *u = buscar(nombre);
+    return (u != nullptr) ? u->getMejoresEstrellas(nivel) : 0;
+}
+
+int GestorUsuarios::estrellasTotales(const QString &nombre) const
+{
+    Usuario *u = buscar(nombre);
+    return (u != nullptr) ? u->estrellasTotales() : 0;
 }
 
 bool GestorUsuarios::restablecerDatos(const QString &nombre)
@@ -498,7 +519,7 @@ EntradaRanking* GestorUsuarios::obtenerRanking(int &cuantos) const
     Usuario *actual = cabeza;
     while (actual != nullptr) {
         EntradaRanking nueva{ actual->getNombre(), actual->getNivelesCompletados(),
-                              actual->puntosTotales(), actual->tiempoTotalS() };
+                             actual->puntosTotales(), actual->tiempoTotalS() };
         int i = n - 1;                       // insercion ordenada
         while (i >= 0 && va_antes(nueva, lista[i])) {
             lista[i + 1] = lista[i];

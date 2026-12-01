@@ -20,13 +20,14 @@ void WinScreen::construirInterfaz()
         "  border: 2px solid #ffd24a; border-radius: 14px; }"
         "QLabel#premio { color: #ffd24a; font-size: 34px; font-weight: bold; }"
         "QLabel#saldo { color: #b9c2e6; font-size: 16px; }"
+        "QLabel#desglose { color: #b9c2e6; font-size: 16px; }"
         "QPushButton { background-color: #7a3cff; color: white; border: none;"
         "  border-radius: 8px; font-size: 15px; font-weight: bold; }"
         "QPushButton:hover { background-color: #9a63ff; }"
         "QPushButton:disabled { background-color: #2a2f4a; color: #7b84a8; }"
         "QPushButton#secundario { background-color: #1b2150; border: 2px solid #00e5ff; }"
         "QPushButton#secundario:hover { background-color: #2a3280; }"
-    );
+        );
 
     lblTitulo = new QLabel(this);
     lblTitulo->setObjectName("titulo");
@@ -37,10 +38,21 @@ void WinScreen::construirInterfaz()
     lblDatos->setAlignment(Qt::AlignCenter);
     lblDatos->setGeometry(0, 70, 820, 32);
 
-    // Caja del premio: logo de EuroDolares (sin fondo) + "+ N" que sube contando + saldo total
+    // Estrellas: en el centro de la pantalla (>>> REPISA: x, y, ancho y alto del bloque de estrellas)
+    estrellasWidget = new EstrellasWidget(this);
+    estrellasWidget->setGeometry(210, 190, 400, 130);
+
+    // Desglose del puntaje, justo debajo de las estrellas
+    lblDesglose = new QLabel(this);
+    lblDesglose->setObjectName("desglose");
+    lblDesglose->setAlignment(Qt::AlignCenter);
+    lblDesglose->setGeometry(0, 326, 820, 28);
+
+    // Caja del premio (bajada para dejar el centro a las estrellas):
+    // logo de EuroDolares (sin fondo) + "+ N" que sube contando + saldo total
     QFrame *cajaPremio = new QFrame(this);
     cajaPremio->setObjectName("cajaPremio");
-    cajaPremio->setGeometry(190, 112, 440, 104);
+    cajaPremio->setGeometry(190, 410, 440, 104);
 
     lblIconoEuro = new QLabel(cajaPremio);
     lblIconoEuro->setGeometry(16, 14, 76, 76);
@@ -86,11 +98,16 @@ void WinScreen::construirInterfaz()
 }
 
 void WinScreen::mostrarResultado(int nivel, int puntos, int tiempoUsadoS, bool haySiguiente,
-                                 int premioEuroDolares, int saldoEuroDolares)
+                                 int premioEuroDolares, int saldoEuroDolares,
+                                 int estrellas, int bonoTiempo, int bonoVidas)
 {
     lblTitulo->setText(QString("¡NIVEL %1 COMPLETADO!").arg(nivel));
     lblDatos->setText(QString("%1   •   Puntaje: %2   •   Tiempo: %3")
                           .arg(nombreDeNivel(nivel)).arg(puntos).arg(formatearTiempo(tiempoUsadoS)));
+
+    estrellasWidget->mostrar(estrellas);
+    lblDesglose->setText(QString("Ladrillos: %1   •   Bono de tiempo: %2   •   Bono de vidas: %3")
+                             .arg(puntos - bonoTiempo - bonoVidas).arg(bonoTiempo).arg(bonoVidas));
 
     // Arranca la animacion: de 0 hasta el premio en ~1 segundo
     saldoInicial = saldoEuroDolares - premioEuroDolares;

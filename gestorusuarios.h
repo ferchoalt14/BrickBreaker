@@ -55,7 +55,8 @@ private:
     void agregarAlFinal(Usuario *nuevo);
     void liberar();
     void cargar();
-    static void leerLista(const std::string &texto, Usuario *u, bool puntajes);
+    enum class TipoLista { Puntajes, Tiempos, Estrellas };
+    static void leerLista(const std::string &texto, Usuario *u, TipoLista tipo);
     bool guardar() const;
 
     static QString calcularHash(const QString &nombre, const QString &clave);
@@ -103,8 +104,12 @@ public:
     int esquemaControles(const QString &nombre) const;
     bool setEsquemaControles(const QString &nombre, int esquema);
 
-    // Records: guarda el puntaje y el tiempo de un nivel ganado si mejoran los anteriores
-    bool registrarResultado(const QString &nombre, int nivel, int puntos, int tiempoS);
+    // Records: guarda el puntaje, el tiempo y las estrellas (1 a 3) de un nivel ganado si mejoran los anteriores
+    bool registrarResultado(const QString &nombre, int nivel, int puntos, int tiempoS, int estrellas = 0);
+
+    // Estrellas del perfil: las mejores de cada nivel y la suma de todas
+    int estrellasNivel(const QString &nombre, int nivel) const;
+    int estrellasTotales(const QString &nombre) const;
 
     // Borra niveles, EuroDolares, puntajes y tiempos del usuario (la cuenta se conserva)
     bool restablecerDatos(const QString &nombre);
