@@ -1,6 +1,8 @@
 #include "motorjuego.h"
 #include "configjuego.h"
 #include <QColor>
+#include <QBrush>
+#include <QGraphicsEllipseItem>
 #include <QGraphicsLineItem>
 #include <QPen>
 #include <QTimer>
@@ -81,6 +83,7 @@ TipoBloque MotorJuego::tipoParaCelda(int fila, int columna, int nivel) const
     case 'R': return TipoBloque::Reforzado;        // 2 golpes
     case 'B': return TipoBloque::Blindado;         // 3 golpes
     case 'X': return TipoBloque::Indestructible;   // metal
+    case 'E': return TipoBloque::Explosivo;        // 2 golpes y explota
     case 'N':
     default:  return TipoBloque::Normal;           // 1 golpe
     }
@@ -532,7 +535,7 @@ void MotorJuego::aplicarGolpe(int fila, int columna, const QPointF &centroBola)
     // Con laser el golpe es mas fuerte (ver golpearConLaser); sin laser es un golpe normal.
     bool destruido = laser ? golpearConLaser(b) : b.recibirGolpe();   // true = el ladrillo se destruyo
     if (destruido) {
-        registrarDestruccion(rectGolpeado);
+        registrarDestruccion(rectGolpeado, fila, columna);
         if (!enJuego) {
             return;                          // se gano el nivel
         }
@@ -546,15 +549,70 @@ void MotorJuego::aplicarGolpe(int fila, int columna, const QPointF &centroBola)
 }
 
 // Todo lo que pasa cuando un ladrillo se destruye (por pelota o por laser).
-void MotorJuego::registrarDestruccion(const QRectF &rectBloque)
+void MotorJuego::registrarDestruccion(const QRectF &rectBloque, int fila, int columna)
 {
     --bloquesRestantes;
     sumarPuntos(Config::PUNTOS_POR_BLOQUE);
     powerUps->intentarSoltar(rectBloque, ahoraMs());        // a veces suelta un power-up
     emit bloqueDestruido();
-    if (bloquesRestantes == 0) {
+
+    // El tipo se conserva en la celda aunque el ladrillo ya se haya destruido.
+    if (matriz[fila][columna].getTipo() == TipoBloque::Explosivo) {
+        explotar(fila, columna, rectBloque);
+    }
+    if (bloquesRestantes == 0 && enJuego) {                 // enJuego: una explosion en cadena ya pudo ganar el nivel
         terminarPorVictoria();
     }
+}
+
+// >>> REPISA DEL EXPLOSIVO: al romperse, le da Config::EXPLOSION_GOLPES golpe(s) de dano a cada
+// ladrillo destructible pegado a el (alcance Config::EXPLOSION_RADIO celdas). Con 2 golpes (valor actual):
+// normales, reforzados y explosivos se rompen; los blindados (morados, 3) quedan con 1 golpe y cambian
+// de color. A los indestructibles no les pasa nada. Si un vecino explosivo llega a romperse, estalla
+// tambien (reaccion en cadena, por recursion).
+void MotorJuego::explotar(int fila, int columna, const QRectF &rectBloque)
+{
+    dibujarExplosion(rectBloque.center());
+
+    const int radio = Config::EXPLOSION_RADIO;
+    for (int f = fila - radio; f <= fila + radio; ++f) {
+        for (int c = columna - radio; c <= columna + radio; ++c) {
+            if ((f == fila && c == columna) || f < 0 || f >= filas || c < 0 || c >= columnas) {
+                continue;
+            }
+            Bloque &vecino = matriz[f][c];
+            if (!vecino.estaActivo() || !vecino.esDestructible()) {
+                continue;
+            }
+            QRectF rectVecino = vecino.rect();               // se guarda ANTES de golpearlo
+            bool destruido = false;
+            for (int i = 0; i < Config::EXPLOSION_GOLPES && !destruido; ++i) {
+                destruido = vecino.recibirGolpe();           // si se rompe, libera SOLO ese ladrillo
+            }
+            if (destruido) {
+                registrarDestruccion(rectVecino, f, c);
+                if (!enJuego) {
+                    return;                                  // la cadena gano el nivel
+                }
+            }
+        }
+    }
+}
+
+// Destello naranja que desaparece solo (igual que el rayo del laser).
+void MotorJuego::dibujarExplosion(const QPointF &centro)
+{
+    const double radio = (anchoBloque + Config::BLOQUE_SEPARACION) * (Config::EXPLOSION_RADIO + 0.5);
+    QGraphicsEllipseItem *destello = escena->addEllipse(
+        QRectF(centro.x() - radio, centro.y() - radio, radio * 2, radio * 2),
+        QPen(QColor("#fff07a"), 3), QBrush(QColor(255, 140, 30, 150)));
+    destello->setZValue(5);
+
+    QGraphicsScene *esc = escena;
+    QTimer::singleShot(Config::EXPLOSION_VISIBLE_MS, esc, [esc, destello]() {
+        esc->removeItem(destello);
+        delete destello;
+    });
 }
 
 // Vidas que ve el jugador = vidas normales + bolas guardadas en la pila.
@@ -757,7 +815,7 @@ void MotorJuego::dispararLaser(int fila, int columna, const QRectF &rectGolpeado
 
         bool destruido = golpearConLaser(objetivo);     // mismas reglas que el ladrillo golpeado
         if (destruido) {
-            registrarDestruccion(rectObjetivo);
+            registrarDestruccion(rectObjetivo, f, columna);
         }
         return;
     }

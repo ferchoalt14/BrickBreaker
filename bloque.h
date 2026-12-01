@@ -11,7 +11,8 @@ enum class TipoBloque {
     Normal,          // se rompe con 1 golpe
     Reforzado,       // se rompe con 2 golpes (cambia de color al daniarse)
     Blindado,        // se rompe con 3 golpes (cambia de color en cada golpe)
-    Indestructible   // obstaculo fijo
+    Indestructible,  // obstaculo fijo
+    Explosivo        // 2 golpes; al romperse le da 2 golpes de dano a los ladrillos pegados a el (niveles 5 y 6)
 };
 
 // Un ladrillo de la matriz. La matriz del nivel es Bloque** (punteros dobles).

@@ -90,7 +90,9 @@ private:
     // ---- Reglas del juego (una funcion por regla) ----
     void procesarBloques(Pelota *bola);
     void aplicarGolpe(int fila, int columna, const QPointF &centroBola);
-    void registrarDestruccion(const QRectF &rectBloque);
+    void registrarDestruccion(const QRectF &rectBloque, int fila, int columna);
+    void explotar(int fila, int columna, const QRectF &rectBloque);   // ladrillo explosivo (nivel 5): dano a los vecinos
+    void dibujarExplosion(const QPointF &centro);
     int vidasTotales() const;
     void pedirCalculoExtras();
     bool promoverExtra();

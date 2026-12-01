@@ -37,7 +37,8 @@ enum class ListaMusica {
     Ninguna = -1,
     Menu = 0,          // The Rain -> Unique by Design -> The Rain -> ...
     Niveles1a3,        // Fight Against Time (en bucle)
-    Nivel4             // Another Paradox (en bucle)
+    Nivel4,            // Another Paradox (en bucle): niveles 4 y 5
+    Nivel6             // Another Paradox -> Fight Against Time -> ... (nivel final: mezcla de los otros niveles)
 };
 
 // ---------------- Trabajador: vive en el hilo de audio ----------------

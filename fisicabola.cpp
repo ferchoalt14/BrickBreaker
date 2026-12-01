@@ -44,7 +44,8 @@ bool rebotarParedes(BolaDatos &b)
     return b.y + d >= Config::ESCENA_ALTO;
 }
 
-// Ladrillos: invierte la componente donde hay MENOS solape (por donde entro).
+// Ladrillos: decide por que lado entro la pelota, invierte esa componente y la SACA del ladrillo.
+// (Antes solo invertia la velocidad: la pelota quedaba incrustada y, entre indestructibles, se colaba.)
 bool rebotarContraRect(BolaDatos &b, const QRectF &obstaculo)
 {
     QRectF r = rect(b);
@@ -52,13 +53,40 @@ bool rebotarContraRect(BolaDatos &b, const QRectF &obstaculo)
         return false;
     }
 
+    // Donde estaba la pelota en el cuadro anterior: si ya no se solapaba en X, entro de costado;
+    // si no se solapaba en Y, entro por arriba o por abajo.
+    QRectF antes = r.translated(-b.vx, -b.vy);
+    const bool separadoX = antes.right() <= obstaculo.left() || antes.left() >= obstaculo.right();
+    const bool separadoY = antes.bottom() <= obstaculo.top() || antes.top() >= obstaculo.bottom();
+
     double solapeX = qMin(r.right(), obstaculo.right()) - qMax(r.left(), obstaculo.left());
     double solapeY = qMin(r.bottom(), obstaculo.bottom()) - qMax(r.top(), obstaculo.top());
 
-    if (solapeX < solapeY) {
-        b.vx = (r.center().x() < obstaculo.center().x()) ? -qAbs(b.vx) : qAbs(b.vx);
+    bool porLado;
+    if (separadoX && !separadoY) {
+        porLado = true;
+    } else if (separadoY && !separadoX) {
+        porLado = false;
     } else {
-        b.vy = (r.center().y() < obstaculo.center().y()) ? -qAbs(b.vy) : qAbs(b.vy);
+        porLado = solapeX < solapeY;         // esquina o caso dudoso: menos solape
+    }
+
+    if (porLado) {
+        if (r.center().x() < obstaculo.center().x()) {
+            b.vx = -qAbs(b.vx);
+            b.x = obstaculo.left() - Config::PELOTA_DIAMETRO;
+        } else {
+            b.vx = qAbs(b.vx);
+            b.x = obstaculo.right();
+        }
+    } else {
+        if (r.center().y() < obstaculo.center().y()) {
+            b.vy = -qAbs(b.vy);
+            b.y = obstaculo.top() - Config::PELOTA_DIAMETRO;
+        } else {
+            b.vy = qAbs(b.vy);
+            b.y = obstaculo.bottom();
+        }
     }
     return true;
 }

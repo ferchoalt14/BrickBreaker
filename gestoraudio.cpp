@@ -23,6 +23,8 @@ ReproductorMusica::DatosLista ReproductorMusica::pistasDeLista(ListaMusica lista
         return { 1, { Pista::FightAgainstTime } };
     case ListaMusica::Nivel4:
         return { 1, { Pista::AnotherParadox } };
+    case ListaMusica::Nivel6:
+        return { 2, { Pista::AnotherParadox, Pista::FightAgainstTime } };
     case ListaMusica::Ninguna:
         break;
     }
@@ -244,11 +246,14 @@ void GestorAudio::reanudarMusica()
     emit pedirReanudar();
 }
 
-// >>> REPISA: niveles 1 a 3 -> Fight Against Time; nivel 4 -> Another Paradox.
-// Para el nivel 5 (o mas): una lista nueva en gestoraudio.h y un "if" aqui.
+// >>> REPISA: niveles 1 a 3 -> Fight Against Time; niveles 4 y 5 -> Another Paradox; nivel 6 -> las dos.
+// Para darle musica propia a un nivel: una lista nueva en gestoraudio.h y un "if" aqui.
 ListaMusica GestorAudio::listaDeNivel(int nivel)
 {
-    if (nivel >= Config::NIVEL_4) {
+    if (nivel >= Config::NIVEL_6) {            // nivel final: las canciones de los otros niveles, una tras otra
+        return ListaMusica::Nivel6;
+    }
+    if (nivel >= Config::NIVEL_4) {            // el nivel 5 comparte la musica del 4
         return ListaMusica::Nivel4;
     }
     return ListaMusica::Niveles1a3;

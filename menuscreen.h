@@ -20,6 +20,7 @@ signals:
     void rankingClicked();
     void configuracionClicked();
     void perfilClicked();
+    void galeriaClicked();
     void cerrarSesionClicked();
 
 protected:
@@ -36,6 +37,7 @@ private:
     QPushButton *btnRanking;
     QPushButton *btnConfiguracion;
     QPushButton *btnPerfil;
+    QPushButton *btnGaleria;
     QPushButton *btnCerrarSesion;
 };
 

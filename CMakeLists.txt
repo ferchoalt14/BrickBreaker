@@ -25,6 +25,7 @@ qt_add_executable(BrickBreaker
     mapscreen.h mapscreen.cpp
     winscreen.h winscreen.cpp
     losescreen.h losescreen.cpp
+    endingscreen.h endingscreen.cpp
     resultado.h
     usuario.h usuario.cpp
     gestorusuarios.h gestorusuarios.cpp
@@ -42,6 +43,7 @@ qt_add_executable(BrickBreaker
     bolasscreen.h bolasscreen.cpp
     tutorialscreen.h tutorialscreen.cpp
     rankscreen.h rankscreen.cpp
+    galeriascreen.h galeriascreen.cpp
 )
 
 target_link_libraries(BrickBreaker PRIVATE

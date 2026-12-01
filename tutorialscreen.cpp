@@ -199,12 +199,12 @@ QWidget *TutorialScreen::crearPaginaLadrillos()
     QWidget *pagina = new QWidget;
     QVBoxLayout *l = new QVBoxLayout(pagina);
     l->setContentsMargins(0, 4, 0, 0);
-    l->setSpacing(12);
+    l->setSpacing(8);      // 5 tipos de ladrillo: espaciado compacto para que quepan
 
     l->addWidget(crearTexto("Los muros no son todos iguales. Fíjate en el color:", 14, "#8fb8cc"));
 
     struct Tipo { const char *claro; const char *oscuro; const char *borde; QString titulo; QString texto; };
-    const Tipo tipos[4] = {
+    const Tipo tipos[5] = {
         { "#9aa7b4", "#4d5963", "#262d34", "Normal",
           "Se rompe con 1 golpe." },
         { "#6f9bc4", "#2f4f6e", "#16293b", "Reforzado",
@@ -213,8 +213,10 @@ QWidget *TutorialScreen::crearPaginaLadrillos()
           "Aguanta 3 golpes: morado, azul y naranja antes de romperse." },
         { "#4a5058", "#262b31", "#00e5ff", "Indestructible",
           "Metal puro: no se rompe, solo rebota la pelota. Rodéalo." },
+        { "#ff5a4a", "#8f1a14", "#ffb02e", "Explosivo",
+          "Aguanta 2 golpes y al romperse golpea 2 veces a los ladrillos pegados a él." },
     };
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < 5; ++i) {
         QLabel *muestra = new QLabel;
         muestra->setFixedSize(84, 30);
         muestra->setStyleSheet(QString("background: qlineargradient(x1:0, y1:0, x2:0, y2:1,"

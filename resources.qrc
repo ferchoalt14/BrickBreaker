@@ -15,6 +15,7 @@
         <file>images/rulesScreen4.jpg</file>
         <file>images/winScreen.jpg</file>
         <file>images/loseScreen.jpg</file>
+        <file>images/endingScreen.jpg</file>
         <file>images/multiBall.png</file>
         <file>images/laserBall.png</file>
         <file>images/minusPaleta.png</file>
@@ -25,6 +26,21 @@
         <file>images/isaFront.png</file>
         <file>images/userScreen.jpg</file>
         <file>images/ballsScreen.png</file>
+        <file>images/basicBall.png</file>
+        <file>images/triforceBall.png</file>
+        <file>images/samuraiBall.png</file>
+        <file>images/rodeoBall.png</file>
+        <file>images/robotBall.png</file>
+        <file>images/pokeBall.png</file>
+        <file>images/pizzaBall.png</file>
+        <file>images/nemesisBall.png</file>
+        <file>images/joiBall.png</file>
+        <file>images/fireBall.png</file>
+        <file>images/ferchoBall.png</file>
+        <file>images/dragonBall.png</file>
+        <file>images/discoBall.png</file>
+        <file>images/chainsawBall.png</file>
+        <file>images/bomberBall.png</file>
         <file>images/level1Screen.jpg</file>
         <file>images/level2Screen.jpg</file>
         <file>images/level3Screen.jpg</file>

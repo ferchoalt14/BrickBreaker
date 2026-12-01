@@ -20,6 +20,9 @@ namespace Config {
     constexpr int    MAX_FILAS           = 9;      // tope de filas de cualquier nivel
     constexpr int    MAX_COLUMNAS        = 18;     // tope de columnas de cualquier nivel
     constexpr double BLOQUE_SEPARACION   = 4.0;
+    constexpr int    EXPLOSION_RADIO     = 1;      // ladrillo explosivo: alcance en celdas (1 = los 8 ladrillos pegados a el)
+    constexpr int    EXPLOSION_GOLPES    = 2;      // dano de la explosion a cada vecino, en golpes (2: rompe normales y reforzados; a un morado le deja 1)
+    constexpr int    EXPLOSION_VISIBLE_MS = 220;   // cuanto dura dibujado el destello de la explosion
     constexpr double BLOQUES_INICIO_Y    = 60.0;
     constexpr double CAMPO_ANCHO         = 680.0;  // ancho total de la grilla de ladrillos
     // Centra la grilla horizontalmente
@@ -119,8 +122,10 @@ namespace Config {
     constexpr int NIVEL_2 = 2;
     constexpr int NIVEL_3 = 3;
     constexpr int NIVEL_4 = 4;
+    constexpr int NIVEL_5 = 5;
+    constexpr int NIVEL_6 = 6;                   // nivel FINAL: al ganarlo sale la pantalla de ending
     constexpr int TOTAL_NIVELES       = 6;       // los que aparecen en el mapa
-    constexpr int NIVELES_DISPONIBLES = 4;       // cuantos niveles estan hechos (el mapa bloquea el resto)
+    constexpr int NIVELES_DISPONIBLES = 6;       // cuantos niveles estan hechos (el mapa bloquea el resto)
 
     constexpr int ACELERACION_CADA_S  = 15;      // nivel con aceleracion: cada cuantos segundos sube la velocidad
 
@@ -165,6 +170,7 @@ namespace Config {
     //  LEYENDA DEL DIBUJO
     //     N = normal (1 golpe)        R = reforzado (2 golpes)
     //     B = blindado (3 golpes)     X = indestructible (metal)
+    //     E = explosivo (2 golpes; al romperse le da 2 golpes de dano a los ladrillos pegados a el)
     //     . = vacio (no hay ladrillo)
     //  El dibujo debe tener tantas filas como "filas" y tantas letras por fila como "columnas".
     //
@@ -211,20 +217,52 @@ namespace Config {
     };
     inline constexpr const char* MOVIL_NIVEL_3 = "01010100";
 
-    // Nivel 4: Centro de la ciudad, 9 x 12. Es el nivel 3 con mas de todo: 4 filas moviles
-    // (mas rapidas), mas ladrillos blindados y reforzados, y la pelota acelera mas.
+    // Nivel 4: Centro de la ciudad, 9 x 12. 4 filas moviles (mas rapidas) y MUCHOS ladrillos
+    // blindados (morados, 3 golpes): casi la mitad del muro. La pelota acelera mas que en el 3.
     inline constexpr const char* MAPA_NIVEL_4[9] = {
-        "RRRRRRRRRRRR",
-        ".NNNNNNNNNN.",    // movil
-        "NNXNNNNNNXNN",
-        ".RRRRRRRRRR.",    // movil
-        "NNNBBBBBBNNN",
-        ".NRNRNRNRNN.",    // movil
-        "RNRNRNRNRNRN",
-        ".RNRNRNRNRN.",    // movil
+        "BBBBBBBBBBBB",
+        ".NBBBBBBBBN.",    // movil
+        "NNXBBBBBBXNN",
+        ".RBBRRRRBBR.",    // movil
+        "NNBBBBBBBBNN",
+        ".NRBRBBRBRN.",    // movil
+        "RNRNBBBBNRNR",
+        ".RNBBBBBBNR.",    // movil
         "XRNNNNNNNNRX",
     };
     inline constexpr const char* MOVIL_NIVEL_4 = "010101010";
+
+    // Nivel 5: Corpo Plaza, 9 x 12. Dos NIDOS pequenos de indestructibles (X), cada uno con 3 entradas
+    // (arriba, de costado y abajo) y ladrillos adentro. Filas 1, 2, 6 y 7 moviles (solo con ladrillos
+    // destructibles, asi los nidos quedan quietos). Los explosivos (E) rompen los ladrillos pegados a ellos.
+    // Sin ladrillos grises (N): solo azules (R, 2 golpes) y morados (B, 3 golpes), igual que el nivel 6.
+    inline constexpr const char* MAPA_NIVEL_5[9] = {
+        "RBEBBRRBBEBR",
+        ".RBRBRRBRBR.",    // movil
+        ".BRRBRRBRRB.",    // movil
+        "RX.XXRRXX.XR",
+        "R.BBXEEXBB.R",
+        "BXX.XRRX.XXB",
+        ".RBRREERBRR.",    // movil
+        ".BRRRBBRRRB.",    // movil
+        "RBRRBBBBRRBR",
+    };
+    inline constexpr const char* MOVIL_NIVEL_5 = "011000110";
+
+    // Nivel 6: Torre Idiaquez (final), 9 x 16. Un nido grande de indestructibles (X) con 6 entradas y
+    // un nucleo de morados con explosivos en el centro. Filas 1, 2, 6 y 7 moviles, mas rapidas.
+    inline constexpr const char* MAPA_NIVEL_6[9] = {
+        "BBEBBRRBBRRBBEBB",
+        ".BRBBRBBBBRBBRB.",    // movil
+        ".RBBRBBRRBBRBBR.",    // movil
+        "RBBRXX.XX.XXRBBR",
+        "BRRB.BBEEBB.BRRB",
+        "RBBRX.XXXX.XRBBR",
+        ".BRBRBBBBBBRBRB.",    // movil
+        ".RBBRBBRRBBRBBR.",    // movil
+        "XRBBBRBEEBRBBBRX",
+    };
+    inline constexpr const char* MOVIL_NIVEL_6 = "011000110";
 
     struct DatosNivel {
         int    tiempoS          = 360;               // segundos que tiene el jugador
@@ -268,14 +306,32 @@ namespace Config {
             d.pesoMultipelota = 4;
             d.mapa = MAPA_NIVEL_3;  d.filasMoviles = MOVIL_NIVEL_3;
             break;
-        case NIVEL_4:   // Centro de la ciudad: como el 3 pero mas rapido, mas denso y con 4 filas moviles
-            d.tiempoS = 540;  d.velocidadPelota = 8.5;
+        case NIVEL_4:   // Centro de la ciudad: 4 filas moviles + muchos blindados (morados), mas rapido que el 3
+            d.tiempoS = 600;  d.velocidadPelota = 8.5;
             d.filas = 9;      d.columnas = 12;      d.bloqueAlto = 22.0;
             d.eurodolares = 200;
             d.velocidadFilas = 1.8;
             d.aceleracion = 1.07;  d.velocidadMaxima = 12.0;
             d.pesoMultipelota = 4;
             d.mapa = MAPA_NIVEL_4;  d.filasMoviles = MOVIL_NIVEL_4;
+            break;
+        case NIVEL_5:   // Corpo Plaza: dos nidos de metal con varias entradas + explosivos + filas moviles
+            d.tiempoS = 600;  d.velocidadPelota = 8.5;
+            d.filas = 9;      d.columnas = 12;      d.bloqueAlto = 22.0;
+            d.eurodolares = 250;
+            d.velocidadFilas = 1.8;
+            d.aceleracion = 1.06;  d.velocidadMaxima = 11.5;
+            d.pesoMultipelota = 4;
+            d.mapa = MAPA_NIVEL_5;  d.filasMoviles = MOVIL_NIVEL_5;
+            break;
+        case NIVEL_6:   // Torre Idiaquez (final): nido de metal con 6 entradas + filas moviles, la mas rapida
+            d.tiempoS = 720;  d.velocidadPelota = 9.5;
+            d.filas = 9;      d.columnas = 16;      d.bloqueAlto = 22.0;
+            d.eurodolares = 500;
+            d.velocidadFilas = 2.0;
+            d.aceleracion = 1.07;  d.velocidadMaxima = 13.0;
+            d.pesoMultipelota = 4;
+            d.mapa = MAPA_NIVEL_6;  d.filasMoviles = MOVIL_NIVEL_6;
             break;
         default:
             break;

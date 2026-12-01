@@ -28,6 +28,7 @@ void Bloque::crear(QGraphicsScene *nuevaEscena, double x, double y, TipoBloque n
     switch (tipo) {
     case TipoBloque::Reforzado: golpesRestantes = 2; break;
     case TipoBloque::Blindado:  golpesRestantes = 3; break;
+    case TipoBloque::Explosivo: golpesRestantes = 2; break;
     default:                    golpesRestantes = 1; break;
     }
 
@@ -74,6 +75,17 @@ void Bloque::aplicarEstilo()
             borde = QColor("#3d1d0a");
         }
         break;
+    case TipoBloque::Explosivo:         // rojo con borde dorado; amarillo incandescente al estar a punto de estallar
+        if (golpesRestantes >= 2) {
+            claro = QColor("#ff5a4a");
+            oscuro = QColor("#8f1a14");
+            borde = QColor("#ffb02e");
+        } else {
+            claro = QColor("#fff07a");
+            oscuro = QColor("#e8590c");
+            borde = QColor("#ffffff");
+        }
+        break;
     case TipoBloque::Indestructible:    // titanio oscuro con borde neon
         claro = QColor("#4a5058");
         oscuro = QColor("#1b1e23");
@@ -104,6 +116,7 @@ bool Bloque::recibirGolpe()
         return true;
     case TipoBloque::Reforzado:
     case TipoBloque::Blindado:
+    case TipoBloque::Explosivo:
         --golpesRestantes;
         if (golpesRestantes <= 0) {
             destruir();

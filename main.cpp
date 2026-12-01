@@ -7,11 +7,13 @@
 #include "mapscreen.h"
 #include "winscreen.h"
 #include "losescreen.h"
+#include "endingscreen.h"
 #include "configscreen.h"
 #include "tutorialscreen.h"
 #include "rankscreen.h"
 #include "perfilscreen.h"
 #include "bolasscreen.h"
+#include "galeriascreen.h"
 #include "pruebamotor.h"
 #include "gestorusuarios.h"
 #include "ajustessonido.h"
@@ -47,9 +49,11 @@ int main(int argc, char *argv[]) {
     RankScreen *rankScreen = new RankScreen(&stack);
     PerfilScreen *perfilScreen = new PerfilScreen(&gestor, &stack);
     BolasScreen *bolasScreen = new BolasScreen(&stack);
+    GaleriaScreen *galeriaScreen = new GaleriaScreen(&stack);   // arte de los 6 niveles (se desbloquea al pasarlos)
     pruebaMotor *gameView = new pruebaMotor(&stack);
     WinScreen *winScreen = new WinScreen(&stack);
     LoseScreen *loseScreen = new LoseScreen(&stack);
+    EndingScreen *endingScreen = new EndingScreen(&stack);   // final del juego (al ganar el ultimo nivel)
 
     stack.addWidget(startScreen);
     stack.addWidget(loginScreen);
@@ -61,9 +65,11 @@ int main(int argc, char *argv[]) {
     stack.addWidget(rankScreen);
     stack.addWidget(perfilScreen);
     stack.addWidget(bolasScreen);
+    stack.addWidget(galeriaScreen);
     stack.addWidget(gameView);
     stack.addWidget(winScreen);
     stack.addWidget(loseScreen);
+    stack.addWidget(endingScreen);
     stack.setCurrentWidget(startScreen);
 
     QString usuarioActual;
@@ -86,7 +92,7 @@ int main(int argc, char *argv[]) {
 
     // Empieza (o reinicia) un nivel.
     auto jugarNivel = [&](int nivel) {
-        audio.reproducirMusicaNivel(nivel);   // niveles 1 a 3: Fight Against Time; nivel 4: Another Paradox
+        audio.reproducirMusicaNivel(nivel);   // ver GestorAudio::listaDeNivel()
         nivelActual = nivel;
         gameView->setEsquemaControles(gestor.esquemaControles(usuarioActual));   // flechas o A / D
         stack.setCurrentWidget(gameView);
@@ -202,12 +208,22 @@ int main(int argc, char *argv[]) {
         menuScreen->setUsuario(nuevo);
     });
     QObject::connect(perfilScreen, &PerfilScreen::bolasClicked, [&]() {
-        bolasScreen->actualizar(gestor.euroDolares(usuarioActual));
+        bolasScreen->actualizar(gestor.euroDolares(usuarioActual), usuarioActual);
         stack.setCurrentWidget(bolasScreen);
     });
     QObject::connect(bolasScreen, &BolasScreen::volverClicked, [&]() {
         perfilScreen->actualizar(usuarioActual);
         stack.setCurrentWidget(perfilScreen);
+    });
+
+    // ---- Galeria de Arte ----
+    QObject::connect(menuScreen, &MenuScreen::galeriaClicked, [&]() {
+        galeriaScreen->actualizar(gestor.nivelesCompletados(usuarioActual), devModo);
+        stack.setCurrentWidget(galeriaScreen);
+        galeriaScreen->setFocus();
+    });
+    QObject::connect(galeriaScreen, &GaleriaScreen::volverClicked, [&]() {
+        irAlMenu();
     });
 
     // ---- Mapa de misiones ----
@@ -242,6 +258,13 @@ int main(int argc, char *argv[]) {
             premio = Config::datosNivel(nivel).eurodolares;
             gestor.sumarEuroDolares(usuarioActual, premio);
         }
+        // Ultimo nivel: en vez de la pantalla de victoria normal sale el ENDING
+        if (nivel == Config::NIVEL_6) {
+            endingScreen->mostrarResultado(nivel, puntos, tiempoUsadoS,
+                                           premio, gestor.euroDolares(usuarioActual));
+            stack.setCurrentWidget(endingScreen);
+            return;
+        }
         winScreen->mostrarResultado(nivel, puntos, tiempoUsadoS,
                                     nivel < Config::NIVELES_DISPONIBLES,
                                     premio, gestor.euroDolares(usuarioActual));
@@ -263,6 +286,14 @@ int main(int argc, char *argv[]) {
         jugarNivel(nivelActual);
     });
     QObject::connect(winScreen, &WinScreen::mapaClicked, [&]() {
+        irAlMapa();
+    });
+
+    // ---- Pantalla final (ending) ----
+    QObject::connect(endingScreen, &EndingScreen::repetirClicked, [&]() {
+        jugarNivel(nivelActual);
+    });
+    QObject::connect(endingScreen, &EndingScreen::mapaClicked, [&]() {
         irAlMapa();
     });
 
