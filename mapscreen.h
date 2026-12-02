@@ -18,12 +18,13 @@ public:
     // Se llama cada vez que se muestra el mapa: recibe el mayor nivel superado
     // por el usuario y actualiza los circulos.
     // En modo desarrollador (devModo) todos los niveles hechos quedan abiertos.
-    void actualizar(int nivelesCompletados, bool devModo = false);
+    void actualizar(int nivelesCompletados, int estrellasActuales, bool devModo = false);
 
 signals:
     void jugarNivelClicked(int nivel);
     void volverClicked();
     void modoLibreClicked();               // partida sin fin para farmear EuroDolares
+
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -38,6 +39,7 @@ private:
     QPushButton *botones[TOTAL_CIRCULOS];
     QLabel *etiquetas[TOTAL_CIRCULOS];     // nombre del nivel
     QLabel *estados[TOTAL_CIRCULOS];       // Jugar / Repetir / Bloqueado / Proximamente
+    QLabel *estrellasReq[TOTAL_CIRCULOS];
     QPushButton *btnVolver;
     QPushButton *btnLibre;
 };

@@ -84,7 +84,7 @@ int main(int argc, char *argv[]) {
     // Muestra el mapa con los niveles bloqueados/abiertos segun el usuario.
     auto irAlMapa = [&]() {
         audio.reproducirMusicaMenu();      // si ya suena la musica del menu, no se reinicia
-        mapScreen->actualizar(gestor.nivelesCompletados(usuarioActual), devModo);
+        mapScreen->actualizar(gestor.nivelesCompletados(usuarioActual), gestor.estrellasTotales(usuarioActual), devModo);
         stack.setCurrentWidget(mapScreen);
     };
 

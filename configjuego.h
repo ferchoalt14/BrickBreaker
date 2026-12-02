@@ -171,6 +171,18 @@ inline const char* nombreNivel(int nivel)
     }
 }
 
+inline const int estrellasParaNivel(int nivel){
+    switch (nivel) {
+    case 1:  return 0;
+    case 2:  return 1;
+    case 3:  return 3;
+    case 4:  return 5;
+    case 5:  return 7;
+    case 6:  return 9;
+    default: return 0;
+    }
+}
+
 // >>> REPISA DE FONDOS: imagen de fondo de cada nivel durante la partida
 // (las imagenes estan en resources.qrc). Para cambiar el fondo de un nivel, se cambia su linea.
 inline const char* fondoNivel(int nivel)

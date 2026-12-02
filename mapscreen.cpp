@@ -50,6 +50,11 @@ MapScreen::MapScreen(QWidget *parent) : QWidget(parent)
         etiquetas[i]->setFixedSize(116, 36);
         etiquetas[i]->move(POS_X[i] + ANCHO_CIRCULO / 2 - 58, 390);
 
+        estrellasReq[i] = new QLabel(QString("0 / %1 ⭐").arg(Config::estrellasParaNivel(i+1)),this);
+        estrellasReq[i]->setAlignment(Qt::AlignCenter);
+        estrellasReq[i]->setFixedSize(116, 20);
+        estrellasReq[i]->move(POS_X[i] + ANCHO_CIRCULO / 2 - 58, 409);
+
         // Estado del nivel, mas abajo
         estados[i] = new QLabel(this);
         estados[i]->setAlignment(Qt::AlignCenter);
@@ -74,21 +79,22 @@ MapScreen::MapScreen(QWidget *parent) : QWidget(parent)
     btnLibre->setCursor(Qt::PointingHandCursor);
     connect(btnLibre, &QPushButton::clicked, this, &MapScreen::modoLibreClicked);
 
-    actualizar(0);
+    actualizar(0, 0);
 }
 
 // >>> REPISA DEL MAPA: aqui se decide que circulos estan bloqueados.
 // Regla actual: el nivel N se abre al superar el N-1 (el 1 siempre esta abierto).
-void MapScreen::actualizar(int nivelesCompletados, bool devModo)
+void MapScreen::actualizar(int nivelesCompletados, int estrellasActuales, bool devModo)
 {
     for (int i = 0; i < TOTAL_CIRCULOS; ++i) {
         int nivel = i + 1;
+        estrellasReq[i]->setText(QString("%1 / %2 ⭐").arg(estrellasActuales).arg(Config::estrellasParaNivel(nivel)));
 
         if (nivel > Config::NIVELES_DISPONIBLES) {
             aplicarEstado(i, Estado::Bloqueado, "Próximamente");
         } else if (nivel <= nivelesCompletados) {
             aplicarEstado(i, Estado::Completado, "Repetir");
-        } else if (nivel == nivelesCompletados + 1 || (Config::DEV_MODO_DISPONIBLE && devModo)) {
+        } else if ((nivel == nivelesCompletados + 1) && estrellasActuales >= Config::estrellasParaNivel(nivel) || (Config::DEV_MODO_DISPONIBLE && devModo)) {
             aplicarEstado(i, Estado::Disponible, "Jugar");
         } else {
             aplicarEstado(i, Estado::Bloqueado, "Bloqueado");
