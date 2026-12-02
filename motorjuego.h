@@ -10,6 +10,7 @@
 #include "bloque.h"
 #include "paleta.h"
 #include "pelota.h"
+#include "skinbola.h"
 #include "powerup.h"
 #include "estructuras.h"
 #include "hilofisicas.h"
@@ -40,6 +41,10 @@ private:
     Pila<int> reservaBolas;
     int contadorBolasExtra;
 
+    // Apariencia de TODAS las pelotas de la partida (la original y las extras del multipelota).
+    // Solo es dibujo: la fisica y el tamano no dependen de la skin.
+    int skinBola;
+
     int filas;
     int columnas;
     Bloque **matriz;           // matriz dinamica con punteros dobles (new / delete[])
@@ -66,6 +71,10 @@ private:
 
     // Modo desarrollador (ver Config::DEV_MODO_DISPONIBLE): vidas infinitas y tecla P para pasar el nivel
     bool modoDev;
+
+    // Modo libre: vidas y tiempo infinitos; al limpiar el escenario se avisa en vez de ganar
+    bool modoLibre;
+    int segundosLibre;
 
     // Estado de la partida
     int nivelActual;
@@ -131,6 +140,7 @@ signals:
     // puntos = puntaje FINAL (ladrillos + bono de tiempo + bono de vidas); estrellas de 1 a 3
     void nivelGanado(int nivel, int puntos, int tiempoUsadoS, int estrellas, int bonoTiempo, int bonoVidas);
     void nivelPerdido(int nivel, RazonDerrota razon, int bloquesFaltantes, int puntos);
+    void escenarioLibreCompletado(int nivel);      // solo en modo libre
 
 public:
     explicit MotorJuego(QObject *padre = nullptr);
@@ -140,9 +150,15 @@ public:
     Paleta* getPaleta() const { return paleta; }
     Pelota* getPelota() const { return pelota; }
 
+    // Skin de la bola (indice de SkinBola). Se puede cambiar en cualquier momento: se aplica a la
+    // original, a las extras que ya existen y a las que se creen despues.
+    void setSkinBola(int indice);
+    int getSkinBola() const { return skinBola; }
+
     void setModoDev(bool activo) { modoDev = activo; }
     void forzarVictoria();         // solo modo desarrollador (tecla P): gana el nivel al instante
-    void iniciar(int nivel);
+    void iniciar(int nivel, bool libre = false);
+    bool esModoLibre() const { return modoLibre; }
     void detener();
     void pausar();             // congela pelotas, ladrillos, power-ups y cronometro
     void reanudar();

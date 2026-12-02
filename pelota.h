@@ -2,7 +2,7 @@
 #define PELOTA_H
 
 #include <QGraphicsScene>
-#include <QGraphicsEllipseItem>
+#include <QGraphicsPixmapItem>
 #include <QRectF>
 #include "fisicabola.h"
 
@@ -12,11 +12,12 @@ class Pelota
 {
 private:
     QGraphicsScene *escena;
-    QGraphicsEllipseItem *item;
+    QGraphicsPixmapItem *item;        // la imagen de la skin; el hitbox NO sale de ella (ver rect())
     double vx;
     double vy;
     double velocidad;                 // magnitud del vector (pixeles por cuadro)
     double velocidadBase;             // velocidad con la que sale tras cada reinicio (la fija el nivel)
+    int skin;                         // indice de SkinBola (0 = basica)
 
     void fijarDireccion(double gradosDesdeVertical);
 
@@ -28,6 +29,10 @@ public:
     ~Pelota();
     Pelota(const Pelota&) = delete;
     Pelota& operator=(const Pelota&) = delete;
+
+    // Apariencia (skin). Solo cambia la imagen: el tamano, el hitbox y la fisica son los mismos para todas.
+    void setSkin(int indice);
+    int getSkin() const { return skin; }
 
     void reiniciar(double x, double y);   // posicion inicial y direccion de salida
     void lanzar(double x, double y, double gradosDesdeVertical);  // posicion y angulo propios (multipelota)

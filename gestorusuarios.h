@@ -35,6 +35,16 @@ enum class ResultadoCambioNombre {
     ErrorGuardado
 };
 
+// Resultado de comprar una bola en la tienda
+enum class ResultadoCompraBola {
+    Ok,
+    UsuarioNoExiste,
+    BolaInvalida,
+    YaLaTiene,
+    SaldoInsuficiente,
+    ErrorGuardado
+};
+
 // Una fila de la tabla de posiciones (ya ordenada por GestorUsuarios::obtenerRanking)
 struct EntradaRanking {
     QString nombre;
@@ -100,6 +110,13 @@ public:
     int euroDolares(const QString &nombre) const;
     bool sumarEuroDolares(const QString &nombre, int cantidad);
 
+    // Bolas (skins) de la tienda: compradas y equipada (se guardan en el archivo del usuario).
+    // El precio sale de SkinBola::precio(). La Basica es gratis, siempre es suya y es la equipada por defecto.
+    bool tieneBola(const QString &nombre, int indice) const;
+    int bolaEquipada(const QString &nombre) const;                       // 0 = basica
+    ResultadoCompraBola comprarBola(const QString &nombre, int indice);  // descuenta los EuroDolares; NO la equipa
+    bool equiparBola(const QString &nombre, int indice);                 // solo si la tiene; equipar la 0 = "desequipar"
+
     // Controles de la paleta: Config::ESQUEMA_FLECHAS o Config::ESQUEMA_WASD
     int esquemaControles(const QString &nombre) const;
     bool setEsquemaControles(const QString &nombre, int esquema);
@@ -111,7 +128,7 @@ public:
     int estrellasNivel(const QString &nombre, int nivel) const;
     int estrellasTotales(const QString &nombre) const;
 
-    // Borra niveles, EuroDolares, puntajes y tiempos del usuario (la cuenta se conserva)
+    // Borra niveles, EuroDolares, puntajes, tiempos y bolas compradas del usuario (la cuenta se conserva)
     bool restablecerDatos(const QString &nombre);
 
     // Tabla de posiciones de TODOS los usuarios registrados, de mejor a peor.

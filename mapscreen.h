@@ -23,6 +23,7 @@ public:
 signals:
     void jugarNivelClicked(int nivel);
     void volverClicked();
+    void modoLibreClicked();               // partida sin fin para farmear EuroDolares
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -38,6 +39,7 @@ private:
     QLabel *etiquetas[TOTAL_CIRCULOS];     // nombre del nivel
     QLabel *estados[TOTAL_CIRCULOS];       // Jugar / Repetir / Bloqueado / Proximamente
     QPushButton *btnVolver;
+    QPushButton *btnLibre;
 };
 
 #endif // MAPSCREEN_H

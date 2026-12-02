@@ -48,7 +48,7 @@ int main(int argc, char *argv[]) {
     TutorialScreen *tutorialScreen = new TutorialScreen(&stack);
     RankScreen *rankScreen = new RankScreen(&stack);
     PerfilScreen *perfilScreen = new PerfilScreen(&gestor, &stack);
-    BolasScreen *bolasScreen = new BolasScreen(&stack);
+    BolasScreen *bolasScreen = new BolasScreen(&gestor, &stack);   // tienda de bolas: compra y equipa con la cuenta
     GaleriaScreen *galeriaScreen = new GaleriaScreen(&stack);   // arte de los 6 niveles (se desbloquea al pasarlos)
     pruebaMotor *gameView = new pruebaMotor(&stack);
     WinScreen *winScreen = new WinScreen(&stack);
@@ -75,6 +75,9 @@ int main(int argc, char *argv[]) {
     QString usuarioActual;
     int nivelActual = Config::NIVEL_1;
     bool devModo = false;     // modo desarrollador (maniobra secreta en Configuracion)
+    bool modoLibre = false;   // true mientras se juega el modo libre (boton del mapa)
+    int rachaLibre = 0;       // escenarios completados seguidos en el modo libre
+    int indiceLibre = 0;      // posicion en el ciclo de escenarios del modo libre
 
     // ---- Atajos reutilizables (una funcion por accion) ----
 
@@ -90,14 +93,39 @@ int main(int argc, char *argv[]) {
         stack.setCurrentWidget(menuScreen);
     };
 
+    // Bola (skin) que se ve en el juego: la equipada de la cuenta, que es la Basica mientras no se
+    // equipe otra. En modo desarrollador manda la bola de pruebas, si se eligio una (no se guarda).
+    auto bolaParaJugar = [&]() {
+        if (Config::DEV_MODO_DISPONIBLE && devModo && SkinBola::indiceValido(bolasScreen->bolaDev())) {
+            return bolasScreen->bolaDev();
+        }
+        return gestor.bolaEquipada(usuarioActual);
+    };
+
     // Empieza (o reinicia) un nivel.
-    auto jugarNivel = [&](int nivel) {
+    // En modo libre, "libre" es true y "racha" es la cuenta actual de escenarios seguidos.
+    auto jugarNivel = [&](int nivel, bool libre = false, int racha = 0) {
         audio.reproducirMusicaNivel(nivel);   // ver GestorAudio::listaDeNivel()
         nivelActual = nivel;
+        modoLibre = libre;
         gameView->setEsquemaControles(gestor.esquemaControles(usuarioActual));   // flechas o A / D
+        gameView->setSkinBola(bolaParaJugar());                                   // la misma bola en TODOS los niveles
         stack.setCurrentWidget(gameView);
-        gameView->iniciar(nivel);
+        gameView->iniciar(nivel, libre, racha);
         gameView->setFocus();
+    };
+
+    // Escenarios del ciclo libre: del nivel 1 al mayor que el usuario tiene abierto
+    // (en modo desarrollador, todos los disponibles).
+    auto nivelesLibres = [&]() {
+        int tope = gestor.nivelesCompletados(usuarioActual) + 1;
+        if (Config::DEV_MODO_DISPONIBLE && devModo) {
+            tope = Config::NIVELES_DISPONIBLES;
+        }
+        if (tope > Config::NIVELES_DISPONIBLES) {
+            tope = Config::NIVELES_DISPONIBLES;
+        }
+        return tope < 1 ? 1 : tope;
     };
 
     // ---- Inicio y cuentas ----
@@ -167,11 +195,15 @@ int main(int argc, char *argv[]) {
         gestor.setEsquemaControles(usuarioActual, esquema);
     });
     QObject::connect(configScreen, &ConfigScreen::restablecerConfirmado, [&]() {
-        gestor.restablecerDatos(usuarioActual);     // niveles, EuroDolares, puntajes y tiempos
+        gestor.restablecerDatos(usuarioActual);     // niveles, EuroDolares, bolas compradas, puntajes y tiempos
     });
     QObject::connect(configScreen, &ConfigScreen::devModoCambiado, [&](bool activo) {
         devModo = activo;
         gameView->setModoDev(activo);
+        bolasScreen->setModoDev(activo);     // en modo dev la tienda deja probar todas las bolas
+    });
+    QObject::connect(gameView, &pruebaMotor::bolaDevCambiada, [&](int indice) {
+        bolasScreen->setBolaDev(indice);     // la bola de pruebas (tecla B) tambien queda en la tienda
     });
     QObject::connect(configScreen, &ConfigScreen::volverClicked, [&]() {
         irAlMenu();
@@ -208,7 +240,7 @@ int main(int argc, char *argv[]) {
         menuScreen->setUsuario(nuevo);
     });
     QObject::connect(perfilScreen, &PerfilScreen::bolasClicked, [&]() {
-        bolasScreen->actualizar(gestor.euroDolares(usuarioActual), usuarioActual);
+        bolasScreen->actualizar(usuarioActual);
         stack.setCurrentWidget(bolasScreen);
     });
     QObject::connect(bolasScreen, &BolasScreen::volverClicked, [&]() {
@@ -235,13 +267,31 @@ int main(int argc, char *argv[]) {
         jugarNivel(nivel);
     });
 
+    // Modo libre: empieza en el nivel 1 con racha 0 y sigue en ciclo hasta salir por la pausa.
+    QObject::connect(mapScreen, &MapScreen::modoLibreClicked, [&]() {
+        rachaLibre = 0;
+        indiceLibre = 0;
+        jugarNivel(1, true, 0);
+    });
+
+    // Escenario del modo libre completado: +EuroDolares y se carga el siguiente del ciclo.
+    QObject::connect(gameView, &pruebaMotor::escenarioLibreCompletado, [&](int) {
+        const bool guardar = !(Config::DEV_MODO_DISPONIBLE && devModo) || Config::DEV_GUARDA_PROGRESO;
+        if (guardar) {
+            gestor.sumarEuroDolares(usuarioActual, Config::LIBRE_EURODOLARES_POR_ESCENARIO);
+        }
+        ++rachaLibre;
+        indiceLibre = (indiceLibre + 1) % nivelesLibres();
+        jugarNivel(indiceLibre + 1, true, rachaLibre);
+    });
+
     // ---- Partida ----
     // Menu de pausa (Escape): "Volver al mapa" y "Reiniciar nivel"
     QObject::connect(gameView, &pruebaMotor::salirPresionado, [&]() {
         irAlMapa();
     });
     QObject::connect(gameView, &pruebaMotor::reiniciarPresionado, [&]() {
-        jugarNivel(nivelActual);
+        jugarNivel(nivelActual, modoLibre, rachaLibre);
     });
 
     // Victoria: se guarda el progreso del usuario, se suman los EuroDolares del nivel

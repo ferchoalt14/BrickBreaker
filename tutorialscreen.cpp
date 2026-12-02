@@ -323,6 +323,9 @@ QWidget *TutorialScreen::crearPaginaEuroDolares()
     }
     l->addWidget(crearTexto(premios, 13));
 
+    l->addWidget(crearTexto(QString("¿Quieres farmear? En el mapa está el <b style=\"color:#ffd24a\">Modo libre</b>: "
+                            "partida sin fin con vidas infinitas, y cada escenario completado en racha da +%1.")
+                            .arg(Config::LIBRE_EURODOLARES_POR_ESCENARIO), 13));
     l->addWidget(crearTexto("Más adelante podrás gastarlos en cosméticos en la tienda "
                             "(próximamente). ¡Ve juntando!", 13, "#8fb8cc"));
     l->addStretch();

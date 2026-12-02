@@ -11,13 +11,14 @@ MotorJuego::MotorJuego(QObject *parent) : QObject(parent),
     escena(nullptr), timer(nullptr), paleta(nullptr), pelota(nullptr),
     extras(nullptr), powerUps(nullptr),
     hilo(nullptr), trabajador(nullptr), esperandoCalculo(false), siguienteIdExtra(0),
-    contadorBolasExtra(0),
+    contadorBolasExtra(0), skinBola(SkinBola::BASICA),
     filas(0), columnas(0), matriz(nullptr), bloquesRestantes(0),
     anchoBloque(0), altoBloque(0),
     desplazFilas(nullptr), dirFilas(nullptr), velocidadFilas(0),
     velocidadInicial(Config::PELOTA_VELOCIDAD), velocidadActual(Config::PELOTA_VELOCIDAD),
     velocidadMaxima(0), aceleracion(1.0), ultimaAceleracionS(0),
     pausado(false), msPausados(0), inicioPausaMs(0), modoDev(false),
+    modoLibre(false), segundosLibre(0),
     nivelActual(Config::NIVEL_1), vidas(0), puntos(0),
     tiempoLimiteS(0), ultimoSegundo(0), enJuego(false), esperandoInicio(false)
 {
@@ -239,10 +240,12 @@ qint64 MotorJuego::ahoraMs() const
 // ============================================================
 
 // Prepara todo desde cero: sirve para empezar, reintentar y repetir un nivel.
-void MotorJuego::iniciar(int nivel)
+void MotorJuego::iniciar(int nivel, bool libre)
 {
     Config::DatosNivel datos = Config::datosNivel(nivel);
 
+    modoLibre = libre;
+    segundosLibre = 0;
     nivelActual = nivel;
     vidas = datos.vidas;
     puntos = 0;
@@ -272,7 +275,7 @@ void MotorJuego::iniciar(int nivel)
     // Valores iniciales para el HUD
     emit vidasCambiaron(vidasTotales());
     emit puntosCambiaron(puntos);
-    emit segundoTranscurrido(tiempoLimiteS);
+    emit segundoTranscurrido(modoLibre ? 0 : tiempoLimiteS);
 
     // El nivel queda armado pero QUIETO (sin cronometro ni movimiento): empieza cuando el
     // jugador hace clic (comenzar()). Asi no arranca de golpe.
@@ -324,6 +327,19 @@ void MotorJuego::reanudar()
     pausado = false;
     if (enJuego) {
         timer->start(Config::FRAME_MS);
+    }
+}
+
+// Aplica la skin a todas las pelotas que existen ahora; las extras nuevas la toman al crearse.
+void MotorJuego::setSkinBola(int indice)
+{
+    if (!SkinBola::indiceValido(indice)) {
+        indice = SkinBola::BASICA;
+    }
+    skinBola = indice;
+    pelota->setSkin(indice);
+    for (Pelota *p = extras; p; p = p->siguiente) {
+        p->setSkin(indice);
     }
 }
 
@@ -635,8 +651,8 @@ void MotorJuego::sumarPuntos(int cantidad)
 void MotorJuego::perderVida()
 {
     int bolaGuardada = 0;
-    if (devActivo() && Config::DEV_VIDAS_INFINITAS) {
-        // MODO DESARROLLADOR: la pelota vuelve a empezar y no se gasta nada
+    if (modoLibre || (devActivo() && Config::DEV_VIDAS_INFINITAS)) {
+        // MODO LIBRE / DESARROLLADOR: la pelota vuelve a empezar y no se gasta nada
     } else if (reservaBolas.desapilar(bolaGuardada)) {
         emit vidasCambiaron(vidasTotales());
     } else {
@@ -665,6 +681,12 @@ void MotorJuego::revisarTiempo()
     ultimoSegundo = usado;
     acelerarPelotas();                   // solo hace algo en niveles con aceleracion
 
+    if (modoLibre) {                     // sin limite: el reloj cuenta hacia arriba
+        segundosLibre = usado;
+        emit segundoTranscurrido(usado);
+        return;
+    }
+
     int restante = tiempoLimiteS - usado;
     emit segundoTranscurrido(restante);
 
@@ -676,6 +698,12 @@ void MotorJuego::revisarTiempo()
 
 void MotorJuego::terminarPorVictoria()
 {
+    if (modoLibre) {
+        // Modo libre: no hay pantalla de victoria ni puntaje final; main carga el siguiente escenario.
+        detener();
+        emit escenarioLibreCompletado(nivelActual);
+        return;
+    }
     detener();
     int usado = static_cast<int>(ahoraMs() / 1000);
 
@@ -767,6 +795,7 @@ void MotorJuego::crearExtras()
     for (int i = 0; i < cantidad; ++i) {
         double angulo = (cantidad == 1) ? 0.0 : -45.0 + i * (90.0 / (cantidad - 1));
         Pelota *nueva = new Pelota(escena);
+        nueva->setSkin(skinBola);            // las extras llevan la misma skin que la original
         nueva->id = ++siguienteIdExtra;
         nueva->setVelocidadBase(pelota->getVelocidad());
         nueva->lanzar(origen.x(), origen.y(), angulo);

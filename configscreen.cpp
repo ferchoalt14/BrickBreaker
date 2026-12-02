@@ -141,7 +141,7 @@ void ConfigScreen::construirInterfaz()
     agregarFila(btnTutorial);
 
     btnRestablecer = crearFila("Restablecer mis datos",
-                               "Borra niveles, EuroDolares, puntajes y tiempos. Tu cuenta se conserva.",
+                               "Borra niveles, EuroDolares, bolas compradas, puntajes y tiempos. Tu cuenta se conserva.",
                                true);
     agregarFila(btnRestablecer);
 
@@ -373,7 +373,7 @@ void ConfigScreen::alRestablecer()
     columna->setEnabled(false);
     dialogo->mostrarPregunta("Restablecer datos",
                              "Se borrarán tus niveles completados, tus EuroDolares, "
-                             "tus puntajes y tus tiempos.\n\n¿Quieres continuar?",
+                             "tus bolas compradas, tus puntajes y tus tiempos.\n\n¿Quieres continuar?",
                              "Sí, continuar", "Cancelar", true);
 }
 

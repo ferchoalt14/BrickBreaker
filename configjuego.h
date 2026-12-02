@@ -47,7 +47,10 @@ constexpr double PALETA_Y            = 540.0;
 constexpr double PALETA_VELOCIDAD    = 12.0;  // pixeles por cuadro (mas alto = mas agil)
 
 // ---- Pelota ----
-constexpr double PELOTA_DIAMETRO       = 16.0;
+constexpr double PELOTA_DIAMETRO       = 16.0;   // tamano de la CAJA DE COLISION (hitbox): no tocar para no alterar la fisica
+// >>> REPISA: tamano con el que se DIBUJA la skin. Solo es visual: la colision sigue usando PELOTA_DIAMETRO
+// y la imagen se centra sobre el hitbox. Para agrandar o achicar la bola en pantalla, cambiar solo este numero.
+constexpr double PELOTA_DIAMETRO_VISUAL = 30.0;
 constexpr double PELOTA_VELOCIDAD      = 6.0;   // velocidad por defecto (cada nivel puede cambiarla)
 constexpr double PELOTA_ANGULO_INICIAL = 25.0;  // grados respecto a la vertical
 constexpr double PELOTA_ANGULO_MAX     = 60.0;  // angulo maximo al rebotar en el borde de la paleta
@@ -113,6 +116,9 @@ constexpr bool        EURODOLARES_USAR_ICONO = true;
 constexpr const char* EURODOLARES_ICONO_RUTA = ":/images/euroDollar.png";
 constexpr int         EURODOLARES_ICONO_ALTO = 76;     // alto del icono en pixeles (pantalla de victoria)
 constexpr const char* EURODOLARES_NOMBRE     = "EuroDolares";
+// MODO LIBRE (boton del mapa): partida sin fin, vidas y tiempo infinitos, para farmear.
+// Cada escenario completado en racha suma esta cantidad.
+constexpr int         LIBRE_EURODOLARES_POR_ESCENARIO = 50;
 
 // ---- Controles de la paleta (se elige en Configuracion, por usuario) ----
 constexpr int ESQUEMA_FLECHAS = 0;     // flechas izquierda / derecha
@@ -179,6 +185,8 @@ inline const char* fondoNivel(int nivel)
     default: return "";                      // sin imagen: se usa el color liso oscuro
     }
 }
+// Fondo del MODO LIBRE (el mismo para todos los escenarios del ciclo). Para cambiarlo, cambiar esta linea.
+constexpr const char* FONDO_MODO_LIBRE = ":/images/libreScreen.jpg";
 // Que tanto se oscurece el fondo para que ladrillos y pelota se vean bien (0 = nada, 255 = negro)
 constexpr int FONDO_OSCURECER = 90;
 
@@ -310,19 +318,19 @@ inline DatosNivel datosNivel(int nivel)
     case NIVEL_1:   // Barrios bajos: 9 x 9 = 81 ladrillos grandes
         d.tiempoS = 360;  d.velocidadPelota = 7.0;
         d.filas = 9;      d.columnas = 9;       d.bloqueAlto = 22.0;
-        d.eurodolares = 50;
+        d.eurodolares = 1000;
         d.mapa = MAPA_NIVEL_1;
         break;
     case NIVEL_2:   // Alcantarillas: muro blindado, 12 x 9 = 108 ladrillos (pocos reforzados)
         d.tiempoS = 450;  d.velocidadPelota = 7.5;
         d.filas = 9;      d.columnas = 12;      d.bloqueAlto = 22.0;
-        d.eurodolares = 100;
+        d.eurodolares = 2000;
         d.mapa = MAPA_NIVEL_2;
         break;
     case NIVEL_3:   // Neo Jaragua: filas moviles + aceleracion + mas multipelota
         d.tiempoS = 480;  d.velocidadPelota = 8.0;
         d.filas = 8;      d.columnas = 12;      d.bloqueAlto = 22.0;
-        d.eurodolares = 150;
+        d.eurodolares = 3000;
         d.velocidadFilas = 1.2;
         d.aceleracion = 1.06;  d.velocidadMaxima = 11.0;
         d.pesoMultipelota = 4;
@@ -331,7 +339,7 @@ inline DatosNivel datosNivel(int nivel)
     case NIVEL_4:   // Centro de la ciudad: 4 filas moviles + muchos blindados (morados), mas rapido que el 3
         d.tiempoS = 600;  d.velocidadPelota = 8.5;
         d.filas = 9;      d.columnas = 12;      d.bloqueAlto = 22.0;
-        d.eurodolares = 200;
+        d.eurodolares = 4000;
         d.velocidadFilas = 1.8;
         d.aceleracion = 1.07;  d.velocidadMaxima = 12.0;
         d.pesoMultipelota = 4;
@@ -340,7 +348,7 @@ inline DatosNivel datosNivel(int nivel)
     case NIVEL_5:   // Corpo Plaza: dos nidos de metal con varias entradas + explosivos + filas moviles
         d.tiempoS = 600;  d.velocidadPelota = 8.5;
         d.filas = 9;      d.columnas = 12;      d.bloqueAlto = 22.0;
-        d.eurodolares = 250;
+        d.eurodolares = 5000;
         d.velocidadFilas = 1.8;
         d.aceleracion = 1.06;  d.velocidadMaxima = 11.5;
         d.pesoMultipelota = 4;
@@ -349,7 +357,7 @@ inline DatosNivel datosNivel(int nivel)
     case NIVEL_6:   // Torre Idiaquez (final): nido de metal con 6 entradas + filas moviles, la mas rapida
         d.tiempoS = 720;  d.velocidadPelota = 9.5;
         d.filas = 9;      d.columnas = 16;      d.bloqueAlto = 22.0;
-        d.eurodolares = 500;
+        d.eurodolares = 10000;
         d.velocidadFilas = 2.0;
         d.aceleracion = 1.07;  d.velocidadMaxima = 13.0;
         d.pesoMultipelota = 4;

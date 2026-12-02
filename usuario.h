@@ -3,6 +3,7 @@
 
 #include <QString>
 #include "configjuego.h"
+#include "skinbola.h"
 
 
 // Nodo de la lista enlazada de usuarios. >>> REPISA: para guardar algo mas
@@ -17,6 +18,8 @@ private:
     int nivelesCompletados;     // mayor nivel superado (0 = ninguno)
     int euroDolares;            // moneda del juego (para la futura tienda de cosmeticos)
     int esquemaControles;       // Config::ESQUEMA_FLECHAS o ESQUEMA_WASD
+    unsigned bolasCompradas;    // mascara de bits: el bit N = tiene la bola N (la basica siempre esta)
+    int bolaEquipada;           // indice de la bola que usa en TODOS los niveles (0 = basica)
     int mejorPuntaje[Config::TOTAL_NIVELES];    // mejor puntaje por nivel (0 = sin registro)
     int mejorTiempoS[Config::TOTAL_NIVELES];    // mejor tiempo por nivel en segundos (0 = sin registro)
     int mejoresEstrellas[Config::TOTAL_NIVELES]; // mejores estrellas por nivel (0 = sin registro, maximo 3)
@@ -40,6 +43,14 @@ public:
     int getEsquemaControles() const { return esquemaControles; }
     void setEsquemaControles(int e) { esquemaControles = e; }
 
+    // Bolas (skins) de la tienda. La Basica es siempre suya y es la equipada por defecto.
+    unsigned getBolasCompradas() const { return bolasCompradas; }
+    void setBolasCompradas(unsigned mascara);                 // fuerza que la basica este y descarta bits de sobra
+    bool tieneBola(int indice) const;
+    void agregarBola(int indice);
+    int getBolaEquipada() const { return bolaEquipada; }
+    void setBolaEquipada(int indice);                         // si no la tiene, queda la basica
+
     // Records por nivel (nivel va de 1 a Config::TOTAL_NIVELES; fuera de rango se ignora)
     int getMejorPuntaje(int nivel) const;
     int getMejorTiempoS(int nivel) const;
@@ -51,7 +62,7 @@ public:
     int puntosTotales() const;      // suma de los mejores puntajes (es lo que ordena el ranking)
     int tiempoTotalS() const;       // suma de los mejores tiempos
 
-    // Borra el progreso: niveles, EuroDolares, puntajes y tiempos. La cuenta y su clave se quedan.
+    // Borra el progreso: niveles, EuroDolares, puntajes, tiempos y bolas compradas. La cuenta y su clave se quedan.
     void reiniciarProgreso();
 
     Usuario* getSiguiente() const { return siguiente; }

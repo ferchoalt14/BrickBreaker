@@ -1,26 +1,15 @@
 #include "pelota.h"
 #include "configjuego.h"
-#include <QBrush>
-#include <QColor>
-#include <QPen>
-#include <QRadialGradient>
+#include "skinbola.h"
 #include <QtMath>
 
 Pelota::Pelota(QGraphicsScene *nuevaEscena)
     : escena(nuevaEscena), item(nullptr), vx(0), vy(0),
       velocidad(Config::PELOTA_VELOCIDAD), velocidadBase(Config::PELOTA_VELOCIDAD),
-      siguiente(nullptr), id(0)
+      skin(SkinBola::BASICA), siguiente(nullptr), id(0)
 {
-    const double d = Config::PELOTA_DIAMETRO;
-    item = escena->addEllipse(0, 0, d, d);
-
-    // color de la pelota
-    QRadialGradient degradado(0.35, 0.35, 0.8);
-    degradado.setCoordinateMode(QGradient::ObjectBoundingMode);
-    degradado.setColorAt(0.0, QColor("#ffffff"));
-    degradado.setColorAt(1.0, QColor("#00bcd4"));
-    item->setBrush(QBrush(degradado));
-    item->setPen(QPen(QColor("#00e5ff"), 1));
+    item = escena->addPixmap(QPixmap());
+    setSkin(SkinBola::BASICA);          // por defecto siempre sale la Bola Basica
 
     reiniciar(Config::PELOTA_INICIO_X, Config::PELOTA_INICIO_Y);
 }
@@ -32,6 +21,29 @@ Pelota::~Pelota()
         delete item;
         item = nullptr;
     }
+}
+
+// Cambia la imagen de la bola. La imagen (48 px, ya recortada a lo visible) se dibuja al tamano
+// Config::PELOTA_DIAMETRO_VISUAL (mas grande para que se aprecie la skin), pero la caja de colision
+// (rect()) sigue midiendo Config::PELOTA_DIAMETRO: la imagen se centra sobre esa caja. Por eso
+// ninguna skin cambia la fisica ni se ve mas grande o mas chica que otra.
+void Pelota::setSkin(int indice)
+{
+    if (!SkinBola::indiceValido(indice)) {
+        indice = SkinBola::BASICA;
+    }
+    skin = indice;
+
+    const QPixmap imagen = SkinBola::pixmapJuego(indice);
+    item->setPixmap(imagen);
+    item->setTransformationMode(Qt::SmoothTransformation);
+    const double escala = Config::PELOTA_DIAMETRO_VISUAL / imagen.width();
+    item->setScale(escala);
+    // El offset va en coordenadas de la imagen (antes de la escala): corre el dibujo hacia arriba-izquierda
+    // lo justo para que su centro coincida con el centro del hitbox. La posicion del item NO cambia.
+    const double sobrante = (Config::PELOTA_DIAMETRO_VISUAL - Config::PELOTA_DIAMETRO) / 2.0;
+    item->setOffset(-sobrante / escala, -sobrante / escala);
+    item->setZValue(3);                  // por encima de los ladrillos, por debajo de los power-ups
 }
 
 // Convierte el angulo y la velocidad en el vector (vx, vy). 0 grados = hacia arriba.

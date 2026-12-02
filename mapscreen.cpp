@@ -31,6 +31,10 @@ MapScreen::MapScreen(QWidget *parent) : QWidget(parent)
         "  border: 2px solid #ff3c8e; border-radius: 8px;"
         "  font-size: 14px; font-weight: bold; }"
         "QPushButton#volver:hover { background-color: #ff3c8e; }"
+        "QPushButton#libre { background-color: rgba(0, 0, 0, 220); color: white;"
+        "  border: 2px solid #ffd24a; border-radius: 8px;"
+        "  font-size: 14px; font-weight: bold; }"
+        "QPushButton#libre:hover { background-color: #ffd24a; color: black; }"
     );
 
     for (int i = 0; i < TOTAL_CIRCULOS; ++i) {
@@ -60,8 +64,15 @@ MapScreen::MapScreen(QWidget *parent) : QWidget(parent)
     btnVolver = new QPushButton("Volver al menú", this);
     btnVolver->setObjectName("volver");
     btnVolver->setFixedSize(190, 40);
-    btnVolver->move((820 - 190) / 2, 495);
+    btnVolver->move(820 / 2 + 10, 495);
     connect(btnVolver, &QPushButton::clicked, this, &MapScreen::volverClicked);
+
+    btnLibre = new QPushButton("Modo libre", this);
+    btnLibre->setObjectName("libre");
+    btnLibre->setFixedSize(190, 40);
+    btnLibre->move(820 / 2 - 190 - 10, 495);
+    btnLibre->setCursor(Qt::PointingHandCursor);
+    connect(btnLibre, &QPushButton::clicked, this, &MapScreen::modoLibreClicked);
 
     actualizar(0);
 }

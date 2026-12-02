@@ -123,13 +123,14 @@ void GestorUsuarios::cargar()
         if (!linea.empty() && linea.back() == '\r') {
             linea.pop_back();
         }
-        // Formato: nombre;hash;historiaVista;nivelesCompletados;euroDolares;controles;puntajes;tiempos;estrellas
+        // Formato: nombre;hash;historiaVista;nivelesCompletados;euroDolares;controles;puntajes;tiempos;estrellas;bolasCompradas;bolaEquipada
         // "puntajes", "tiempos" y "estrellas" son listas separadas por coma (una cifra por nivel).
+        // "bolasCompradas" es una mascara de bits (bit N = tiene la bola N) y "bolaEquipada" un indice.
         // (las columnas despues del hash son opcionales: asi se leen archivos viejos)
-        std::string campos[9];
+        std::string campos[11];
         int cantidadCampos = 0;
         std::size_t inicio = 0;
-        while (cantidadCampos < 9) {
+        while (cantidadCampos < 11) {
             std::size_t pos = linea.find(';', inicio);
             if (pos == std::string::npos) {
                 campos[cantidadCampos++] = linea.substr(inicio);
@@ -163,6 +164,12 @@ void GestorUsuarios::cargar()
             if (cantidadCampos >= 9) {
                 leerLista(campos[8], nuevo, TipoLista::Estrellas);
             }
+            if (cantidadCampos >= 10) {
+                nuevo->setBolasCompradas(QString::fromStdString(campos[9]).toUInt());   // primero las compradas...
+            }
+            if (cantidadCampos >= 11) {
+                nuevo->setBolaEquipada(QString::fromStdString(campos[10]).toInt());     // ...y luego la equipada
+            }
             agregarAlFinal(nuevo);
         }
     }
@@ -193,8 +200,9 @@ bool GestorUsuarios::guardar() const
             archivo << actual->getMejorTiempoS(nivel) << (nivel < Config::TOTAL_NIVELES ? ',' : ';');
         }
         for (int nivel = 1; nivel <= Config::TOTAL_NIVELES; ++nivel) {
-            archivo << actual->getMejoresEstrellas(nivel) << (nivel < Config::TOTAL_NIVELES ? ',' : '\n');
+            archivo << actual->getMejoresEstrellas(nivel) << (nivel < Config::TOTAL_NIVELES ? ',' : ';');
         }
+        archivo << actual->getBolasCompradas() << ';' << actual->getBolaEquipada() << '\n';
         actual = actual->getSiguiente();
     }
     archivo.flush();
@@ -417,6 +425,61 @@ bool GestorUsuarios::sumarEuroDolares(const QString &nombre, int cantidad)
     }
     int nuevoSaldo = u->getEuroDolares() + cantidad;
     u->setEuroDolares(nuevoSaldo < 0 ? 0 : nuevoSaldo);
+    return guardar();
+}
+
+// ---------- Bolas (skins) ----------
+
+bool GestorUsuarios::tieneBola(const QString &nombre, int indice) const
+{
+    Usuario *u = buscar(nombre);
+    return (u != nullptr) && u->tieneBola(indice);
+}
+
+int GestorUsuarios::bolaEquipada(const QString &nombre) const
+{
+    Usuario *u = buscar(nombre);
+    return (u != nullptr) ? u->getBolaEquipada() : SkinBola::BASICA;
+}
+
+// Pasos: 1) usuario y bola validos, 2) no la tiene ya, 3) le alcanzan los EuroDolares,
+// 4) se descuenta y se guarda. Si no se puede guardar, se deja todo como estaba.
+ResultadoCompraBola GestorUsuarios::comprarBola(const QString &nombre, int indice)
+{
+    Usuario *u = buscar(nombre);
+    if (u == nullptr) {
+        return ResultadoCompraBola::UsuarioNoExiste;
+    }
+    if (!SkinBola::indiceValido(indice)) {
+        return ResultadoCompraBola::BolaInvalida;
+    }
+    if (u->tieneBola(indice)) {
+        return ResultadoCompraBola::YaLaTiene;
+    }
+    const int precio = SkinBola::precio(indice);
+    if (u->getEuroDolares() < precio) {
+        return ResultadoCompraBola::SaldoInsuficiente;
+    }
+
+    const int saldoAnterior = u->getEuroDolares();
+    u->setEuroDolares(saldoAnterior - precio);
+    u->agregarBola(indice);
+    if (!guardar()) {
+        u->setEuroDolares(saldoAnterior);
+        u->setBolasCompradas(u->getBolasCompradas() & ~(1u << indice));
+        return ResultadoCompraBola::ErrorGuardado;
+    }
+    return ResultadoCompraBola::Ok;
+}
+
+// Equipa una bola que el usuario ya tiene. Equipar la 0 (la basica) es lo mismo que "desequipar".
+bool GestorUsuarios::equiparBola(const QString &nombre, int indice)
+{
+    Usuario *u = buscar(nombre);
+    if (u == nullptr || !u->tieneBola(indice)) {
+        return false;
+    }
+    u->setBolaEquipada(indice);
     return guardar();
 }
 

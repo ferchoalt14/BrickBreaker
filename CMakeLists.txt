@@ -16,6 +16,7 @@ qt_add_executable(BrickBreaker
     bloque.h bloque.cpp
     paleta.h paleta.cpp
     pelota.h pelota.cpp
+    skinbola.h skinbola.cpp
     motorjuego.h motorjuego.cpp
     pruebamotor.h pruebamotor.cpp
     startscreen.h startscreen.cpp

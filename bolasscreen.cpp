@@ -1,4 +1,6 @@
 #include "bolasscreen.h"
+#include "gestorusuarios.h"
+#include "configjuego.h"
 #include <QFont>
 #include <QGraphicsDropShadowEffect>
 #include <QGridLayout>
@@ -8,6 +10,7 @@
 #include <QPolygon>
 #include <QRandomGenerator>
 #include <QSettings>
+#include <QStyle>
 
 // ============================================================
 //  CONTENIDO DE LA TIENDA (aqui se editan los textos)
@@ -17,64 +20,48 @@ namespace {
 // true = Pops se presenta SIEMPRE (util para probar la introduccion). En el juego final: false.
 constexpr bool SIEMPRE_PRESENTARSE = false;
 
+// El nombre, la imagen y el PRECIO de cada bola estan en skinbola.cpp (SkinBola), en el mismo orden.
 struct Producto {
-    const char *nombre;        // "Bola X": la etiqueta de la repisa usa lo que va despues de "Bola "
-    const char *imagen;        // ruta en resources.qrc
     const char *descripcion;   // sale en la ficha (la resistencia no entiende bien que son)
     const char *frase;         // lo que dice Pops al tocarla
 };
 
 const Producto PRODUCTOS[BolasScreen::TOTAL_BOLAS] = {
-    { "Bola Básica", ":/images/basicBall.png",
-      "Esfera de demolición estándar, la que usamos en la calle. Pesada, simple y lista para reventar bloques sin complicarse.",
+    { "Esfera de demolición estándar, la que usamos en la calle. Pesada, simple y lista para reventar bloques sin complicarse.",
       "La de siempre. Esa no falla, la tienes de regalo." },
-    { "Bola Bomber", ":/images/bomberBall.png",
-      "Un artefacto sacado de viejas máquinas de recreo. Nadie sabe cómo sigue funcionando después de tanto tiempo, y mejor no preguntar.",
+    { "Un artefacto sacado de viejas máquinas de recreo. Nadie sabe cómo sigue funcionando después de tanto tiempo, y mejor no preguntar.",
       "Chiquita, pero explota. Nunca he sabido por qué." },
-    { "Bola Chainsaw", ":/images/chainsawBall.png",
-      "Algo vivo palpita ahí adentro, como un feto en la oscuridad. No la dejes sola de noche. En serio.",
+    { "Algo vivo palpita ahí adentro, como un feto en la oscuridad. No la dejes sola de noche. En serio.",
       "Tiene algo adentro. Y creo que me mira." },
-    { "Bola Disco", ":/images/discoBall.png",
-      "Un montón de espejos que tiran luces raras, como de antros de antes. No sé de qué época salió, pero brilla duro.",
+    { "Un montón de espejos que tiran luces raras, como de antros de antes. No sé de qué época salió, pero brilla duro.",
       "La encontré en un antro viejo. Todavía brilla, ¿lo ves?" },
-    { "Bola Dragón", ":/images/dragonBall.png",
-      "Emana un aura que no entendemos, y nos da miedo verla tan encendida. Los viejos dicen que hay más como ella.",
+    { "Emana un aura que no entendemos, y nos da miedo verla tan encendida. Los viejos dicen que hay más como ella.",
       "No la mires mucho rato. Se pone más caliente." },
-    { "Bola Fercho", ":/images/ferchoBall.png",
-      "Una bola ocho autografiada por alguien que jura y perjura que es famoso. En el sector nadie sabe quién es.",
+    { "Una bola ocho autografiada por alguien que jura y perjura que es famoso. En el sector nadie sabe quién es.",
       "Firmada por un tal Fercho. Dice que es famoso." },
-    { "Bola Luciérnaga", ":/images/fireBall.png",
-      "Un amuleto hallado entre escombros de edificios viejos. Atrás tiene letras que no entendemos, pero parecen hablar de luz.",
+    { "Un amuleto hallado entre escombros de edificios viejos. Atrás tiene letras que no entendemos, pero parecen hablar de luz.",
       "Salió de entre unos escombros. Algo habla de luz." },
-    { "Bola Joi", ":/images/joiBall.png",
-      "Un holograma baila adentro: una mujer que se parece a una actriz de los viejos archivos de cine. Nos mira cuando no la miramos.",
+    { "Un holograma baila adentro: una mujer que se parece a una actriz de los viejos archivos de cine. Nos mira cuando no la miramos.",
       "Ella baila sola. Yo no le doy cuerda, lo juro." },
-    { "Bola Némesis", ":/images/nemesisBall.png",
-      "Una cabeza metida en un tanque criogénico. Ojalá, al hacerla pedazos, sirva de algo para nuestra rebelión.",
+    { "Una cabeza metida en un tanque criogénico. Ojalá, al hacerla pedazos, sirva de algo para nuestra rebelión.",
       "Una cabeza congelada. Mejor ella que uno de nosotros." },
-    { "Bola Pizza", ":/images/pizzaBall.png",
-      "Una rebanada de comida sintética, entera y apetitosa. Nadie entiende por qué no se echa a perder. Yo no la he probado. Todavía.",
+    { "Una rebanada de comida sintética, entera y apetitosa. Nadie entiende por qué no se echa a perder. Yo no la he probado. Todavía.",
       "No se pudre. Llevo años mirándola. No la toques." },
-    { "Bola Poké", ":/images/pokeBall.png",
-      "Aparato redondo y raro, hecho para encerrar criaturas, como en esas historias viejas de pokémon. Aquí solo encierra ladrillos.",
+    { "Aparato redondo y raro, hecho para encerrar criaturas, como en esas historias viejas de pokémon. Aquí solo encierra ladrillos.",
       "Seguro la hicieron para encerrar bichos. Hoy, ladrillos." },
-    { "Bola Robot", ":/images/robotBall.png",
-      "La cabeza arrancada de una máquina de Altamirano Robotics, los malditos que levantan muros por toda la ciudad. Dársela a los bloques se siente personal.",
+    { "La cabeza arrancada de una máquina de Altamirano Robotics, los malditos que levantan muros por toda la ciudad. Dársela a los bloques se siente personal.",
       "De esos de Altamirano. Pegarles con su propia cabeza... eso sí es justicia." },
-    { "Bola Rodeo", ":/images/rodeoBall.png",
-      "Un vinilo viejo que alguien asocia con un tal Travis Scott y su disco \"Rodeo\". Aquí ya nadie sabe qué es un vinilo.",
+    { "Un vinilo viejo que alguien asocia con un tal Travis Scott y su disco \"Rodeo\". Aquí ya nadie sabe qué es un vinilo.",
       "Dicen que es de un tal Travis. Aquí nadie sabe qué es un vinilo." },
-    { "Bola Samurái", ":/images/samuraiBall.png",
-      "Un emblema con vibra de leyenda rebelde, muy al estilo de Johnny Silverhand. Ideal para llevarle la contraria al sistema.",
+    { "Un emblema con vibra de leyenda rebelde, muy al estilo de Johnny Silverhand. Ideal para llevarle la contraria al sistema.",
       "Esa tiene espíritu de rebelde. De los que no se rinden." },
-    { "Bola Triforce", ":/images/triforceBall.png",
-      "Emana una energía fuera de nuestra comprensión, de esas cosas raras de libros viejos que nadie termina de entender.",
+    { "Emana una energía fuera de nuestra comprensión, de esas cosas raras de libros viejos que nadie termina de entender.",
       "Está en unos libros viejos que nadie entiende. Brilla raro." },
 };
 
 // Primera visita: Pops se presenta (una linea tras otra)
 const char *INTRODUCCION[] = {
-    "Ey, ey... baja la voz. Tú debes ser el chamaco del que me hablaron.",
+    "Ey, ey... baja la voz. Tú debes ser el maje del que me hablaron.",
     "Soy Pops. Este taller no existe, y tú nunca estuviste aquí.",
     "Rescato reliquias de entre los escombros: esferas, amuletos, cosas raras de antes.",
     "Nadie sabe bien qué son. Yo solo sé que revientan bloques de Altamirano como si nada.",
@@ -99,18 +86,38 @@ const char *CHARLA[] = {
     "Rebota rápido, piensa rápido. Así se les gana.",
     "Si algo brilla demasiado fuerte, no lo toques sin guantes.",
     "El que me debe plata ya sabe quién es.",
-    "Todavía no he puesto precios. El que pregunta mucho por ellos huele a policía.",
+    "Los precios no se regatean. El que regatea mucho huele a policía.",
     "Los viejos archivos dicen que estas cosas eran juguetes. Qué cosas.",
 };
 
-const char *RESPUESTAS_COMPRA[] = {
-    "Todavía no he puesto los precios... vuelve pronto.",
-    "La caja registradora sigue apagada. Pronto, amigo.",
-    "Me gusta tu entusiasmo, pero todavía no vendo.",
+// Compra hecha
+const char *const COMPRA_OK[] = {
+    "Trato hecho. Ya es tuya, y esta venta nunca ocurrió.",
+    "Cuídala, que el barrio no te va a regalar otra. Equípala cuando quieras.",
+    "Esa sí que sabe reventar muros. Ahora toca equiparla.",
 };
 
-const char *FRASE_BASICA_COMPRA = "Esa ya es tuya, hombre. Viene con la casa.";
-const char *FRASE_VOLVER        = "¿Algo más te llama la atención?";
+// No alcanza el saldo (%1 = lo que falta)
+const char *const SIN_SALDO[] = {
+    "Te faltan %1 EuroDolares, maje. Rompe unos muros y vuelve.",
+    "Con eso no alcanza: faltan %1. Aquí no se fía, ya te lo dije.",
+    "Tu bolsillo está más vacío que mi generador. Faltan %1.",
+};
+
+// Equipar / desequipar
+const char *const EQUIPADA[] = {
+    "Buena elección. Saldrá en todos los niveles hasta que cambies.",
+    "Puesta. Que se note en la calle.",
+    "Esa va a rebotar con estilo. Ya está equipada.",
+};
+const char *const DESEQUIPADA[] = {
+    "Vuelves a la de siempre. Esa nunca falla.",
+    "Guardada. Sales con la básica otra vez.",
+};
+
+const char *FRASE_YA_TUYA   = "Esa ya es tuya, no te la cobro dos veces.";
+const char *FRASE_ERROR     = "La caja se trabó y no pude anotar nada. Inténtalo otra vez.";
+const char *FRASE_VOLVER    = "¿Algo más te llama la atención?";
 
 constexpr int COLUMNAS_STOCK = 5;
 constexpr int ANCHO_CASILLA  = 92;
@@ -118,6 +125,13 @@ constexpr int ALTO_CASILLA   = 106;
 
 template <typename T, int N>
 constexpr int cantidad(const T (&)[N]) { return N; }
+
+// Una frase al azar de una lista de dialogos
+template <int N>
+QString elegir(const char *const (&lineas)[N])
+{
+    return QString::fromUtf8(lineas[QRandomGenerator::global()->bounded(N)]);
+}
 
 QFont fuenteMono(int px, bool negrita = true)
 {
@@ -209,6 +223,8 @@ protected:
         p.setRenderHint(QPainter::SmoothPixmapTransform);
         const bool encima = underMouse() || isDown();
         const QRect r = rect().adjusted(1, 1, -1, -1);
+        // Estado que pone BolasScreen::refrescarCasillas: 0 = sin comprar, 1 = tuya, 2 = en uso, 3 = libre (modo dev)
+        const int estado = property("estado").toInt();
 
         p.fillRect(r, QColor(8, 6, 16, 236));
         if (encima) {                                           // neon encendido
@@ -216,13 +232,26 @@ protected:
             p.drawRect(r.adjusted(-1, -1, 1, 1));
         }
         p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(encima ? QColor("#ff2bd6") : QColor("#3b3350"), 2));
+        const QColor borde = (estado == 2) ? QColor("#3dff9a") : (encima ? QColor("#ff2bd6") : QColor("#3b3350"));
+        p.setPen(QPen(borde, 2));
         p.drawRect(r);
 
         p.setFont(fuenteMono(9));
         p.setPen(QColor("#6d6590"));
         p.drawText(QRect(7, 4, 40, 12), Qt::AlignLeft | Qt::AlignVCenter,
                    QString("#%1").arg(idx + 1, 2, 10, QChar('0')));
+
+        // chip de estado, arriba a la derecha
+        QString chip;
+        QColor colorChip;
+        switch (estado) {
+        case 2:  chip = "EN USO"; colorChip = QColor("#3dff9a"); break;
+        case 1:  chip = "TUYA";   colorChip = QColor("#00e5ff"); break;
+        case 3:  chip = "DEV";    colorChip = QColor("#ff2bd6"); break;
+        default: chip = QString::number(SkinBola::precio(idx)); colorChip = QColor("#ffd24a"); break;
+        }
+        p.setPen(colorChip);
+        p.drawText(QRect(44, 4, 42, 12), Qt::AlignRight | Qt::AlignVCenter, chip);
 
         // la reliquia sobre su repisa
         p.setPen(Qt::NoPen);
@@ -260,7 +289,8 @@ private:
 // ============================================================
 //  PANTALLA
 // ============================================================
-BolasScreen::BolasScreen(QWidget *parent) : QWidget(parent),
+BolasScreen::BolasScreen(GestorUsuarios *gestorUsuarios, QWidget *parent) : QWidget(parent),
+    gestor(gestorUsuarios), modoDev(false), bolaDevEquipada(-1),
     bolaActual(-1), letrasMostradas(0), secLineas(nullptr), secTotal(0), secIndice(0), ultimaCharla(-1)
 {
     fondo = QPixmap(":/images/ballsScreen.png");
@@ -268,7 +298,7 @@ BolasScreen::BolasScreen(QWidget *parent) : QWidget(parent),
     setFocusPolicy(Qt::StrongFocus);
 
     for (int i = 0; i < TOTAL_BOLAS; ++i) {
-        bolasGrandes[i] = QPixmap(PRODUCTOS[i].imagen)
+        bolasGrandes[i] = QPixmap(QString::fromUtf8(SkinBola::ruta(i)))
                               .scaled(128, 128, Qt::KeepAspectRatio, Qt::SmoothTransformation);
         botones[i] = nullptr;
     }
@@ -307,6 +337,10 @@ void BolasScreen::construirInterfaz()
         "QPushButton#comprar { background-color: #1a1208; color: #ffa81f; font-size: 17px; font-weight: bold;"
         "  border: 3px solid #ffa81f; " + mono + " }"
         "QPushButton#comprar:hover { background-color: #ffa81f; color: #1a1208; }"
+        "QPushButton#comprar[modo=\"equipar\"] { background-color: #08160f; color: #3dff9a; border-color: #3dff9a; }"
+        "QPushButton#comprar[modo=\"equipar\"]:hover { background-color: #3dff9a; color: #08160f; }"
+        "QPushButton#comprar[modo=\"quitar\"] { background-color: #1a0a16; color: #ff4fd8; border-color: #ff4fd8; }"
+        "QPushButton#comprar[modo=\"quitar\"]:hover { background-color: #ff4fd8; color: #1a0a16; }"
         "QPushButton#comprar:disabled { background-color: #17141f; color: #6d6590; border-color: #3b3350; }"
         // recuadro de Pops: terminal sucia
         "QFrame#globo { background-color: rgba(8, 6, 16, 238); border: 2px solid #00e5ff; }"
@@ -406,9 +440,9 @@ void BolasScreen::construirStock(QFrame *panel)
     rejilla->setVerticalSpacing(10);
 
     for (int i = 0; i < TOTAL_BOLAS; ++i) {
-        QPushButton *b = new CasillaBola(i, PRODUCTOS[i].nombre, bolasGrandes[i]);
+        QPushButton *b = new CasillaBola(i, QString::fromUtf8(SkinBola::nombre(i)), bolasGrandes[i]);
         b->setObjectName("casilla");
-        b->setToolTip(PRODUCTOS[i].nombre);
+        b->setToolTip(QString::fromUtf8(SkinBola::nombre(i)));
         connect(b, &QPushButton::clicked, this, [this, i]() { mostrarFicha(i); });
         rejilla->addWidget(b, i / COLUMNAS_STOCK, i % COLUMNAS_STOCK);
         botones[i] = b;
@@ -457,17 +491,7 @@ void BolasScreen::construirFicha(QFrame *panel)
     btnComprar->setObjectName("comprar");
     btnComprar->setGeometry(158, 148, 358, 44);
     btnComprar->setCursor(Qt::PointingHandCursor);
-    connect(btnComprar, &QPushButton::clicked, this, [this]() {
-        if (bolaActual < 0) {
-            return;
-        }
-        emit comprarClicked(bolaActual);                 // aun nadie la escucha
-        if (bolaActual == 0) {
-            decir(FRASE_BASICA_COMPRA);
-        } else {
-            decir(RESPUESTAS_COMPRA[QRandomGenerator::global()->bounded(cantidad(RESPUESTAS_COMPRA))]);
-        }
-    });
+    connect(btnComprar, &QPushButton::clicked, this, &BolasScreen::alPulsarAccion);
 }
 
 void BolasScreen::mostrarStock()
@@ -489,14 +513,11 @@ void BolasScreen::mostrarFicha(int indice)
     const Producto &p = PRODUCTOS[indice];
 
     lblImagen->setPixmap(bolasGrandes[indice].scaled(116, 116, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-    lblNombre->setText(QString(p.nombre).toUpper());
+    lblNombre->setText(QString::fromUtf8(SkinBola::nombre(indice)).toUpper());
     lblPieza->setText(QString("PIEZA %1/%2  //  SIN GARANTIA").arg(indice + 1, 2, 10, QChar('0')).arg(TOTAL_BOLAS));
     lblDescripcion->setText(p.descripcion);
 
-    const bool esBasica = (indice == 0);                  // la bola inicial ya es tuya
-    btnComprar->setEnabled(!esBasica);
-    btnComprar->setText(esBasica ? "YA ES TUYA" : "COMPRAR");
-    lblPrecio->setText(esBasica ? "REGALO DE LA CASA" : "PRECIO: ¿¿¿???");
+    refrescarFicha();
 
     lblTituloPanel->hide();
     lblContador->hide();
@@ -504,6 +525,177 @@ void BolasScreen::mostrarFicha(int indice)
     scroll->hide();
     fichaPagina->show();
     decir(p.frase);
+}
+
+// ============================================================
+//  ESTADO DE LAS BOLAS, COMPRA Y EQUIPAR
+// ============================================================
+
+bool BolasScreen::devActivo() const
+{
+    return Config::DEV_MODO_DISPONIBLE && modoDev;
+}
+
+// En modo dev todas son "mias" para poder probarlas; si no, solo las compradas (la Basica siempre lo es).
+bool BolasScreen::esMia(int indice) const
+{
+    return devActivo() || gestor->tieneBola(usuarioActual, indice);
+}
+
+// La bola que se vera en el juego: en modo dev la de pruebas (si hay), si no la de la cuenta.
+int BolasScreen::equipadaActual() const
+{
+    if (devActivo() && SkinBola::indiceValido(bolaDevEquipada)) {
+        return bolaDevEquipada;
+    }
+    return gestor->bolaEquipada(usuarioActual);
+}
+
+void BolasScreen::refrescarSaldo()
+{
+    lblSaldo->setText(QString("EURODOLARES: %1").arg(gestor->euroDolares(usuarioActual)));
+}
+
+void BolasScreen::refrescarCasillas()
+{
+    const int equipada = equipadaActual();
+    for (int i = 0; i < TOTAL_BOLAS; ++i) {
+        int estado;
+        if (i == equipada) {
+            estado = 2;                                               // EN USO
+        } else if (gestor->tieneBola(usuarioActual, i)) {
+            estado = 1;                                               // TUYA
+        } else {
+            estado = devActivo() ? 3 : 0;                             // LIBRE (dev) / con precio
+        }
+        botones[i]->setProperty("estado", estado);
+        botones[i]->update();
+    }
+    lblContador->setText(devActivo() ? QString("DEV: TODAS LIBRES") : QString("%1 PIEZAS").arg(TOTAL_BOLAS));
+}
+
+// Un solo boton en la ficha:  COMPRAR  ->  EQUIPAR  ->  DESEQUIPAR.
+// La Basica no se puede "quitar" (es la de respaldo): equipada, su boton queda apagado.
+void BolasScreen::refrescarFicha()
+{
+    if (bolaActual < 0) {
+        return;
+    }
+    const int i = bolaActual;
+    const int precio = SkinBola::precio(i);
+    const bool compradaDeVerdad = gestor->tieneBola(usuarioActual, i);
+    const bool equipada = (i == equipadaActual());
+
+    QString textoPrecio;
+    if (i == SkinBola::BASICA) {
+        textoPrecio = "REGALO DE LA CASA";
+    } else if (compradaDeVerdad) {
+        textoPrecio = "YA ES TUYA";
+    } else if (devActivo()) {
+        textoPrecio = "DEV: GRATIS";
+    } else {
+        textoPrecio = QString("PRECIO: %1").arg(precio);
+    }
+    lblPrecio->setText(textoPrecio);
+
+    // Si no alcanza el saldo, el precio se ve en rojo (el boton igual responde con la queja de Pops)
+    const bool noAlcanza = !esMia(i) && gestor->euroDolares(usuarioActual) < precio;
+    lblPrecio->setStyleSheet(noAlcanza ? "color: #9b1c1c;" : "");
+
+    QString modo;
+    if (!esMia(i)) {
+        btnComprar->setText("COMPRAR");
+        btnComprar->setEnabled(true);
+    } else if (equipada && i == SkinBola::BASICA) {
+        btnComprar->setText("EQUIPADA");
+        btnComprar->setEnabled(false);
+    } else if (equipada) {
+        btnComprar->setText("DESEQUIPAR");
+        btnComprar->setEnabled(true);
+        modo = "quitar";
+    } else {
+        btnComprar->setText("EQUIPAR");
+        btnComprar->setEnabled(true);
+        modo = "equipar";
+    }
+    btnComprar->setProperty("modo", modo);
+    btnComprar->style()->unpolish(btnComprar);                       // para que el estilo lea la propiedad nueva
+    btnComprar->style()->polish(btnComprar);
+    btnComprar->update();
+}
+
+void BolasScreen::alPulsarAccion()
+{
+    if (bolaActual < 0) {
+        return;
+    }
+    const int i = bolaActual;
+    if (!esMia(i)) {
+        comprar(i);
+    } else if (i == equipadaActual()) {
+        equipar(SkinBola::BASICA);                                   // desequipar = volver a la Basica
+    } else {
+        equipar(i);
+    }
+}
+
+void BolasScreen::comprar(int indice)
+{
+    const int saldoAntes = gestor->euroDolares(usuarioActual);
+    switch (gestor->comprarBola(usuarioActual, indice)) {
+    case ResultadoCompraBola::Ok:
+        refrescarSaldo();
+        refrescarCasillas();
+        refrescarFicha();                                            // ahora el boton dice EQUIPAR
+        decir(elegir(COMPRA_OK));
+        break;
+    case ResultadoCompraBola::SaldoInsuficiente:
+        decir(QString::fromUtf8(SIN_SALDO[QRandomGenerator::global()->bounded(cantidad(SIN_SALDO))])
+                  .arg(SkinBola::precio(indice) - saldoAntes));
+        break;
+    case ResultadoCompraBola::YaLaTiene:
+        refrescarCasillas();
+        refrescarFicha();
+        decir(FRASE_YA_TUYA);
+        break;
+    default:
+        decir(FRASE_ERROR);
+        break;
+    }
+}
+
+// Equipa la bola (o la Basica, que es "desequipar"). En modo dev solo cambia la bola de pruebas.
+void BolasScreen::equipar(int indice)
+{
+    if (!esMia(indice)) {
+        return;
+    }
+    if (devActivo()) {
+        bolaDevEquipada = indice;
+    } else if (!gestor->equiparBola(usuarioActual, indice)) {
+        decir(FRASE_ERROR);
+        return;
+    }
+    refrescarCasillas();
+    refrescarFicha();
+    decir(indice == SkinBola::BASICA ? elegir(DESEQUIPADA) : elegir(EQUIPADA));
+}
+
+void BolasScreen::setModoDev(bool activo)
+{
+    modoDev = Config::DEV_MODO_DISPONIBLE && activo;
+    if (!modoDev) {
+        bolaDevEquipada = -1;                                        // al salir del modo dev vuelve la bola de la cuenta
+    }
+    if (!usuarioActual.isEmpty()) {
+        refrescarCasillas();
+        refrescarFicha();
+    }
+}
+
+void BolasScreen::setBolaDev(int indice)
+{
+    bolaDevEquipada = SkinBola::indiceValido(indice) ? indice : -1;
 }
 
 // ============================================================
@@ -595,10 +787,11 @@ void BolasScreen::soltarCharla()
 }
 
 // ============================================================
-void BolasScreen::actualizar(int euroDolares, const QString &usuario)
+void BolasScreen::actualizar(const QString &usuario)
 {
     usuarioActual = usuario;
-    lblSaldo->setText(QString("EURODOLARES: %1").arg(euroDolares));
+    refrescarSaldo();
+    refrescarCasillas();
     mostrarStock();
     scroll->verticalScrollBar()->setValue(0);
 

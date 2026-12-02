@@ -10,6 +10,9 @@ namespace {
     // (para otra tecla: Qt::Key_F9, Qt::Key_N, etc.)
     const int TECLA_DEV_GANAR = Qt::Key_P;
 
+    // >>> REPISA DE TECLAS DEV: tecla que pasa a la SIGUIENTE bola (skin) para probarlas todas en pleno juego
+    const int TECLA_DEV_BOLA = Qt::Key_B;
+
     // >>> REPISA DEL CARTEL DE INICIO: texto y posicion (centrado, entre los ladrillos y la paleta)
     const char* TEXTO_INICIO = "Haz clic para iniciar el nivel";
     const int CARTEL_ANCHO = 460;
@@ -18,7 +21,7 @@ namespace {
 }
 
 pruebaMotor::pruebaMotor(QWidget *parent)
-    : QGraphicsView(parent), esquemaControles(Config::ESQUEMA_FLECHAS), modoDev(false),
+    : QGraphicsView(parent), modoLibre(false), racha(0), esquemaControles(Config::ESQUEMA_FLECHAS), modoDev(false),
       nivelActual(Config::NIVEL_1), nivelDelFondo(-1){
     motor = new MotorJuego(this);
     setScene(motor->get_escena());
@@ -37,12 +40,27 @@ pruebaMotor::pruebaMotor(QWidget *parent)
     lblVidas = crearEtiquetaHUD("Vidas: 0", 130);
     lblPuntos = crearEtiquetaHUD("Puntos: 0", 260);
     lblNivel = crearEtiquetaHUD("Nivel", 440);
+    lblRacha = crearEtiquetaHUD("Racha: 0", 640);
+    lblRacha->setStyleSheet(
+        "QLabel { color: #ffd24a; background-color: rgba(8, 10, 30, 200);"
+        "  border: 1px solid #ffd24a; border-radius: 6px;"
+        "  padding: 4px 10px; font-size: 16px; font-weight: bold; }");
+    lblRacha->hide();
     lblDev = crearEtiquetaHUD(QString::fromUtf8("DEV \xC2\xB7 P"), 722);   // "DEV · P": recuerda la tecla para pasar nivel
     lblDev->setStyleSheet(
         "QLabel { color: #ff5c7a; background-color: rgba(8, 10, 30, 200);"
         "  border: 1px solid #ff5c7a; border-radius: 6px;"
         "  padding: 4px 10px; font-size: 16px; font-weight: bold; }");
     lblDev->hide();
+
+    // Rotulo de la bola en uso (solo modo dev): en la fila bajo el HUD, en el centro (libre de mensajes e iconos)
+    lblBolaDev = crearEtiquetaHUD("Bola", 310);
+    lblBolaDev->move(310, 36);
+    lblBolaDev->setStyleSheet(
+        "QLabel { color: #ff5c7a; background-color: rgba(8, 10, 30, 200);"
+        "  border: 1px solid #ff5c7a; border-radius: 6px;"
+        "  padding: 1px 8px; font-size: 13px; font-weight: bold; }");
+    lblBolaDev->hide();
 
     // Cartel de inicio: se ve mientras el nivel esta quieto esperando el clic
     lblInicio = new QLabel(viewport());
@@ -68,6 +86,7 @@ pruebaMotor::pruebaMotor(QWidget *parent)
     // El motor avisa el resultado y la vista lo reenvia hacia main.cpp
     connect(motor, &MotorJuego::nivelGanado, this, &pruebaMotor::nivelGanado);
     connect(motor, &MotorJuego::nivelPerdido, this, &pruebaMotor::nivelPerdido);
+    connect(motor, &MotorJuego::escenarioLibreCompletado, this, &pruebaMotor::escenarioLibreCompletado);
 }
 
 pruebaMotor::~pruebaMotor() {
@@ -75,17 +94,24 @@ pruebaMotor::~pruebaMotor() {
     motor = nullptr;
 }
 
-void pruebaMotor::iniciar(int nivel) {
+void pruebaMotor::iniciar(int nivel, bool libre, int rachaActual) {
     nivelActual = nivel;
-    cargarFondoNivel(nivel);
+    modoLibre = libre;
+    racha = rachaActual;
+    lblRacha->setVisible(libre);
+    lblRacha->setText(QString("Racha: %1").arg(racha));
+    lblRacha->adjustSize();
+    cargarFondoNivel(nivel, libre);
     ocultarPausa();                      // por si se reinicia desde el menu de pausa
     lblNivel->setText(QString("Nivel %1 \u2022 %2").arg(nivel).arg(nombreDeNivel(nivel)));
     lblNivel->adjustSize();
-    motor->iniciar(nivel);               // deja el nivel armado pero quieto
+    motor->iniciar(nivel, libre);        // deja el nivel armado pero quieto
 
+    const QString titulo = libre ? QString("Modo libre \u2022 Racha %1\n").arg(racha) : QString();
     lblInicio->setText(QString("<div align='center'><span style='font-size:22px; color:#ffd24a;'>"
-                               "Nivel %1 \u2022 %2</span><br>%3</div>")
-                           .arg(nivel).arg(nombreDeNivel(nivel)).arg(QString::fromUtf8(TEXTO_INICIO)));
+                               "%4Nivel %1 \u2022 %2</span><br>%3</div>")
+                           .arg(nivel).arg(nombreDeNivel(nivel)).arg(QString::fromUtf8(TEXTO_INICIO))
+                           .arg(titulo.trimmed().isEmpty() ? QString() : titulo.trimmed() + "<br>"));
     lblInicio->show();
     lblInicio->raise();
     setFocus();
@@ -111,13 +137,18 @@ void pruebaMotor::mousePressEvent(QMouseEvent *event) {
 
 // Carga la imagen de fondo del nivel (Config::fondoNivel), la estira al tamano de la vista
 // (igual que las demas pantallas) y la oscurece un poco. Solo recarga si cambia el nivel.
-void pruebaMotor::cargarFondoNivel(int nivel) {
-    if (nivel == nivelDelFondo) {
+void pruebaMotor::cargarFondoNivel(int nivel, bool libre) {
+    // En modo libre todos los escenarios comparten un solo fondo: se usa la clave LLAVE_FONDO_LIBRE (0)
+    // en vez del numero de nivel, asi no se recarga entre escenarios (y no se confunde con un nivel).
+    const int LLAVE_FONDO_LIBRE = 0;
+    const int llave = libre ? LLAVE_FONDO_LIBRE : nivel;
+    if (llave == nivelDelFondo) {
         return;
     }
-    nivelDelFondo = nivel;
+    nivelDelFondo = llave;
 
-    QPixmap original(QString::fromUtf8(Config::fondoNivel(nivel)));
+    const char *ruta = libre ? Config::FONDO_MODO_LIBRE : Config::fondoNivel(nivel);
+    QPixmap original(QString::fromUtf8(ruta));
     if (original.isNull()) {
         fondoNivel = QPixmap();              // sin imagen: drawBackground usa el color liso
         viewport()->update();
@@ -146,6 +177,20 @@ void pruebaMotor::setModoDev(bool activo) {
     modoDev = Config::DEV_MODO_DISPONIBLE && activo;
     motor->setModoDev(modoDev);
     lblDev->setVisible(modoDev);
+    lblBolaDev->setVisible(modoDev);
+    mostrarBolaDev();
+}
+
+// Cambia la skin de TODAS las pelotas (la original y las extras). Solo cambia el dibujo.
+void pruebaMotor::setSkinBola(int indice) {
+    motor->setSkinBola(indice);
+    mostrarBolaDev();
+}
+
+void pruebaMotor::mostrarBolaDev() {
+    const QString nombre = QString::fromUtf8(SkinBola::nombre(motor->getSkinBola())).mid(5);   // sin "Bola "
+    lblBolaDev->setText(QString("Bola: %1 [B]").arg(nombre));
+    lblBolaDev->adjustSize();
 }
 
 // ---------------- Pausa (solo con Escape) ----------------
@@ -225,6 +270,12 @@ void pruebaMotor::keyPressEvent(QKeyEvent *event) {
         motor->forzarVictoria();             // modo desarrollador: pasar el nivel al instante
         return;
     }
+    if (Config::DEV_MODO_DISPONIBLE && modoDev && event->key() == TECLA_DEV_BOLA) {
+        const int siguiente = (motor->getSkinBola() + 1) % SkinBola::TOTAL;   // modo desarrollador: probar todas las bolas
+        setSkinBola(siguiente);
+        emit bolaDevCambiada(siguiente);
+        return;
+    }
     manejarTecla(event->key(), true);
     QGraphicsView::keyPressEvent(event);
 }
@@ -272,7 +323,7 @@ void pruebaMotor::actualizarTimer(int tiempoRestante) {
 
 void pruebaMotor::actualizarVidas(int vidas) {
     // Modo desarrollador con vidas infinitas: se muestra el simbolo de infinito
-    if (Config::DEV_MODO_DISPONIBLE && modoDev && Config::DEV_VIDAS_INFINITAS) {
+    if (modoLibre || (Config::DEV_MODO_DISPONIBLE && modoDev && Config::DEV_VIDAS_INFINITAS)) {
         lblVidas->setText(QString::fromUtf8("Vidas: \xE2\x88\x9E"));
     } else {
         lblVidas->setText(QString("Vidas: %1").arg(vidas));
