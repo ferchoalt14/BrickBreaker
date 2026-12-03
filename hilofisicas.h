@@ -33,6 +33,7 @@ struct EntradaFisica {
 struct SalidaFisica {
     int numBolas = 0;
     BolaDatos bolas[MAX_BOLAS_HILO];
+    bool reboto[MAX_BOLAS_HILO];              // pared o paleta, sonido en hilo principal
     bool cayo[MAX_BOLAS_HILO];                // true = la pelota cayo por abajo
     int bloqueGolpeado[MAX_BOLAS_HILO];       // indice del ladrillo golpeado, o -1
 };

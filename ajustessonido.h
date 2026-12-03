@@ -6,7 +6,7 @@
 // Ajustes de sonido del juego: volumen y silencio de la MUSICA y de los EFECTOS,
 // y un silencio general. Se guardan en un archivo (ajustes.ini) para que se recuerden.
 //
-// Todavia no hay audio en el juego: cuando se agregue, quien reproduce la musica
+// Quien reproduce la musica
 // pregunta volumenMusicaEfectivo() y quien reproduce efectos, volumenEfectosEfectivo().
 // Ambos ya devuelven 0 si esta silenciado. Para reaccionar a los cambios en vivo:
 //     connect(ajustes, &AjustesSonido::cambiado, this, &MiClase::alCambiarSonido);

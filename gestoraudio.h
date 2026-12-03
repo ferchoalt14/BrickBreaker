@@ -2,7 +2,6 @@
 #define GESTORAUDIO_H
 
 #include <QObject>
-#include <QThread>
 #include <QString>
 #include <QStringList>
 
@@ -10,17 +9,8 @@ class QMediaPlayer;
 class QAudioOutput;
 class AjustesSonido;
 
-// ============================================================
-//  MUSICA DEL JUEGO CON HILOS
-//  Dos clases:
-//   - ReproductorMusica: hace el trabajo pesado (abrir el mp3, decodificar, pasar a la
-//     siguiente cancion). VIVE EN UN HILO SECUNDARIO (QThread) para no trabar la interfaz.
-//   - GestorAudio: la fachada que usa el resto del juego (hilo principal). Le pide cosas
-//     al reproductor SOLO por senales y slots (igual que el motor de fisicas).
-//
-//  Cada "lista" es una playlist: al terminar una cancion empieza la siguiente.
-//  Una lista de una sola cancion se repite sin parar.
-// ============================================================
+// Musica: QMediaPlayer y QAudioOutput viven en el hilo principal de Qt.
+// Qt realiza la decodificacion internamente; el hilo de fisicas sigue separado.
 
 // Canciones que hay en la carpeta sounds/
 enum class Pista {
@@ -42,13 +32,13 @@ enum class ListaMusica {
     Nivel6             // Another Paradox -> Fight Against Time -> ... (nivel final: mezcla de los otros niveles)
 };
 
-// ---------------- Trabajador: vive en el hilo de audio ----------------
+// ---------------- Reproductor de musica ----------------
 class ReproductorMusica : public QObject
 {
     Q_OBJECT
 
 public slots:
-    void iniciar();                              // crea el reproductor (ya dentro del hilo)
+    void iniciar();                              // crea el reproductor
     void reproducirLista(int lista);
     void detener();
     void pausar();
@@ -105,7 +95,7 @@ public:
     static ListaMusica listaDeNivel(int nivel);
 
 signals:
-    // Mensajes hacia el hilo de audio (senales -> slots: pasan de un hilo a otro sin bloquear)
+    // Mensajes hacia el reproductor
     void pedirLista(int lista);
     void pedirDetener();
     void pedirPausar();
@@ -117,7 +107,6 @@ private slots:
     void aplicarAjustes();
 
 private:
-    QThread *hiloAudio;
     ReproductorMusica *trabajador;
     AjustesSonido *ajustes;
     ListaMusica listaPedida;

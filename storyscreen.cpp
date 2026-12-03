@@ -1,3 +1,4 @@
+#include "efectossonido.h"
 #include "skinboton.h"
 #include "storyscreen.h"
 #include <QPainter>
@@ -119,12 +120,14 @@ void StoryScreen::mostrarPagina(int indice)
 void StoryScreen::iniciar()
 {
     mostrarPagina(0);
+    EfectosSonido::dialogo();
 }
 
 void StoryScreen::alPresionarSiguiente()
 {
     if (paginaActual < TOTAL_PAGINAS - 1) {
         mostrarPagina(paginaActual + 1);
+        EfectosSonido::dialogo();
     } else {
         emit historiaTerminada();
     }

@@ -1,3 +1,4 @@
+#include "efectossonido.h"
 #include "motorjuego.h"
 #include "configjuego.h"
 #include <QColor>
@@ -433,7 +434,10 @@ void MotorJuego::actualizarFrame()
 
     // Pelota original (hilo principal): si cae, se pierde una vida
     pelota->mover();
-    if (pelota->rebotarParedes()) {      // la pelota cayo por abajo
+    bool rebotoPared = false;
+    const bool cayo = pelota->rebotarParedes(&rebotoPared);
+    if (rebotoPared && !cayo) EfectosSonido::rebote();
+    if (cayo) {      // la pelota cayo por abajo
         // Multipelota: si quedan extras, una pasa a ser la original y no se pierde vida
         if (!promoverExtra()) {
             emit pelotaPerdida();
@@ -441,7 +445,7 @@ void MotorJuego::actualizarFrame()
             return;
         }
     }
-    pelota->rebotarConPaleta(paleta->rect());
+    if (pelota->rebotarConPaleta(paleta->rect())) EfectosSonido::rebote();
     procesarBloques(pelota);
     if (!enJuego) {
         return;
@@ -539,6 +543,7 @@ void MotorJuego::aplicarCalculo(SalidaFisica resultado)
             continue;
         }
 
+        if (resultado.reboto[i]) EfectosSonido::rebote();
         bola->aplicarDatos(resultado.bolas[i]);
         // Si la pelota acelero mientras el hilo calculaba, el resultado trae la velocidad vieja
         if (qAbs(bola->getVelocidad() - velocidadActual) > 0.01 && aceleracion > 1.0) {
@@ -616,6 +621,7 @@ void MotorJuego::aplicarGolpe(int fila, int columna, const QPointF &centroBola)
         return;                              // otra pelota ya lo destruyo
     }
 
+    if (!b.esDestructible()) { EfectosSonido::indestructible(); return; }
     QRectF rectGolpeado = b.rect();          // se guarda ANTES: al destruirse ya no tiene rect
     const bool laser = powerUps->estaActivo(TipoPowerUp::Laser);
     const bool eraReforzado = b.esDestructible() && b.getTipo() != TipoBloque::Normal;
@@ -629,6 +635,8 @@ void MotorJuego::aplicarGolpe(int fila, int columna, const QPointF &centroBola)
         }
     }
 
+    else { EfectosSonido::golpe(); }
+
     // Power-up laser (pasivo): si el ladrillo golpeado era NORMAL, el rayo lo atraviesa y golpea al de atras.
     // Un reforzado o blindado detiene el rayo: gasta su fuerza en ese ladrillo y no toca al de atras.
     if (b.esDestructible() && laser && !eraReforzado) {
@@ -639,6 +647,7 @@ void MotorJuego::aplicarGolpe(int fila, int columna, const QPointF &centroBola)
 // Todo lo que pasa cuando un ladrillo se destruye (por pelota o por laser).
 void MotorJuego::registrarDestruccion(const QRectF &rectBloque, int fila, int columna)
 {
+    EfectosSonido::destruccion();
     --bloquesRestantes;
     sumarPuntos(Config::PUNTOS_POR_BLOQUE);
     powerUps->intentarSoltar(rectBloque, ahoraMs());        // a veces suelta un power-up
@@ -660,6 +669,7 @@ void MotorJuego::registrarDestruccion(const QRectF &rectBloque, int fila, int co
 // tambien (reaccion en cadena, por recursion).
 void MotorJuego::explotar(int fila, int columna, const QRectF &rectBloque)
 {
+    EfectosSonido::explosion();
     dibujarExplosion(rectBloque.center());
 
     const int radio = Config::EXPLOSION_RADIO;
@@ -682,7 +692,7 @@ void MotorJuego::explotar(int fila, int columna, const QRectF &rectBloque)
                 if (!enJuego) {
                     return;                                  // la cadena gano el nivel
                 }
-            }
+            } else { EfectosSonido::golpe(); }
         }
     }
 }
@@ -735,6 +745,7 @@ void MotorJuego::perderVida()
             return;
         }
     }
+    EfectosSonido::downgrade(); // pelota perdida, pero la partida sigue
     powerUps->terminar(TipoPowerUp::Multipelota);   // las extras se van con la original
     // Tras perder una vida la pelota vuelve a la velocidad inicial del nivel
     velocidadActual = velocidadInicial;
@@ -770,6 +781,7 @@ void MotorJuego::revisarTiempo()
 
 void MotorJuego::terminarPorVictoria()
 {
+    EfectosSonido::victoria();
     if (modoLibre) {
         // Modo libre: no hay pantalla de victoria ni puntaje final; main carga el siguiente escenario.
         detener();
@@ -788,6 +800,7 @@ void MotorJuego::terminarPorVictoria()
 
 void MotorJuego::terminarPorDerrota(RazonDerrota razon)
 {
+    EfectosSonido::derrota();
     detener();
     emit nivelPerdido(nivelActual, razon, bloquesRestantes, puntos);
 }
@@ -801,6 +814,8 @@ void MotorJuego::terminarPorDerrota(RazonDerrota razon)
 // (2/3) Que pasa cuando el power-up SE ACTIVA
 void MotorJuego::aplicarPowerUp(TipoPowerUp tipo)
 {
+    if (tipo == TipoPowerUp::PaletaChica) EfectosSonido::downgrade();
+    else EfectosSonido::powerUp();
     switch (tipo) {
     case TipoPowerUp::PaletaGrande:
     case TipoPowerUp::PaletaChica:
@@ -913,16 +928,18 @@ void MotorJuego::dispararLaser(int fila, int columna, const QRectF &rectGolpeado
             continue;                        // hueco: el rayo sigue
         }
         if (!objetivo.esDestructible()) {
+            EfectosSonido::indestructible();
             return;                          // metal: se detiene aqui
         }
 
         QRectF rectObjetivo = objetivo.rect();
+        EfectosSonido::laser();
         dibujarRayo(centroBola, rectObjetivo.center());
 
         bool destruido = golpearConLaser(objetivo);     // mismas reglas que el ladrillo golpeado
         if (destruido) {
             registrarDestruccion(rectObjetivo, f, columna);
-        }
+        } else { EfectosSonido::golpe(); }
         return;
     }
 }

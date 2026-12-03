@@ -1,3 +1,4 @@
+#include "efectossonido.h"
 #include "libretutscreen.h"
 #include "skinboton.h"
 #include "configjuego.h"
@@ -54,11 +55,11 @@ LibreTutScreen::LibreTutScreen(QWidget *parent) : QWidget(parent), fondo(":/imag
     connect(saltar, &QPushButton::clicked, this, &LibreTutScreen::terminada);
     connect(siguiente, &QPushButton::clicked, this, [this] {
         if (paso + 1 == total) emit terminada();
-        else { ++paso; mostrar(); }
+        else { ++paso; mostrar(); EfectosSonido::dialogo(); }
     });
-    iniciar();
+    paso = 0; mostrar();
 }
-void LibreTutScreen::iniciar() { paso = 0; mostrar(); }
+void LibreTutScreen::iniciar() { paso = 0; mostrar(); EfectosSonido::dialogo(); }
 void LibreTutScreen::mostrar() {
     int pose = paso == total - 1 ? 3 : (paso % 2 + 1);
     QPixmap imagen(QString(":/images/gabs%1.png").arg(pose));

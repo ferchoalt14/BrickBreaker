@@ -53,6 +53,7 @@ private:
     QLabel* crearEtiquetaHUD(const QString &texto, int x);   // >>> REPISA HUD: una linea por dato nuevo
 
 signals:
+    void pausaCambiada(bool pausado);
     void salirPresionado();             // "Volver al mapa" desde el menu de pausa
     void reiniciarPresionado();         // "Reiniciar nivel" desde el menu de pausa
     void nivelGanado(int nivel, int puntos, int tiempoUsadoS, int estrellas, int bonoTiempo, int bonoVidas);

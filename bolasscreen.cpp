@@ -1,3 +1,4 @@
+#include "efectossonido.h"
 #include "skinboton.h"
 #include "bolasscreen.h"
 #include "gestorusuarios.h"
@@ -722,6 +723,7 @@ void BolasScreen::decir(const QString &texto)
 // Escribe una linea con efecto de maquina de escribir
 void BolasScreen::decirLinea(const QString &texto)
 {
+    EfectosSonido::dialogo();
     textoCompleto = texto;
     letrasMostradas = 0;
     lblDialogo->setText(QString());

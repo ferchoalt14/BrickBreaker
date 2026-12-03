@@ -1,3 +1,4 @@
+#include "efectossonido.h"
 #include "pruebamotor.h"
 #include "configjuego.h"
 #include <QApplication>
@@ -277,6 +278,8 @@ void pruebaMotor::alternarPausa() {
         alContinuar();
     } else if (motor->estaEnJuego()) {   // no se puede pausar si el nivel ya termino
         motor->pausar();
+        emit pausaCambiada(true);
+        EfectosSonido::pausa();
         panelPausa->setNivel(nivelActual);
         panelPausa->show();
         panelPausa->raise();
@@ -291,6 +294,7 @@ void pruebaMotor::ocultarPausa() {
 void pruebaMotor::alContinuar() {
     ocultarPausa();
     motor->reanudar();
+    emit pausaCambiada(false);
     setFocus();
 }
 

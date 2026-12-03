@@ -1,3 +1,4 @@
+#include "efectossonido.h"
 #include <QApplication>
 #include <QStackedWidget>
 #include "startscreen.h"
@@ -28,7 +29,8 @@ int main(int argc, char *argv[]) {
     // Se crean antes que la ventana: se destruyen despues de ella.
     GestorUsuarios gestor;
     AjustesSonido ajustes;      // volumen y silencio (se guardan en un archivo)
-    GestorAudio audio;          // musica en un hilo secundario (QThread)
+    EfectosSonido efectos(&ajustes); // efectos independientes, con interruptores
+    GestorAudio audio;          // musica en el hilo principal de Qt
     audio.enlazarAjustes(&ajustes);                    // el volumen de Configuracion mueve la musica
     audio.setHabilitado(Config::AUDIO_HABILITADO);
     audio.reproducirMusicaMenu();                      // suena desde que se abre el juego
@@ -74,6 +76,11 @@ int main(int argc, char *argv[]) {
     stack.addWidget(loseScreen);
     stack.addWidget(endingScreen);
     stack.setCurrentWidget(startScreen);
+    QObject::connect(&stack, &QStackedWidget::currentChanged, &stack, [&](int) {
+        QWidget *actual = stack.currentWidget();
+        if (actual != storyScreen && actual != tutorialScreen && actual != libreTut && actual != bolasScreen)
+            EfectosSonido::detenerDialogo();
+    });
 
     QString usuarioActual;
     int nivelActual = Config::NIVEL_1;
@@ -273,6 +280,7 @@ int main(int argc, char *argv[]) {
 
     // Escenario del modo libre completado: +EuroDolares y se carga el siguiente del ciclo.
     QObject::connect(gameView, &pruebaMotor::escenarioLibreCompletado, gameView, [&](int) {
+        audio.pausarMusica();
         const bool guardar = !(Config::DEV_MODO_DISPONIBLE && devModo) || Config::DEV_GUARDA_PROGRESO;
         if (guardar) {
             gestor.sumarEuroDolares(usuarioActual, Config::LIBRE_EURODOLARES_POR_ESCENARIO);
@@ -281,6 +289,11 @@ int main(int argc, char *argv[]) {
         // El nivel solo selecciona la musica; la racha controla el tablero.
         jugarNivel(qMin(rachaLibre + 1, Config::NIVELES_DISPONIBLES), true, rachaLibre);
     }, Qt::QueuedConnection);
+
+    QObject::connect(gameView, &pruebaMotor::pausaCambiada, &audio, [&](bool pausado) {
+        if (pausado) audio.pausarMusica();
+        else audio.reanudarMusica();
+    });
 
     // ---- Partida ----
     // Menu de pausa (Escape): "Volver al mapa" y "Reiniciar nivel"
@@ -297,6 +310,7 @@ int main(int argc, char *argv[]) {
     // asi pasar niveles con la tecla P no ensucia la cuenta ni el ranking.
     QObject::connect(gameView, &pruebaMotor::nivelGanado,
                      [&](int nivel, int puntos, int tiempoUsadoS, int estrellas, int bonoTiempo, int bonoVidas) {
+                         audio.pausarMusica();
                          const bool guardar = !(Config::DEV_MODO_DISPONIBLE && devModo) || Config::DEV_GUARDA_PROGRESO;
                          int premio = 0;
                          if (guardar) {
@@ -322,6 +336,7 @@ int main(int argc, char *argv[]) {
     // Derrota: sin vidas o sin tiempo.
     QObject::connect(gameView, &pruebaMotor::nivelPerdido,
                      [&](int nivel, RazonDerrota razon, int bloquesFaltantes, int puntos) {
+                         audio.pausarMusica();
                          loseScreen->mostrarResultado(nivel, razon, bloquesFaltantes, puntos);
                          stack.setCurrentWidget(loseScreen);
                      });

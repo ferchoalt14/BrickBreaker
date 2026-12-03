@@ -34,6 +34,7 @@ qt_add_executable(BrickBreaker
     usuario.h usuario.cpp
     gestorusuarios.h gestorusuarios.cpp
     gestoraudio.h gestoraudio.cpp
+    efectossonido.h efectossonido.cpp
     resources.qrc
     powerup.h powerup.cpp
     estructuras.h
@@ -72,3 +73,6 @@ add_custom_command(TARGET BrickBreaker POST_BUILD
 
 # Respaldo: ruta absoluta de la carpeta sounds del proyecto (el juego la usa si no encuentra la copia junto al ejecutable)
 target_compile_definitions(BrickBreaker PRIVATE RUTA_SONIDOS_FUENTE="${CMAKE_CURRENT_SOURCE_DIR}/sounds")
+
+# Instala tambien los archivos externos de audio para los backends que los prefieren.
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/sounds" DESTINATION ${CMAKE_INSTALL_BINDIR})

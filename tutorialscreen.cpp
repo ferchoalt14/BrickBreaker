@@ -1,3 +1,4 @@
+#include "efectossonido.h"
 #include "skinboton.h"
 #include "tutorialscreen.h"
 #include "configjuego.h"
@@ -388,12 +389,14 @@ void TutorialScreen::mostrarPagina(int indice)
 void TutorialScreen::iniciar()
 {
     mostrarPagina(0);
+    EfectosSonido::dialogo();
 }
 
 void TutorialScreen::alPresionarSiguiente()
 {
     if (paginaActual < TOTAL_PAGINAS - 1) {
         mostrarPagina(paginaActual + 1);
+        EfectosSonido::dialogo();
     } else {
         emit tutorialTerminado();
     }

@@ -77,10 +77,10 @@ void Pelota::mover()
 // La fisica vive en FisicaBola (fisicabola.cpp). Aqui solo se pasa y se devuelve el resultado.
 
 // Paredes: true si cayo abajo
-bool Pelota::rebotarParedes()
+bool Pelota::rebotarParedes(bool *reboto)
 {
     BolaDatos d = datos();
-    bool cayo = FisicaBola::rebotarParedes(d);
+    bool cayo = FisicaBola::rebotarParedes(d, reboto);
     aplicarDatos(d);
     return cayo;
 }

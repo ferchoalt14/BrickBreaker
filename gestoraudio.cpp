@@ -7,6 +7,7 @@
 #include <QDebug>
 #include <QDir>
 #include <QFileInfo>
+#include <QFile>
 #include <QMediaDevices>
 #include <QMediaPlayer>
 #include <QUrl>
@@ -28,7 +29,7 @@ namespace {
 }
 
 // =====================================================================
-//  ReproductorMusica (corre en el hilo de audio)
+//  ReproductorMusica (hilo principal)
 // =====================================================================
 
 // >>> REPISA DE LISTAS: las canciones de cada lista, en orden. (Maximo 4 por lista;
@@ -84,15 +85,23 @@ QString ReproductorMusica::rutaDePista(Pista pista)
             return ruta;
         }
     }
+    const QString recurso = ":/sounds/" + archivo;
+    if (QFile::exists(recurso)) return recurso;
     avisoAudio("No encuentro \"" + archivo + "\". Busque en: " + carpetas.join("  |  "));
     return QString();
 }
 
-// Se ejecuta apenas arranca el hilo: el reproductor se crea AQUI para que pertenezca a este hilo.
+// Crea el reproductor en el hilo principal.
 void ReproductorMusica::iniciar()
 {
     reproductor = new QMediaPlayer(this);
     salida = new QAudioOutput(this);
+    salida->setDevice(QMediaDevices::defaultAudioOutput());
+    auto *dispositivos = new QMediaDevices(this);
+    connect(dispositivos, &QMediaDevices::audioOutputsChanged, this, [this]() {
+        salida->setDevice(QMediaDevices::defaultAudioOutput());
+        infoAudio("Salida actualizada: " + salida->device().description());
+    });
     reproductor->setAudioOutput(salida);
     salida->setVolume(volumenActual);
     salida->setMuted(silenciadoActual);
@@ -139,7 +148,7 @@ void ReproductorMusica::cargarYReproducir()
 
     // Una sola cancion: se repite sola. Varias: al terminar, alCambiarEstado() pone la siguiente.
     reproductor->setLoops(datos.cantidad == 1 ? QMediaPlayer::Infinite : 1);
-    reproductor->setSource(QUrl::fromLocalFile(ruta));
+    reproductor->setSource(ruta.startsWith(":/") ? QUrl("qrc" + ruta) : QUrl::fromLocalFile(ruta));
     if (habilitado) {
         reproductor->play();
     }
@@ -150,7 +159,7 @@ void ReproductorMusica::alCambiarEstado(int estado)
 {
     const QMediaPlayer::MediaStatus estadoMedia = static_cast<QMediaPlayer::MediaStatus>(estado);
     if (estadoMedia == QMediaPlayer::InvalidMedia) {
-        avisoAudio("Qt no pudo abrir/decodificar este archivo: " + reproductor->source().toLocalFile());
+        avisoAudio("Qt no pudo abrir/decodificar este archivo: " + reproductor->source().toString());
         return;
     }
     if (estadoMedia != QMediaPlayer::EndOfMedia) {
@@ -215,19 +224,12 @@ void ReproductorMusica::habilitar(bool activo)
 // =====================================================================
 
 GestorAudio::GestorAudio(QObject *parent)
-    : QObject(parent), hiloAudio(new QThread(this)), trabajador(new ReproductorMusica),
+    : QObject(parent), trabajador(new ReproductorMusica),
       ajustes(nullptr), listaPedida(ListaMusica::Ninguna), habilitado(false)
 {
-    // Se despierta aqui, en el hilo principal, el sistema de dispositivos de audio de Qt: si su primer uso
-    // ocurriera dentro del hilo secundario, en algunas plataformas la salida de audio queda sin sonido.
-    (void)QMediaDevices::defaultAudioOutput();
-
-    // El trabajador se mueve al hilo: desde ahora sus slots corren alli.
-    trabajador->moveToThread(hiloAudio);
-    connect(hiloAudio, &QThread::started, trabajador, &ReproductorMusica::iniciar);
-    connect(hiloAudio, &QThread::finished, trabajador, &QObject::deleteLater);
-
-    // Pedidos: este objeto emite una senal y el trabajador la recibe en su propio hilo.
+    trabajador->setParent(this);
+    trabajador->iniciar();
+    // Conexiones directas: ambos objetos pertenecen al hilo principal.
     connect(this, &GestorAudio::pedirLista, trabajador, &ReproductorMusica::reproducirLista);
     connect(this, &GestorAudio::pedirDetener, trabajador, &ReproductorMusica::detener);
     connect(this, &GestorAudio::pedirPausar, trabajador, &ReproductorMusica::pausar);
@@ -235,14 +237,12 @@ GestorAudio::GestorAudio(QObject *parent)
     connect(this, &GestorAudio::pedirVolumen, trabajador, &ReproductorMusica::aplicarVolumen);
     connect(this, &GestorAudio::pedirHabilitar, trabajador, &ReproductorMusica::habilitar);
 
-    hiloAudio->start();
 }
 
-// Se cierra el hilo y se espera a que termine antes de destruir nada.
+// Detiene la musica; QObject libera el reproductor hijo.
 GestorAudio::~GestorAudio()
 {
-    hiloAudio->quit();
-    hiloAudio->wait();
+    trabajador->detener();
 }
 
 void GestorAudio::enlazarAjustes(AjustesSonido *nuevosAjustes)
@@ -255,8 +255,7 @@ void GestorAudio::enlazarAjustes(AjustesSonido *nuevosAjustes)
 }
 
 // Pasa el volumen de Configuracion (0 a 100) al reproductor (0.0 a 1.0).
-// >>> REPISA: el volumen se eleva al cuadrado para que la barra se sienta mas natural
-// (el oido no percibe el volumen de forma lineal). Para volumen lineal: usar "v" en vez de "v * v".
+// Volumen lineal para evitar que un ajuste intermedio resulte demasiado bajo.
 void GestorAudio::aplicarAjustes()
 {
     if (ajustes == nullptr) {
@@ -264,7 +263,8 @@ void GestorAudio::aplicarAjustes()
     }
     const int efectivo = ajustes->volumenMusicaEfectivo();      // 0 si esta silenciado
     const float v = efectivo / 100.0f;
-    emit pedirVolumen(v * v, efectivo == 0);
+    infoAudio(QString("Volumen efectivo de musica: %1% (silencio: %2)").arg(efectivo).arg(efectivo == 0 ? "si" : "no"));
+    emit pedirVolumen(v, efectivo == 0);
 }
 
 void GestorAudio::setHabilitado(bool activo)

@@ -54,6 +54,23 @@
         <file>images/gabs2.png</file>
         <file>images/gabs3.png</file>
         <file>images/libreTut.png</file>
+        <file>sounds/Another Paradox.mp3</file>
+        <file>sounds/Fight Against Time.mp3</file>
+        <file>sounds/I Really Want to Stay at Your House.mp3</file>
+        <file>sounds/The Rain.mp3</file>
+        <file>sounds/Unique by Design.mp3</file>
+        <file>sounds/destruir.wav</file>
+        <file>sounds/dialogs.wav</file>
+        <file>sounds/downgrade.wav</file>
+        <file>sounds/explosion.wav</file>
+        <file>sounds/golpe.wav</file>
+        <file>sounds/indestructible.wav</file>
+        <file>sounds/laser.wav</file>
+        <file>sounds/lose.wav</file>
+        <file>sounds/pause.wav</file>
+        <file>sounds/powerUp.wav</file>
+        <file>sounds/rebote.wav</file>
+        <file>sounds/win.wav</file>
     </qresource>
 </RCC>
     

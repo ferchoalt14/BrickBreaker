@@ -39,7 +39,7 @@ public:
     void mover();                         // suma el vector de velocidad a la posicion
 
     // Rebotes (devuelven true si hubo choque)
-    bool rebotarParedes();                // true = la pelota cayo por abajo
+    bool rebotarParedes(bool *reboto = nullptr);                // true = la pelota cayo por abajo
     bool rebotarContraRect(const QRectF &obstaculo);  // ladrillos
     bool rebotarConPaleta(const QRectF &paleta);      // angulo segun punto de impacto
 

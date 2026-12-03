@@ -19,7 +19,7 @@ namespace FisicaBola {
     QRectF rect(const BolaDatos &b);
     void fijarDireccion(BolaDatos &b, double gradosDesdeVertical);   // 0 grados = hacia arriba
     void mover(BolaDatos &b);                                        // posicion += vector velocidad
-    bool rebotarParedes(BolaDatos &b);                               // true = cayo por abajo
+    bool rebotarParedes(BolaDatos &b, bool *reboto = nullptr);                               // true = cayo por abajo
     bool rebotarContraRect(BolaDatos &b, const QRectF &obstaculo);   // ladrillos
     bool rebotarConPaleta(BolaDatos &b, const QRectF &paleta);       // angulo segun punto de impacto
 }

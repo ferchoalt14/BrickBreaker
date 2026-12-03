@@ -15,10 +15,11 @@ void TrabajadorFisicas::calcular(EntradaFisica entrada)
         int golpe = -1;
 
         FisicaBola::mover(bola);
-        bool cayo = FisicaBola::rebotarParedes(bola);
+        bool reboto = false;
+        bool cayo = FisicaBola::rebotarParedes(bola, &reboto);
 
         if (!cayo) {
-            FisicaBola::rebotarConPaleta(bola, entrada.paleta);
+            reboto = FisicaBola::rebotarConPaleta(bola, entrada.paleta) || reboto;
             for (int k = 0; k < entrada.numBloques; ++k) {
                 if (!entrada.bloqueActivo[k]) {
                     continue;
@@ -32,6 +33,7 @@ void TrabajadorFisicas::calcular(EntradaFisica entrada)
 
         salida.bolas[i] = bola;
         salida.cayo[i] = cayo;
+        salida.reboto[i] = reboto;
         salida.bloqueGolpeado[i] = golpe;
     }
 

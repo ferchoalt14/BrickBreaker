@@ -24,19 +24,23 @@ void mover(BolaDatos &b)
 }
 
 // Paredes: refleja el vector. Devuelve true si la pelota cayo por abajo.
-bool rebotarParedes(BolaDatos &b)
+bool rebotarParedes(BolaDatos &b, bool *reboto)
 {
     const double d = Config::PELOTA_DIAMETRO;
+    if (reboto) *reboto = false;
 
     if (b.x <= Config::CAMPO_X_MIN) {
+        if (reboto && b.vx < 0) *reboto = true;
         b.x = Config::CAMPO_X_MIN;
         b.vx = qAbs(b.vx);
     } else if (b.x + d >= Config::CAMPO_X_MAX) {
+        if (reboto && b.vx > 0) *reboto = true;
         b.x = Config::CAMPO_X_MAX - d;
         b.vx = -qAbs(b.vx);
     }
 
     if (b.y <= 0) {
+        if (reboto && b.vy < 0) *reboto = true;
         b.y = 0;
         b.vy = qAbs(b.vy);
     }
