@@ -43,6 +43,8 @@ ReproductorMusica::DatosLista ReproductorMusica::pistasDeLista(ListaMusica lista
         return { 1, { Pista::FightAgainstTime } };
     case ListaMusica::Nivel4:
         return { 1, { Pista::AnotherParadox } };
+    case ListaMusica::Libre:
+        return { 1, { Pista::TrippingOnLove } };
     case ListaMusica::Nivel6:
         return { 2, { Pista::AnotherParadox, Pista::FightAgainstTime } };
     case ListaMusica::Ninguna:
@@ -75,6 +77,7 @@ QString ReproductorMusica::rutaDePista(Pista pista)
     case Pista::FightAgainstTime:             archivo = "Fight Against Time.mp3"; break;
     case Pista::IReallyWantToStayAtYourHouse: archivo = "I Really Want to Stay at Your House.mp3"; break;
     case Pista::TheRain:                      archivo = "The Rain.mp3"; break;
+    case Pista::TrippingOnLove:              archivo = "tripping on love.mp3"; break;
     case Pista::UniqueByDesign:               archivo = "Unique by Design.mp3"; break;
     }
 

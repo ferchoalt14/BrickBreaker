@@ -173,8 +173,8 @@ void pruebaMotor::iniciar(int nivel, bool libre, int rachaActual) {
     lblRacha->adjustSize();
     cargarFondoNivel(nivel, libre);
     ocultarPausa();                      // por si se reinicia desde el menu de pausa
-    lblNivel->setText(libre ? QString("Ronda %1").arg(racha + 1)
-                            : QString("Nivel %1 \u2022 %2").arg(nivel).arg(nombreDeNivel(nivel)));
+    lblNivel->setVisible(!libre);
+    lblNivel->setText(QString("Nivel %1 \u2022 %2").arg(nivel).arg(nombreDeNivel(nivel)));
     lblNivel->adjustSize();
     motor->iniciar(nivel, libre, racha);        // deja el nivel armado pero quieto
 
@@ -184,8 +184,8 @@ void pruebaMotor::iniciar(int nivel, bool libre, int rachaActual) {
                            .arg(nivel).arg(nombreDeNivel(nivel)).arg(QString::fromUtf8(TEXTO_INICIO))
                            .arg(titulo.trimmed().isEmpty() ? QString() : titulo.trimmed() + "<br>"));
     if (libre) {
-        lblInicio->setText(QString("<div align='center'><span style='font-size:22px; color:#ffd24a;'>Modo libre<br>Ronda %1</span><br>%2</div>")
-                           .arg(racha + 1).arg(QString::fromUtf8(TEXTO_INICIO)));
+        lblInicio->setText(QString("<div align='center'><span style='font-size:22px; color:#ffd24a;'>Modo libre<br>Racha %1</span><br>%2</div>")
+                           .arg(racha).arg(QString::fromUtf8(TEXTO_INICIO)));
     }
     lblInicio->show();
     lblInicio->raise();

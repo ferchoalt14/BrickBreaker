@@ -3,6 +3,8 @@
 #include <QObject>
 #include <QSoundEffect>
 class AjustesSonido;
+class QMediaPlayer;
+class QAudioOutput;
 
 // REPISA DE INTERRUPTORES: true = suena, false = no suena.
 // Cambiar un interruptor no modifica las reglas del juego.
@@ -23,6 +25,11 @@ public:
     static constexpr bool ACTIVAR_POWERUP = true;
     static constexpr bool ACTIVAR_INDESTRUCTIBLE = true;
 
+    static constexpr bool ACTIVAR_JACKPOT = true;
+    static void jackpot();
+    static void pausarJackpot();
+    static void reanudarJackpot();
+    static void detenerJackpot();
     static void rebote();
     static void destruccion();
     static void golpe();
@@ -41,6 +48,9 @@ private:
     static EfectosSonido *instancia;
     QSoundEffect *sonidos[Cantidad]{};
     AjustesSonido *ajustes;
+    QMediaPlayer *reproductorJackpot = nullptr;
+    QAudioOutput *salidaJackpot = nullptr;
+    bool jackpotPausado = false;
     static void reproducir(Efecto efecto, bool activo);
     void aplicarVolumen();
 };

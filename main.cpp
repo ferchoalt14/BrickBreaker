@@ -92,6 +92,7 @@ int main(int argc, char *argv[]) {
 
     // Muestra el mapa con los niveles bloqueados/abiertos segun el usuario.
     auto irAlMapa = [&]() {
+        EfectosSonido::detenerJackpot();
         audio.reproducirMusicaMenu();      // si ya suena la musica del menu, no se reinicia
         mapScreen->actualizar(gestor.nivelesCompletados(usuarioActual), gestor.estrellasTotales(usuarioActual), devModo);
         stack.setCurrentWidget(mapScreen);
@@ -114,7 +115,8 @@ int main(int argc, char *argv[]) {
     // Empieza (o reinicia) un nivel.
     // En modo libre, "libre" es true y "racha" es la cuenta actual de escenarios seguidos.
     auto jugarNivel = [&](int nivel, bool libre = false, int racha = 0) {
-        audio.reproducirMusicaNivel(nivel);   // ver GestorAudio::listaDeNivel()
+        if (libre) audio.reproducirLista(ListaMusica::Libre);
+        else audio.reproducirMusicaNivel(nivel);
         nivelActual = nivel;
         modoLibre = libre;
         gameView->setEsquemaControles(gestor.esquemaControles(usuarioActual));   // flechas o A / D
@@ -280,13 +282,13 @@ int main(int argc, char *argv[]) {
 
     // Escenario del modo libre completado: +EuroDolares y se carga el siguiente del ciclo.
     QObject::connect(gameView, &pruebaMotor::escenarioLibreCompletado, gameView, [&](int) {
-        audio.pausarMusica();
+        // La musica libre sigue en bucle sin reiniciarse entre escenarios.
         const bool guardar = !(Config::DEV_MODO_DISPONIBLE && devModo) || Config::DEV_GUARDA_PROGRESO;
         if (guardar) {
             gestor.sumarEuroDolares(usuarioActual, Config::LIBRE_EURODOLARES_POR_ESCENARIO);
         }
         ++rachaLibre;
-        // El nivel solo selecciona la musica; la racha controla el tablero.
+        // La racha controla el tablero; la musica libre no cambia.
         jugarNivel(qMin(rachaLibre + 1, Config::NIVELES_DISPONIBLES), true, rachaLibre);
     }, Qt::QueuedConnection);
 

@@ -18,7 +18,8 @@ enum class Pista {
     FightAgainstTime,
     IReallyWantToStayAtYourHouse,
     TheRain,
-    UniqueByDesign
+    UniqueByDesign,
+    TrippingOnLove
 };
 
 // >>> REPISA DE LISTAS: que suena en cada parte del juego.
@@ -29,6 +30,7 @@ enum class ListaMusica {
     Menu = 0,          // The Rain -> Unique by Design -> The Rain -> ...
     Niveles1a3,        // Fight Against Time (en bucle)
     Nivel4,            // Another Paradox (en bucle): niveles 4 y 5
+    Libre,             // Tripping on Love en bucle
     Nivel6             // Another Paradox -> Fight Against Time -> ... (nivel final: mezcla de los otros niveles)
 };
 

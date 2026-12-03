@@ -248,6 +248,8 @@ qint64 MotorJuego::ahoraMs() const
 void MotorJuego::iniciar(int nivel, bool libre, int racha)
 {
     acumularTiempoLibre();
+    if (modoLibre) EfectosSonido::pausarJackpot();
+    if (!libre) EfectosSonido::detenerJackpot();
     ocultarEventoLibre();
     rachaLibre = libre ? qMax(0, racha) : 0;
     Config::DatosNivel datos = libre ? Config::datosLibre(rachaLibre) : Config::datosNivel(nivel);
@@ -308,6 +310,7 @@ void MotorJuego::comenzar()
 void MotorJuego::detener()
 {
     acumularTiempoLibre();
+    if (modoLibre) EfectosSonido::pausarJackpot();
     ocultarEventoLibre();
     enJuego = false;
     pausado = false;
@@ -325,6 +328,7 @@ void MotorJuego::pausar()
     pausado = true;
     inicioPausaMs = reloj.elapsed();
     timer->stop();
+    if (modoLibre) EfectosSonido::pausarJackpot();
     paleta->detener();
 }
 
@@ -336,6 +340,7 @@ void MotorJuego::reanudar()
     msPausados += reloj.elapsed() - inicioPausaMs;
     pausado = false;
     if (enJuego) {
+        if (modoLibre) EfectosSonido::reanudarJackpot();
         timer->start(Config::FRAME_MS);
     }
 }
@@ -380,6 +385,7 @@ void MotorJuego::acumularTiempoLibre()
 void MotorJuego::nuevaSesionLibre()
 {
     detener();
+    EfectosSonido::detenerJackpot();
     msLibreAcumulados = 0;
     eventosLibre = EventosLibre{};
 }
@@ -397,6 +403,7 @@ void MotorJuego::actualizarEventosLibre()
     auto *azar = QRandomGenerator::global();
     const auto estado = eventosLibre.actualizar(msLibreAcumulados + ahoraMs(),
         rachaLibre == 0, [azar]() { return azar->bounded(100); });
+    if (estado.anticipacion) EfectosSonido::jackpot();
     if (estado.segundosRestantes != lluviaSegundos || estado.anuncio != lluviaAnuncio) {
         lluviaSegundos = estado.segundosRestantes;
         lluviaAnuncio = estado.anuncio;

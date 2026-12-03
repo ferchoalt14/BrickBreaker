@@ -71,6 +71,8 @@
         <file>sounds/powerUp.wav</file>
         <file>sounds/rebote.wav</file>
         <file>sounds/win.wav</file>
+        <file>sounds/jackpot.mp3</file>
+        <file>sounds/tripping on love.mp3</file>
     </qresource>
 </RCC>
     
