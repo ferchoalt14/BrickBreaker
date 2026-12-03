@@ -5,6 +5,7 @@
 #include <QMediaPlayer>
 #include <QAudioOutput>
 #include <QMediaDevices>
+#include <QAudioDevice>
 
 EfectosSonido *EfectosSonido::instancia = nullptr;
 EfectosSonido::EfectosSonido(AjustesSonido *config) : ajustes(config)
