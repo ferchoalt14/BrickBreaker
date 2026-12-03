@@ -1,3 +1,4 @@
+#include "skinboton.h"
 #include "rankscreen.h"
 #include "resultado.h"
 #include <QBrush>
@@ -50,6 +51,7 @@ void RankScreen::construirInterfaz()
     tabla->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
     btnVolver = new QPushButton("Volver al menú", this);
+    SkinBoton::aplicarRegreso(btnVolver);
     btnVolver->setFixedSize(200, 42);
     btnVolver->move((820 - 200) / 2, 538);
     btnVolver->setCursor(Qt::PointingHandCursor);

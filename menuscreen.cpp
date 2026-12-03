@@ -1,3 +1,4 @@
+#include "skinboton.h"
 #include "menuscreen.h"
 #include <QPainter>
 #include <QFrame>
@@ -43,11 +44,17 @@ void MenuScreen::construirInterfaz()
     lblTitulo->setMinimumHeight(40);
 
     btnMapa = new QPushButton("Mapa de misiones", panel);
+    SkinBoton::aplicar(btnMapa);
     btnRanking = new QPushButton("Tabla de posiciones", panel);
+    SkinBoton::aplicar(btnRanking);
     btnConfiguracion = new QPushButton("Configuración", panel);
+    SkinBoton::aplicar(btnConfiguracion);
     btnPerfil = new QPushButton("Perfil", panel);
+    SkinBoton::aplicar(btnPerfil);
     btnGaleria = new QPushButton("Galería de Arte", panel);
+    SkinBoton::aplicar(btnGaleria);
     btnCerrarSesion = new QPushButton("Cerrar sesión", panel);
+    SkinBoton::aplicarRegreso(btnCerrarSesion);
     btnCerrarSesion->setObjectName("cerrar");
 
     QPushButton *botones[6] = { btnMapa, btnRanking, btnConfiguracion, btnPerfil, btnGaleria, btnCerrarSesion };

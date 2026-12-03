@@ -1,3 +1,4 @@
+#include "skinboton.h"
 #include "endingscreen.h"
 #include "resultado.h"
 #include "configjuego.h"
@@ -92,8 +93,10 @@ void EndingScreen::construirInterfaz()
     connect(timerPremio, &QTimer::timeout, this, &EndingScreen::avanzarPremio);
 
     btnRepetir = new QPushButton("Repetir nivel", this);
+    SkinBoton::aplicar(btnRepetir);
     btnRepetir->setObjectName("secundario");
     btnMapa = new QPushButton("Volver al mapa", this);
+    SkinBoton::aplicarRegreso(btnMapa);
     btnRepetir->setGeometry(205, 572, 200, 38);
     btnMapa->setGeometry(415, 572, 200, 38);
     connect(btnRepetir, &QPushButton::clicked, this, &EndingScreen::repetirClicked);

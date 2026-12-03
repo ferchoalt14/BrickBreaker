@@ -1,3 +1,4 @@
+#include "skinboton.h"
 #include "mapscreen.h"
 #include "configjuego.h"
 #include "resultado.h"
@@ -67,12 +68,14 @@ MapScreen::MapScreen(QWidget *parent) : QWidget(parent)
     }
 
     btnVolver = new QPushButton("Volver al menú", this);
+    SkinBoton::aplicarRegreso(btnVolver);
     btnVolver->setObjectName("volver");
     btnVolver->setFixedSize(190, 40);
     btnVolver->move(820 / 2 + 10, 495);
     connect(btnVolver, &QPushButton::clicked, this, &MapScreen::volverClicked);
 
     btnLibre = new QPushButton("Modo libre", this);
+    SkinBoton::aplicar(btnLibre);
     btnLibre->setObjectName("libre");
     btnLibre->setFixedSize(190, 40);
     btnLibre->move(820 / 2 - 190 - 10, 495);
@@ -115,27 +118,29 @@ void MapScreen::aplicarEstado(int indice, Estado estado, const QString &textoEst
         boton->setEnabled(true);
         boton->setText(QString::number(indice + 1));
         boton->setCursor(Qt::PointingHandCursor);
-        boton->setStyleSheet(estiloCirculo("rgba(0, 229, 255, 45)", "#e8f6ff", "#00e5ff",
-                                           "rgba(0, 229, 255, 140)", 30));
-        colorTexto = "#00e5ff";
+        boton->setStyleSheet(estiloCirculo("#16813d", "#e8f6ff", "#5cff9d",
+                                           "#21a852", 30));
+        colorTexto = "#5cff9d";
         break;
     case Estado::Completado:
         boton->setEnabled(true);
         boton->setText(QString::number(indice + 1));
         boton->setCursor(Qt::PointingHandCursor);
-        boton->setStyleSheet(estiloCirculo("rgba(92, 255, 157, 45)", "#e8fff3", "#5cff9d",
-                                           "rgba(92, 255, 157, 140)", 30));
+        boton->setStyleSheet(estiloCirculo("#16813d", "#e8fff3", "#5cff9d",
+                                           "#21a852", 30));
         colorTexto = "#5cff9d";
         break;
     case Estado::Bloqueado:
         boton->setEnabled(false);
         boton->setText(QString::number(indice + 1));   // sin candado: solo el numero apagado
         boton->setCursor(Qt::ArrowCursor);
-        boton->setStyleSheet(estiloCirculo("rgba(0, 0, 0, 170)", "#8a93b5", "#56607e",
-                                           "rgba(0, 0, 0, 170)", 24));
-        colorTexto = "#8a93b5";
+        boton->setStyleSheet(estiloCirculo("#a32032", "#ffdddd", "#ff5364",
+                                           "#a32032", 24));
+        colorTexto = "#ffdddd";
         break;
     }
+
+
 
     etiqueta->setStyleSheet(QString("QLabel { background: transparent; color: %1;"
                                     " font-size: 12px; font-weight: bold; }").arg(colorTexto));

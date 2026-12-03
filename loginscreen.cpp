@@ -1,3 +1,4 @@
+#include "skinboton.h"
 #include "loginscreen.h"
 #include <QPainter>
 #include <QFrame>
@@ -70,7 +71,9 @@ void LoginScreen::construirInterfaz()
     lblMensaje->setMinimumHeight(40);
 
     btnAccion = new QPushButton(panel);
+    SkinBoton::aplicar(btnAccion);
     btnVolver = new QPushButton("Volver", panel);
+    SkinBoton::aplicarRegreso(btnVolver);
     btnVolver->setObjectName("volver");
 
     layout->addWidget(lblTitulo);

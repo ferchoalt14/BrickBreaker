@@ -29,7 +29,7 @@ private slots:
     void alPresionarSiguiente();
 
 private:
-    static constexpr int TOTAL_PAGINAS = 5;
+    static constexpr int TOTAL_PAGINAS = 6;
 
     void construirInterfaz();
     QWidget *crearPaginaIntro();
@@ -37,6 +37,7 @@ private:
     QWidget *crearPaginaLadrillos();
     QWidget *crearPaginaPowerUps();
     QWidget *crearPaginaEuroDolares();
+    QWidget *crearPaginaTienda();
     QPixmap crearTableroAnotado() const;    // tutorial.jpg con los numeros 1, 2 y 3
     void mostrarPagina(int indice);
 

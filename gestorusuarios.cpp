@@ -123,14 +123,14 @@ void GestorUsuarios::cargar()
         if (!linea.empty() && linea.back() == '\r') {
             linea.pop_back();
         }
-        // Formato: nombre;hash;historiaVista;nivelesCompletados;euroDolares;controles;puntajes;tiempos;estrellas;bolasCompradas;bolaEquipada
+        // Formato: nombre;hash;historiaVista;nivelesCompletados;euroDolares;controles;puntajes;tiempos;estrellas;bolasCompradas;bolaEquipada;versionDatos;introLibreVista
         // "puntajes", "tiempos" y "estrellas" son listas separadas por coma (una cifra por nivel).
         // "bolasCompradas" es una mascara de bits (bit N = tiene la bola N) y "bolaEquipada" un indice.
         // (las columnas despues del hash son opcionales: asi se leen archivos viejos)
-        std::string campos[11];
+        std::string campos[13];
         int cantidadCampos = 0;
         std::size_t inicio = 0;
-        while (cantidadCampos < 11) {
+        while (cantidadCampos < 13) {
             std::size_t pos = linea.find(';', inicio);
             if (pos == std::string::npos) {
                 campos[cantidadCampos++] = linea.substr(inicio);
@@ -170,9 +170,42 @@ void GestorUsuarios::cargar()
             if (cantidadCampos >= 11) {
                 nuevo->setBolaEquipada(QString::fromStdString(campos[10]).toInt());     // ...y luego la equipada
             }
+            // Archivo viejo (sin la columna de version): version 0, para que migrarDatos() lo ponga al dia
+            nuevo->setVersionDatos(cantidadCampos >= 12 ? QString::fromStdString(campos[11]).toInt() : 0);
+            nuevo->setIntroLibreVista(cantidadCampos >= 13 && campos[12] == "1");
             agregarAlFinal(nuevo);
         }
     }
+
+    // Cuentas guardadas con un formato anterior: se ponen al dia y, si cambio algo, se vuelve a guardar
+    if (migrarDatos()) {
+        guardar();
+    }
+}
+
+// >>> REPISA DE MIGRACION: bono retroactivo de EuroDolares.
+// Para cada usuario con version de datos menor a Config::VERSION_DATOS se SUMAN a sus EuroDolares los
+// premios actuales (Config::datosNivel(n).eurodolares) de todos los niveles que ya tenia completados
+// (del 1 hasta nivelesCompletados: los niveles se desbloquean en orden). Despues se marca la cuenta con
+// la version actual, asi el bono se da UNA sola vez. Lo que ya habia ganado antes no se toca.
+// Devuelve true si se modifico alguna cuenta (para guardar el archivo).
+bool GestorUsuarios::migrarDatos()
+{
+    bool huboCambios = false;
+    for (Usuario *u = cabeza; u != nullptr; u = u->getSiguiente()) {
+        if (u->getVersionDatos() >= Config::VERSION_DATOS) {
+            continue;
+        }
+        const int hasta = qMin(u->getNivelesCompletados(), Config::TOTAL_NIVELES);
+        int bono = 0;
+        for (int nivel = 1; nivel <= hasta; ++nivel) {
+            bono += Config::datosNivel(nivel).eurodolares;
+        }
+        u->setEuroDolares(u->getEuroDolares() + bono);
+        u->setVersionDatos(Config::VERSION_DATOS);
+        huboCambios = true;
+    }
+    return huboCambios;
 }
 
 bool GestorUsuarios::guardar() const
@@ -202,7 +235,8 @@ bool GestorUsuarios::guardar() const
         for (int nivel = 1; nivel <= Config::TOTAL_NIVELES; ++nivel) {
             archivo << actual->getMejoresEstrellas(nivel) << (nivel < Config::TOTAL_NIVELES ? ',' : ';');
         }
-        archivo << actual->getBolasCompradas() << ';' << actual->getBolaEquipada() << '\n';
+        archivo << actual->getBolasCompradas() << ';' << actual->getBolaEquipada() << ';'
+                << actual->getVersionDatos() << ';' << (actual->getIntroLibreVista() ? '1' : '0') << '\n';
         actual = actual->getSiguiente();
     }
     archivo.flush();
@@ -367,6 +401,21 @@ int GestorUsuarios::puntosTotales(const QString &nombre) const
 {
     Usuario *u = buscar(nombre);
     return (u != nullptr) ? u->puntosTotales() : 0;
+}
+
+bool GestorUsuarios::introLibreVista(const QString &nombre) const
+{
+    Usuario *u = buscar(nombre);
+    return u && u->getIntroLibreVista();
+}
+bool GestorUsuarios::marcarIntroLibreVista(const QString &nombre)
+{
+    Usuario *u = buscar(nombre);
+    if (!u) return false;
+    u->setIntroLibreVista(true);
+    if (guardar()) return true;
+    u->setIntroLibreVista(false);
+    return false;
 }
 
 bool GestorUsuarios::historiaVista(const QString &nombre) const

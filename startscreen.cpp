@@ -1,3 +1,4 @@
+#include "skinboton.h"
 #include "startscreen.h"
 #include <QPainter>
 #include <QVBoxLayout>
@@ -19,8 +20,11 @@ StartScreen::StartScreen(QWidget *parent) : QWidget(parent) {
     );
 
     btnIniciarSesion = new QPushButton("Iniciar sesion", this);
+    SkinBoton::aplicar(btnIniciarSesion);
     btnCrearCuenta = new QPushButton("Crear cuenta", this);
+    SkinBoton::aplicar(btnCrearCuenta);
     btnSalir = new QPushButton("Salir", this);
+    SkinBoton::aplicarRegreso(btnSalir);
     btnSalir->setObjectName("salir");
 
     btnIniciarSesion->setFixedSize(220, 46);

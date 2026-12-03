@@ -1,6 +1,8 @@
+#include "skinboton.h"
 #include "tutorialscreen.h"
 #include "configjuego.h"
 #include "resultado.h"
+#include "skinbola.h"
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QPainter>
@@ -84,10 +86,13 @@ void TutorialScreen::construirInterfaz()
     paginas->addWidget(crearPaginaLadrillos());
     paginas->addWidget(crearPaginaPowerUps());
     paginas->addWidget(crearPaginaEuroDolares());
+    paginas->addWidget(crearPaginaTienda());
 
     btnSaltar = new QPushButton("Saltar tutorial", panel);
+    SkinBoton::aplicarRegreso(btnSaltar);
     btnSaltar->setObjectName("saltar");
     btnSiguiente = new QPushButton(panel);
+    SkinBoton::aplicar(btnSiguiente);
     lblPagina = new QLabel(panel);
     lblPagina->setObjectName("pagina");
     lblPagina->setAlignment(Qt::AlignCenter);
@@ -324,10 +329,37 @@ QWidget *TutorialScreen::crearPaginaEuroDolares()
     l->addWidget(crearTexto(premios, 13));
 
     l->addWidget(crearTexto(QString("¿Quieres farmear? En el mapa está el <b style=\"color:#ffd24a\">Modo libre</b>: "
-                            "partida sin fin con vidas infinitas, y cada escenario completado en racha da +%1.")
+                            "partida sin fin con vidas infinitas. Cada ronda aumenta la dificultad con bloques resistentes, obstáculos y filas móviles. Cada ronda completada da +%1.")
                             .arg(Config::LIBRE_EURODOLARES_POR_ESCENARIO), 13));
-    l->addWidget(crearTexto("Más adelante podrás gastarlos en cosméticos en la tienda "
-                            "(próximamente). ¡Ve juntando!", 13, "#8fb8cc"));
+    l->addWidget(crearTexto("Puedes gastar tus EuroDolares en la tienda de Pops. ¡Te la enseñaré ahora!", 13, "#8fb8cc"));
+    l->addStretch();
+    return pagina;
+}
+
+QWidget *TutorialScreen::crearPaginaTienda()
+{
+    QWidget *pagina = new QWidget;
+    QVBoxLayout *l = new QVBoxLayout(pagina);
+    l->setContentsMargins(0, 8, 0, 0);
+    l->setSpacing(12);
+    l->addWidget(crearTexto("Antes de irte, tienes que conocer a <b>Pops</b>. En su tienda puedes comprar y equipar apariencias para tus bolas.", 16));
+    l->addWidget(crearTexto("Desde el menú principal entra en <b>Perfil</b> y pulsa <b>Apariencia de las bolas</b> para visitar su taller.", 14));
+    QHBoxLayout *muestras = new QHBoxLayout;
+    const int ejemplos[] = {4, 8, 11, 13};
+    for (int indice : ejemplos) {
+        QVBoxLayout *columna = new QVBoxLayout;
+        QLabel *sprite = new QLabel;
+        sprite->setPixmap(SkinBola::pixmapJuego(indice).scaled(72, 72, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        sprite->setAlignment(Qt::AlignCenter);
+        QLabel *nombre = crearTexto(QString::fromUtf8(SkinBola::nombre(indice)), 12, "#ffd24a");
+        nombre->setAlignment(Qt::AlignCenter);
+        columna->addWidget(sprite);
+        columna->addWidget(nombre);
+        muestras->addLayout(columna, 1);
+    }
+    l->addLayout(muestras);
+    l->addWidget(crearTexto("Las apariencias solo cambian el aspecto de tu pelota, no sus físicas. Puedes equipar las que ya compraste.", 14));
+    l->addWidget(crearTexto(QString("¿Te faltan monedas? Entra al <b>Modo libre</b> desde el mapa. Gabs te enseñará a entrenar y ganar %1 EuroDolares por simulación completada.").arg(Config::LIBRE_EURODOLARES_POR_ESCENARIO), 14));
     l->addStretch();
     return pagina;
 }
@@ -341,7 +373,7 @@ void TutorialScreen::mostrarPagina(int indice)
 
     // La primera pagina no lleva titulo: ya empieza con el saludo de Isa
     static const char *titulos[TOTAL_PAGINAS] = {
-        "", "Lo básico", "Los ladrillos", "Power-ups", "EuroDolares"
+        "", "Lo básico", "Los ladrillos", "Power-ups", "EuroDolares", "La tienda de Pops"
     };
     lblTitulo->setText(titulos[indice]);
     lblTitulo->setVisible(indice != 0);

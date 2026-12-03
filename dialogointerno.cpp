@@ -1,3 +1,4 @@
+#include "skinboton.h"
 #include "dialogointerno.h"
 #include <QHBoxLayout>
 #include <QPainter>
@@ -94,6 +95,7 @@ void DialogoInterno::construirInterfaz()
     layout->addWidget(lblError);
 
     btnCancelar = new QPushButton(tarjeta);
+    SkinBoton::aplicarRegreso(btnCancelar);
     btnCancelar->setObjectName("cancelar");
     btnCancelar->setCursor(Qt::PointingHandCursor);
     btnAceptar = new QPushButton(tarjeta);
@@ -124,6 +126,7 @@ void DialogoInterno::prepararVentana(const QString &titulo, bool peligro)
     // La propiedad "peligro" activa los colores rosados del stylesheet
     tarjeta->setProperty("peligro", peligro);
     btnAceptar->setProperty("peligro", peligro);
+    btnAceptar->setStyleSheet(peligro ? QString() : SkinBoton::estilo());
     auto refrescarEstilo = [](QWidget *w) {       // vuelve a leer el stylesheet con la propiedad nueva
         w->style()->unpolish(w);
         w->style()->polish(w);

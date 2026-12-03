@@ -4,6 +4,7 @@
 #include <QColor>
 #include <QPainter>
 #include <QLabel>
+#include <QTimer>
 
 namespace {
     // >>> REPISA DE TECLAS DEV: tecla que pasa el nivel al instante en modo desarrollador
@@ -83,9 +84,61 @@ pruebaMotor::pruebaMotor(QWidget *parent)
     connect(motor, &MotorJuego::vidasCambiaron, this, &pruebaMotor::actualizarVidas);
     connect(motor, &MotorJuego::puntosCambiaron, this, &pruebaMotor::actualizarPuntos);
 
+    // Anuncio de evento: ocupa toda la vista al empezar, luego queda un contador.
+    lblLluvia = new QLabel(viewport());
+    lblLluvia->setAlignment(Qt::AlignCenter);
+    lblLluvia->setAttribute(Qt::WA_TransparentForMouseEvents);
+    lblLluvia->hide();
+    connect(motor, &MotorJuego::lluviaPowerUps, this, [this](int segundos, bool anuncio) {
+        if (segundos <= 0) { lblLluvia->hide(); return; }
+        if (anuncio) {
+            lblLluvia->setGeometry(viewport()->rect());
+            lblLluvia->setStyleSheet("QLabel { color: #fff3a0; background-color: rgba(9, 15, 42, 85);"
+                                    " font-size: 48px; font-weight: 900; border: none; }");
+            lblLluvia->setText("LLUVIA DE POWER UPS");
+        } else {
+            lblLluvia->setGeometry((viewport()->width() - 340) / 2, 565, 340, 32);
+            lblLluvia->setStyleSheet("QLabel { color: #fff3a0; background-color: rgba(9, 15, 42, 180);"
+                                    " font-size: 18px; font-weight: bold; border: 1px solid #ffd24a; border-radius: 6px; }");
+            lblLluvia->setText(QString("LLUVIA DE POWER UPS  |  %1 s").arg(segundos));
+        }
+        lblLluvia->show();
+        lblLluvia->raise();
+    });
+
+    // Capa roja sobre toda la vista (incluido el HUD), sin bloquear controles.
+    flashVida = new QLabel(viewport());
+    flashVida->setAttribute(Qt::WA_TransparentForMouseEvents);
+    flashVida->hide();
+    animacionFlash = new QVariantAnimation(this);
+    animacionFlash->setDuration(300);
+    animacionFlash->setStartValue(85);
+    animacionFlash->setEndValue(0);
+    connect(animacionFlash, &QVariantAnimation::valueChanged, this, [this](const QVariant &valor) {
+        flashVida->setStyleSheet(QString("background-color: rgba(255, 0, 0, %1); border: none;")
+                                 .arg(valor.toInt()));
+    });
+    connect(animacionFlash, &QVariantAnimation::finished, flashVida, &QLabel::hide);
+    connect(motor, &MotorJuego::pelotaPerdida, this, &pruebaMotor::mostrarFlashVida);
+
     // El motor avisa el resultado y la vista lo reenvia hacia main.cpp
     connect(motor, &MotorJuego::nivelGanado, this, &pruebaMotor::nivelGanado);
-    connect(motor, &MotorJuego::nivelPerdido, this, &pruebaMotor::nivelPerdido);
+    connect(motor, &MotorJuego::nivelPerdido, this,
+            [this](int nivel, RazonDerrota razon, int bloquesFaltantes, int puntos) {
+        if (razon != RazonDerrota::SinVidas) {
+            limpiarFlashVida();
+            emit nivelPerdido(nivel, razon, bloquesFaltantes, puntos);
+            return;
+        }
+        // El motor ya se detuvo; dejar ver el ultimo destello antes de Game Over.
+        const unsigned int partida = generacionPartida;
+        QTimer::singleShot(animacionFlash->duration(), this,
+                           [this, partida, nivel, razon, bloquesFaltantes, puntos]() {
+            if (partida != generacionPartida) return;
+            limpiarFlashVida();
+            emit nivelPerdido(nivel, razon, bloquesFaltantes, puntos);
+        });
+    });
     connect(motor, &MotorJuego::escenarioLibreCompletado, this, &pruebaMotor::escenarioLibreCompletado);
 }
 
@@ -94,7 +147,23 @@ pruebaMotor::~pruebaMotor() {
     motor = nullptr;
 }
 
+void pruebaMotor::mostrarFlashVida() {
+    animacionFlash->stop();
+    flashVida->setGeometry(viewport()->rect());
+    flashVida->setStyleSheet("background-color: rgba(255, 0, 0, 85); border: none;");
+    flashVida->raise();
+    flashVida->show();
+    animacionFlash->start();
+}
+
+void pruebaMotor::limpiarFlashVida() {
+    animacionFlash->stop();
+    flashVida->hide();
+}
+
 void pruebaMotor::iniciar(int nivel, bool libre, int rachaActual) {
+    ++generacionPartida;
+    limpiarFlashVida();
     nivelActual = nivel;
     modoLibre = libre;
     racha = rachaActual;
@@ -103,15 +172,20 @@ void pruebaMotor::iniciar(int nivel, bool libre, int rachaActual) {
     lblRacha->adjustSize();
     cargarFondoNivel(nivel, libre);
     ocultarPausa();                      // por si se reinicia desde el menu de pausa
-    lblNivel->setText(QString("Nivel %1 \u2022 %2").arg(nivel).arg(nombreDeNivel(nivel)));
+    lblNivel->setText(libre ? QString("Ronda %1").arg(racha + 1)
+                            : QString("Nivel %1 \u2022 %2").arg(nivel).arg(nombreDeNivel(nivel)));
     lblNivel->adjustSize();
-    motor->iniciar(nivel, libre);        // deja el nivel armado pero quieto
+    motor->iniciar(nivel, libre, racha);        // deja el nivel armado pero quieto
 
     const QString titulo = libre ? QString("Modo libre \u2022 Racha %1\n").arg(racha) : QString();
     lblInicio->setText(QString("<div align='center'><span style='font-size:22px; color:#ffd24a;'>"
                                "%4Nivel %1 \u2022 %2</span><br>%3</div>")
                            .arg(nivel).arg(nombreDeNivel(nivel)).arg(QString::fromUtf8(TEXTO_INICIO))
                            .arg(titulo.trimmed().isEmpty() ? QString() : titulo.trimmed() + "<br>"));
+    if (libre) {
+        lblInicio->setText(QString("<div align='center'><span style='font-size:22px; color:#ffd24a;'>Modo libre<br>Ronda %1</span><br>%2</div>")
+                           .arg(racha + 1).arg(QString::fromUtf8(TEXTO_INICIO)));
+    }
     lblInicio->show();
     lblInicio->raise();
     setFocus();
@@ -228,6 +302,8 @@ void pruebaMotor::alReiniciar() {
 
 // Al salir a mitad de partida se detiene el motor (si no, seguiria corriendo de fondo).
 void pruebaMotor::alSalir() {
+    ++generacionPartida;
+    limpiarFlashVida();
     ocultarPausa();
     lblInicio->hide();
     motor->detener();

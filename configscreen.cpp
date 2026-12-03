@@ -1,3 +1,4 @@
+#include "skinboton.h"
 #include "configscreen.h"
 #include "configjuego.h"
 #include <QFrame>
@@ -91,6 +92,7 @@ void ConfigScreen::construirInterfaz()
     ponerSombra(lblTitulo);
 
     btnSilenciarTodo = new QPushButton(columna);
+    SkinBoton::aplicar(btnSilenciarTodo, true);
     btnSilenciarTodo->setObjectName("silenciarTodo");
     btnSilenciarTodo->setCheckable(true);
     btnSilenciarTodo->setCursor(Qt::PointingHandCursor);
@@ -152,6 +154,7 @@ void ConfigScreen::construirInterfaz()
     layoutFilas->addStretch();
 
     btnVolver = new QPushButton("Volver al menú", columna);
+    SkinBoton::aplicarRegreso(btnVolver);
     btnVolver->setObjectName("volver");
     btnVolver->setFixedHeight(46);
     btnVolver->setCursor(Qt::PointingHandCursor);
@@ -199,6 +202,7 @@ QPushButton* ConfigScreen::crearFila(const QString &titulo, const QString &descr
 {
     QPushButton *fila = new QPushButton(contenido);
     fila->setObjectName(peligro ? "filaPeligro" : "fila");
+    if (!peligro) SkinBoton::aplicar(fila);
     fila->setFixedHeight(ALTO_FILA);
     fila->setCursor(Qt::PointingHandCursor);
 
@@ -247,6 +251,7 @@ QWidget* ConfigScreen::crearFilaVolumen(const QString &titulo, QSlider **slider,
     lblT->setObjectName("filaTitulo");
 
     *btnSilencio = new QPushButton("Silenciar", fila);
+    SkinBoton::aplicar(*btnSilencio, true);
     (*btnSilencio)->setObjectName("silencio");
     (*btnSilencio)->setCheckable(true);
     (*btnSilencio)->setCursor(Qt::PointingHandCursor);

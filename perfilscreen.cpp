@@ -1,3 +1,4 @@
+#include "skinboton.h"
 #include "perfilscreen.h"
 #include <QFrame>
 #include <QHBoxLayout>
@@ -35,8 +36,6 @@ void PerfilScreen::construirInterfaz()
         "QPushButton { background-color: #7a3cff; color: white; border: none;"
         "  border-radius: 8px; font-size: 15px; font-weight: bold; }"
         "QPushButton:hover { background-color: #9a63ff; }"
-        "QPushButton#bolas { background-color: #d62d75; }"
-        "QPushButton#bolas:hover { background-color: #ff3c8e; }"
         "QPushButton#volver { background-color: rgba(27, 33, 80, 220); border: 1px solid #2a3280; }"
         "QPushButton#volver:hover { border: 1px solid #00e5ff; }"
         );
@@ -65,9 +64,12 @@ void PerfilScreen::construirInterfaz()
 
     // ---- Botones (dentro de la misma tarjeta) ----
     btnUsuario = new QPushButton("Cambiar usuario", tarjeta);
+    SkinBoton::aplicar(btnUsuario);
     btnBolas = new QPushButton("Apariencia de las bolas", tarjeta);
     btnBolas->setObjectName("bolas");
+    SkinBoton::aplicar(btnBolas);
     btnVolver = new QPushButton("Volver al menú", tarjeta);
+    SkinBoton::aplicarRegreso(btnVolver);
     btnVolver->setObjectName("volver");
     QPushButton *botones[3] = { btnUsuario, btnBolas, btnVolver };
     for (int i = 0; i < 3; ++i) {

@@ -119,6 +119,11 @@ constexpr const char* EURODOLARES_NOMBRE     = "EuroDolares";
 // MODO LIBRE (boton del mapa): partida sin fin, vidas y tiempo infinitos, para farmear.
 // Cada escenario completado en racha suma esta cantidad.
 constexpr int         LIBRE_EURODOLARES_POR_ESCENARIO = 50;
+// >>> REPISA DE MIGRACION: version del formato de datos del usuario (columna 12 de usuarios.txt).
+// Los usuarios guardados con una version menor reciben UNA sola vez, al abrir el juego, los EuroDolares
+// de los premios actuales de todos los niveles que ya tenian completados (ver GestorUsuarios::migrarDatos).
+// Para volver a dar un bono retroactivo en el futuro: subir este numero y ajustar migrarDatos().
+constexpr int         VERSION_DATOS = 2;
 
 // ---- Controles de la paleta (se elige en Configuracion, por usuario) ----
 constexpr int ESQUEMA_FLECHAS = 0;     // flechas izquierda / derecha
@@ -126,6 +131,10 @@ constexpr int ESQUEMA_WASD    = 1;     // teclas A / D
 
 // ---- Audio ----
 constexpr bool AUDIO_HABILITADO = true;   // false: el juego no reproduce musica (sin tocar nada mas)
+// true: el audio escribe mensajes "[Audio] ..." en la ventana "Salida de la aplicacion" de Qt Creator
+// (que carpeta de sounds encontro, que cancion carga, errores del reproductor, dispositivo de salida).
+// Es lo primero que hay que mirar si "no suena nada". Los ERRORES siempre se escriben, esto solo agrega el detalle.
+constexpr bool AUDIO_DEPURAR = true;
 
 // ---- Idioma (por ahora solo se elige en Configuracion; el juego aun no se traduce) ----
 constexpr int IDIOMA_ESPANOL = 0;
@@ -395,6 +404,44 @@ inline char celdaDeMapa(int nivel, int fila, int columna)
         }
     }
     return linea ? linea[columna] : '.';
+}
+
+// Modo libre: la dificultad depende de la racha, no de la campaña.
+// Racha 0 = ronda 1. Los topes mantienen la fisica dentro de velocidades jugables.
+inline DatosNivel datosLibre(int racha)
+{
+    const int etapa = racha < 0 ? 0 : (racha > 20 ? 20 : racha);
+    DatosNivel d = datosNivel(NIVEL_2);
+    d.filas = etapa == 0 ? 7 : (etapa < 3 ? 8 : 9);
+    d.velocidadPelota = 7.0 + 0.25 * etapa;
+    d.velocidadMaxima = 13.0;
+    d.aceleracion = etapa >= 4 ? 1.04 : 1.0;
+    d.velocidadFilas = etapa >= 4 ? 0.8 + 0.07 * etapa : 0.0;
+    d.pesoMultipelota = etapa >= 4 ? 4 : 0;
+    return d;
+}
+
+inline bool filaMovilLibre(int racha, int fila)
+{
+    return racha >= 4 && (fila == 1 || (racha >= 6 && fila == 5));
+}
+
+// Patron reproducible por ronda: no usa contenedores ni cambia al reintentar.
+inline char celdaLibre(int racha, int fila, int columna)
+{
+    const int etapa = racha < 0 ? 0 : (racha > 20 ? 20 : racha);
+    const bool movil = filaMovilLibre(racha, fila);
+    if (movil && (columna == 0 || columna == 11)) return '.';
+    // Obstaculos aislados, nunca una pared cerrada ni una fila movil.
+    if (etapa >= 3 && !movil && (fila == 2 || (etapa >= 7 && fila == 6))
+        && (columna == 2 || columna == 9 || (etapa >= 10 && columna == 5))) return 'X';
+    const int valor = (fila * 37 + columna * 19 + (racha % 100) * 23) % 100;
+    if (etapa >= 5 && valor < 5) return 'E';
+    const int limiteBlindado = etapa < 2 ? 0 : 10 + 2 * etapa;
+    const int limiteReforzado = etapa == 0 ? 0 : 20 + etapa;
+    if (valor < limiteBlindado) return 'B';
+    if (valor < limiteBlindado + limiteReforzado) return 'R';
+    return 'N';
 }
 
 // Cuantos ladrillos hay que romper para ganar el nivel (todos menos los indestructibles 'X')

@@ -6,6 +6,7 @@
 #include <QGraphicsLineItem>
 #include <QPen>
 #include <QTimer>
+#include <QRandomGenerator>
 
 MotorJuego::MotorJuego(QObject *parent) : QObject(parent),
     escena(nullptr), timer(nullptr), paleta(nullptr), pelota(nullptr),
@@ -18,7 +19,7 @@ MotorJuego::MotorJuego(QObject *parent) : QObject(parent),
     velocidadInicial(Config::PELOTA_VELOCIDAD), velocidadActual(Config::PELOTA_VELOCIDAD),
     velocidadMaxima(0), aceleracion(1.0), ultimaAceleracionS(0),
     pausado(false), msPausados(0), inicioPausaMs(0), modoDev(false),
-    modoLibre(false), segundosLibre(0),
+    modoLibre(false), segundosLibre(0), rachaLibre(0),
     nivelActual(Config::NIVEL_1), vidas(0), puntos(0),
     tiempoLimiteS(0), ultimoSegundo(0), enJuego(false), esperandoInicio(false)
 {
@@ -80,7 +81,8 @@ MotorJuego::~MotorJuego()
 // Para un tipo nuevo de ladrillo: una letra mas en este switch (y en bloque.cpp).
 TipoBloque MotorJuego::tipoParaCelda(int fila, int columna, int nivel) const
 {
-    switch (Config::celdaDeMapa(nivel, fila, columna)) {
+    switch (modoLibre ? Config::celdaLibre(rachaLibre, fila, columna)
+                      : Config::celdaDeMapa(nivel, fila, columna)) {
     case 'R': return TipoBloque::Reforzado;        // 2 golpes
     case 'B': return TipoBloque::Blindado;         // 3 golpes
     case 'X': return TipoBloque::Indestructible;   // metal
@@ -93,13 +95,15 @@ TipoBloque MotorJuego::tipoParaCelda(int fila, int columna, int nivel) const
 // Un '.' en el dibujo = esa celda no lleva ladrillo.
 bool MotorJuego::celdaVacia(int fila, int columna, int nivel) const
 {
-    return Config::celdaDeMapa(nivel, fila, columna) == '.';
+    return (modoLibre ? Config::celdaLibre(rachaLibre, fila, columna)
+                      : Config::celdaDeMapa(nivel, fila, columna)) == '.';
 }
 
 // Las filas moviles se marcan con '1' en MOVIL_NIVEL_x (configjuego.h).
 bool MotorJuego::filaMovil(int fila, int nivel) const
 {
-    return Config::filaEsMovil(nivel, fila);
+    return modoLibre ? Config::filaMovilLibre(rachaLibre, fila)
+                     : Config::filaEsMovil(nivel, fila);
 }
 
 // Arma la matriz de ladrillos del nivel pedido (punteros dobles).
@@ -107,7 +111,7 @@ void MotorJuego::crearNivel(int nivel)
 {
     liberarBloques();
 
-    Config::DatosNivel datos = Config::datosNivel(nivel);
+    Config::DatosNivel datos = modoLibre ? Config::datosLibre(rachaLibre) : Config::datosNivel(nivel);
     filas = datos.filas;
     columnas = datos.columnas;
     anchoBloque = Config::anchoBloque(columnas);
@@ -240,9 +244,12 @@ qint64 MotorJuego::ahoraMs() const
 // ============================================================
 
 // Prepara todo desde cero: sirve para empezar, reintentar y repetir un nivel.
-void MotorJuego::iniciar(int nivel, bool libre)
+void MotorJuego::iniciar(int nivel, bool libre, int racha)
 {
-    Config::DatosNivel datos = Config::datosNivel(nivel);
+    acumularTiempoLibre();
+    ocultarEventoLibre();
+    rachaLibre = libre ? qMax(0, racha) : 0;
+    Config::DatosNivel datos = libre ? Config::datosLibre(rachaLibre) : Config::datosNivel(nivel);
 
     modoLibre = libre;
     segundosLibre = 0;
@@ -299,6 +306,8 @@ void MotorJuego::comenzar()
 
 void MotorJuego::detener()
 {
+    acumularTiempoLibre();
+    ocultarEventoLibre();
     enJuego = false;
     pausado = false;
     esperandoInicio = false;
@@ -348,6 +357,68 @@ void MotorJuego::reiniciarPelota()
     pelota->reiniciar(Config::PELOTA_INICIO_X, Config::PELOTA_INICIO_Y);
 }
 
+// Reaparece sobre la posicion ACTUAL de la paleta y sale hacia arriba.
+void MotorJuego::relanzarDesdePaleta()
+{
+    const QRectF rectPaleta = paleta->rect();
+    const double x = rectPaleta.center().x() - Config::PELOTA_DIAMETRO / 2.0;
+    const double y = rectPaleta.top() - (Config::PELOTA_DIAMETRO +
+                                        Config::PELOTA_DIAMETRO_VISUAL) / 2.0 - 1.0;
+    pelota->reiniciar(x, y);
+}
+
+// Los eventos usan tiempo acumulado de la sesion, no el reloj de cada ronda.
+void MotorJuego::acumularTiempoLibre()
+{
+    if (modoLibre && enJuego && reloj.isValid()) {
+        const qint64 finReloj = pausado ? inicioPausaMs : reloj.elapsed();
+        msLibreAcumulados += qMax<qint64>(0, finReloj - msPausados);
+    }
+}
+
+void MotorJuego::nuevaSesionLibre()
+{
+    detener();
+    msLibreAcumulados = 0;
+    eventosLibre = EventosLibre{};
+}
+
+void MotorJuego::ocultarEventoLibre()
+{
+    lluviaSegundos = 0;
+    lluviaAnuncio = false;
+    emit lluviaPowerUps(0, false);
+}
+
+void MotorJuego::actualizarEventosLibre()
+{
+    if (!modoLibre) return;
+    auto *azar = QRandomGenerator::global();
+    const auto estado = eventosLibre.actualizar(msLibreAcumulados + ahoraMs(),
+        rachaLibre == 0, [azar]() { return azar->bounded(100); });
+    if (estado.segundosRestantes != lluviaSegundos || estado.anuncio != lluviaAnuncio) {
+        lluviaSegundos = estado.segundosRestantes;
+        lluviaAnuncio = estado.anuncio;
+        emit lluviaPowerUps(lluviaSegundos, lluviaAnuncio);
+    }
+    if (!estado.oleada) return;
+    // Una capsula de cada tipo por oleada, en carriles y orden aleatorios.
+    // Se utiliza la lista enlazada existente; no se activan efectos sin atraparlos.
+    int tipos[CANTIDAD_POWERUPS];
+    for (int i = 0; i < CANTIDAD_POWERUPS; ++i) tipos[i] = i;
+    for (int i = CANTIDAD_POWERUPS - 1; i > 0; --i) {
+        const int j = azar->bounded(i + 1);
+        const int aux = tipos[i]; tipos[i] = tipos[j]; tipos[j] = aux;
+    }
+    const double carril = (Config::CAMPO_X_MAX - Config::CAMPO_X_MIN) / CANTIDAD_POWERUPS;
+    const double margen = Config::POWERUP_ANCHO / 2.0;
+    for (int i = 0; i < CANTIDAD_POWERUPS; ++i) {
+        const double x = Config::CAMPO_X_MIN + i * carril + margen
+                         + azar->generateDouble() * (carril - 2 * margen);
+        powerUps->soltar(static_cast<TipoPowerUp>(tipos[i]), x, Config::POWERUP_ALTO / 2.0);
+    }
+}
+
 // Un cuadro del juego: mover paleta, power-ups y pelotas, revisar choques y tiempo.
 void MotorJuego::actualizarFrame()
 {
@@ -357,6 +428,7 @@ void MotorJuego::actualizarFrame()
 
     paleta->actualizar();
     moverFilasMoviles();                 // nivel 3: filas de ladrillos que se desplazan
+    actualizarEventosLibre();
     powerUps->actualizar(paleta->rect(), ahoraMs());
 
     // Pelota original (hilo principal): si cae, se pierde una vida
@@ -668,7 +740,7 @@ void MotorJuego::perderVida()
     velocidadActual = velocidadInicial;
     pelota->setVelocidadBase(velocidadActual);
     ultimaAceleracionS = static_cast<int>(ahoraMs() / 1000);
-    reiniciarPelota();
+    relanzarDesdePaleta();
 }
 
 // Cuenta el tiempo real. Avisa una vez por segundo y pierde si llega a cero.

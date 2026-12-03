@@ -1,3 +1,4 @@
+#include "skinboton.h"
 #include "galeriascreen.h"
 #include "configjuego.h"
 #include "resultado.h"
@@ -95,12 +96,14 @@ GaleriaScreen::GaleriaScreen(QWidget *parent) : QWidget(parent)
     btnAnterior = new QPushButton("‹", this);
     btnAnterior->setGeometry(14, 200, 48, 60);
     btnAnterior->setStyleSheet(estiloFlecha());
+    SkinBoton::aplicarRegreso(btnAnterior);
     btnAnterior->setCursor(Qt::PointingHandCursor);
     btnAnterior->setFocusPolicy(Qt::NoFocus);
 
     btnSiguiente = new QPushButton("›", this);
     btnSiguiente->setGeometry(VENTANA_ANCHO - 62, 200, 48, 60);
     btnSiguiente->setStyleSheet(estiloFlecha());
+    SkinBoton::aplicar(btnSiguiente);
     btnSiguiente->setCursor(Qt::PointingHandCursor);
     btnSiguiente->setFocusPolicy(Qt::NoFocus);
 
@@ -112,6 +115,8 @@ GaleriaScreen::GaleriaScreen(QWidget *parent) : QWidget(parent)
         "QPushButton { background-color: rgba(0, 0, 0, 220); color: white; border: 2px solid #ff3c8e;"
         "  border-radius: 8px; font-size: 14px; font-weight: bold; }"
         "QPushButton:hover { background-color: #ff3c8e; }");
+
+    SkinBoton::aplicarRegreso(btnVolver);
 
     connect(btnAnterior, &QPushButton::clicked, this, &GaleriaScreen::anterior);
     connect(btnSiguiente, &QPushButton::clicked, this, &GaleriaScreen::siguiente);

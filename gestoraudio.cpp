@@ -1,12 +1,31 @@
 #include "gestoraudio.h"
 #include "ajustessonido.h"
 #include "configjuego.h"
+#include <QAudioDevice>
 #include <QAudioOutput>
 #include <QCoreApplication>
+#include <QDebug>
 #include <QDir>
 #include <QFileInfo>
+#include <QMediaDevices>
 #include <QMediaPlayer>
 #include <QUrl>
+
+namespace {
+    // Mensaje de detalle: solo sale si Config::AUDIO_DEPURAR es true.
+    void infoAudio(const QString &texto)
+    {
+        if (Config::AUDIO_DEPURAR) {
+            qInfo().noquote() << "[Audio]" << texto;
+        }
+    }
+
+    // Problema: SIEMPRE sale (para que "no suena" nunca sea un misterio).
+    void avisoAudio(const QString &texto)
+    {
+        qWarning().noquote() << "[Audio]" << texto;
+    }
+}
 
 // =====================================================================
 //  ReproductorMusica (corre en el hilo de audio)
@@ -31,7 +50,22 @@ ReproductorMusica::DatosLista ReproductorMusica::pistasDeLista(ListaMusica lista
     return { 0, { Pista::TheRain } };
 }
 
-// Busca el mp3 junto al ejecutable (carpeta sounds/ que CMake copia al compilar).
+// >>> REPISA DE CARPETAS: donde se busca la carpeta sounds/, en este orden (gana la primera que tenga el mp3).
+// Para agregar otro lugar: una linea mas en la lista.
+QStringList ReproductorMusica::carpetasDeSonidos()
+{
+    const QString exe = QCoreApplication::applicationDirPath();
+    QStringList carpetas;
+    carpetas << exe + "/sounds"                         // copia que CMake deja junto al ejecutable al compilar
+             << exe + "/../sounds"
+             << QDir::currentPath() + "/sounds";        // la carpeta desde donde se lanzo el juego
+#ifdef RUTA_SONIDOS_FUENTE
+    carpetas << QString::fromUtf8(RUTA_SONIDOS_FUENTE); // respaldo: la carpeta sounds del proyecto (la pone CMakeLists.txt)
+#endif
+    return carpetas;
+}
+
+// Busca el mp3 en las carpetas de carpetasDeSonidos(). Si no esta en ninguna devuelve "" (y lo avisa).
 QString ReproductorMusica::rutaDePista(Pista pista)
 {
     QString archivo;
@@ -43,15 +77,15 @@ QString ReproductorMusica::rutaDePista(Pista pista)
     case Pista::UniqueByDesign:               archivo = "Unique by Design.mp3"; break;
     }
 
-    const QString junto = QCoreApplication::applicationDirPath() + "/sounds/" + archivo;
-    if (QFileInfo::exists(junto)) {
-        return junto;
+    const QStringList carpetas = carpetasDeSonidos();
+    for (const QString &carpeta : carpetas) {
+        const QString ruta = QDir::cleanPath(carpeta + "/" + archivo);
+        if (QFileInfo::exists(ruta)) {
+            return ruta;
+        }
     }
-    const QString arriba = QCoreApplication::applicationDirPath() + "/../sounds/" + archivo;
-    if (QFileInfo::exists(arriba)) {
-        return QDir::cleanPath(arriba);
-    }
-    return junto;
+    avisoAudio("No encuentro \"" + archivo + "\". Busque en: " + carpetas.join("  |  "));
+    return QString();
 }
 
 // Se ejecuta apenas arranca el hilo: el reproductor se crea AQUI para que pertenezca a este hilo.
@@ -64,6 +98,14 @@ void ReproductorMusica::iniciar()
     salida->setMuted(silenciadoActual);
     connect(reproductor, &QMediaPlayer::mediaStatusChanged, this,
             [this](QMediaPlayer::MediaStatus estado) { alCambiarEstado(static_cast<int>(estado)); });
+    connect(reproductor, &QMediaPlayer::errorOccurred, this,
+            [](QMediaPlayer::Error, const QString &texto) { avisoAudio("Error del reproductor: " + texto); });
+
+    if (salida->device().isNull()) {
+        avisoAudio("Windows no tiene un dispositivo de salida de audio por defecto (bocinas/audifonos).");
+    } else {
+        infoAudio("Dispositivo de salida: " + salida->device().description());
+    }
 }
 
 void ReproductorMusica::reproducirLista(int lista)
@@ -90,9 +132,10 @@ void ReproductorMusica::cargarYReproducir()
         return;
     }
     const QString ruta = rutaDePista(datos.pistas[indice]);
-    if (!QFileInfo::exists(ruta)) {
-        return;                                  // sin archivo no hay musica (pero el juego sigue)
+    if (ruta.isEmpty()) {
+        return;                                  // sin archivo no hay musica (pero el juego sigue; rutaDePista() ya lo aviso)
     }
+    infoAudio("Cargando " + ruta + (habilitado ? "" : "  (audio deshabilitado: no va a sonar)"));
 
     // Una sola cancion: se repite sola. Varias: al terminar, alCambiarEstado() pone la siguiente.
     reproductor->setLoops(datos.cantidad == 1 ? QMediaPlayer::Infinite : 1);
@@ -105,7 +148,12 @@ void ReproductorMusica::cargarYReproducir()
 // Cuando una cancion termina (EndOfMedia), pasa a la siguiente de la lista (y vuelve a la primera).
 void ReproductorMusica::alCambiarEstado(int estado)
 {
-    if (static_cast<QMediaPlayer::MediaStatus>(estado) != QMediaPlayer::EndOfMedia) {
+    const QMediaPlayer::MediaStatus estadoMedia = static_cast<QMediaPlayer::MediaStatus>(estado);
+    if (estadoMedia == QMediaPlayer::InvalidMedia) {
+        avisoAudio("Qt no pudo abrir/decodificar este archivo: " + reproductor->source().toLocalFile());
+        return;
+    }
+    if (estadoMedia != QMediaPlayer::EndOfMedia) {
         return;
     }
     const DatosLista datos = pistasDeLista(listaActual);
@@ -170,6 +218,10 @@ GestorAudio::GestorAudio(QObject *parent)
     : QObject(parent), hiloAudio(new QThread(this)), trabajador(new ReproductorMusica),
       ajustes(nullptr), listaPedida(ListaMusica::Ninguna), habilitado(false)
 {
+    // Se despierta aqui, en el hilo principal, el sistema de dispositivos de audio de Qt: si su primer uso
+    // ocurriera dentro del hilo secundario, en algunas plataformas la salida de audio queda sin sonido.
+    (void)QMediaDevices::defaultAudioOutput();
+
     // El trabajador se mueve al hilo: desde ahora sus slots corren alli.
     trabajador->moveToThread(hiloAudio);
     connect(hiloAudio, &QThread::started, trabajador, &ReproductorMusica::iniciar);

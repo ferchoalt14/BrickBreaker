@@ -15,6 +15,7 @@
 #include "estructuras.h"
 #include "hilofisicas.h"
 #include "resultado.h"
+#include "eventoslibre.h"
 
 // Coordina las piezas: la escena, la paleta, la pelota y la matriz de ladrillos.
 // Cada pieza vive en su propia clase; aqui se deciden las REGLAS de la partida
@@ -75,6 +76,14 @@ private:
     // Modo libre: vidas y tiempo infinitos; al limpiar el escenario se avisa en vez de ganar
     bool modoLibre;
     int segundosLibre;
+    int rachaLibre;
+    EventosLibre eventosLibre;
+    qint64 msLibreAcumulados = 0;
+    int lluviaSegundos = 0;
+    bool lluviaAnuncio = false;
+    void actualizarEventosLibre();
+    void ocultarEventoLibre();
+    void acumularTiempoLibre();
 
     // Estado de la partida
     int nivelActual;
@@ -109,6 +118,7 @@ private:
     Pelota* buscarExtra(int id) const;
     void quitarExtra(Pelota *objetivo);
     void reiniciarPelota();
+    void relanzarDesdePaleta();
     void sumarPuntos(int cantidad);
     void perderVida();
     void revisarTiempo();
@@ -140,6 +150,7 @@ signals:
     // puntos = puntaje FINAL (ladrillos + bono de tiempo + bono de vidas); estrellas de 1 a 3
     void nivelGanado(int nivel, int puntos, int tiempoUsadoS, int estrellas, int bonoTiempo, int bonoVidas);
     void nivelPerdido(int nivel, RazonDerrota razon, int bloquesFaltantes, int puntos);
+    void lluviaPowerUps(int segundos, bool anuncio);
     void escenarioLibreCompletado(int nivel);      // solo en modo libre
 
 public:
@@ -157,7 +168,8 @@ public:
 
     void setModoDev(bool activo) { modoDev = activo; }
     void forzarVictoria();         // solo modo desarrollador (tecla P): gana el nivel al instante
-    void iniciar(int nivel, bool libre = false);
+    void iniciar(int nivel, bool libre = false, int racha = 0);
+    void nuevaSesionLibre();
     bool esModoLibre() const { return modoLibre; }
     void detener();
     void pausar();             // congela pelotas, ladrillos, power-ups y cronometro

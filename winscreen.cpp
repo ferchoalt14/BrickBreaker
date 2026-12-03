@@ -1,3 +1,4 @@
+#include "skinboton.h"
 #include "winscreen.h"
 #include "resultado.h"
 #include "configjuego.h"
@@ -83,9 +84,12 @@ void WinScreen::construirInterfaz()
     connect(timerPremio, &QTimer::timeout, this, &WinScreen::avanzarPremio);
 
     btnSiguiente = new QPushButton("Siguiente nivel", this);
+    SkinBoton::aplicar(btnSiguiente);
     btnRepetir = new QPushButton("Repetir nivel", this);
+    SkinBoton::aplicar(btnRepetir);
     btnRepetir->setObjectName("secundario");
     btnMapa = new QPushButton("Volver al mapa", this);
+    SkinBoton::aplicarRegreso(btnMapa);
     btnMapa->setObjectName("secundario");
 
     btnSiguiente->setGeometry(105, 550, 190, 46);

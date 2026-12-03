@@ -1,3 +1,4 @@
+#include "skinboton.h"
 #include "bolasscreen.h"
 #include "gestorusuarios.h"
 #include "configjuego.h"
@@ -226,7 +227,12 @@ protected:
         // Estado que pone BolasScreen::refrescarCasillas: 0 = sin comprar, 1 = tuya, 2 = en uso, 3 = libre (modo dev)
         const int estado = property("estado").toInt();
 
-        p.fillRect(r, QColor(8, 6, 16, 236));
+        static const QPixmap skinNormal(":/images/boton.png");
+        static const QPixmap skinHover(":/images/boton.png");
+        static const QPixmap skinPressed(":/images/boton.png");
+        const QPixmap &skin = isDown() ? skinPressed : (encima ? skinHover : skinNormal);
+        if (skin.isNull()) p.fillRect(r, QColor(8, 6, 16, 236));
+        else p.drawPixmap(r, skin);
         if (encima) {                                           // neon encendido
             p.setPen(QPen(QColor(255, 43, 214, 80), 4));
             p.drawRect(r.adjusted(-1, -1, 1, 1));
@@ -363,7 +369,7 @@ void BolasScreen::construirInterfaz()
     panel = new PanelChapa(this);
     panel->setGeometry(262, 296, 548, 264);
 
-    lblTituloPanel = new QLabel("STOCK // SIN FACTURA", panel);
+    lblTituloPanel = new QLabel("STOCK", panel);
     lblTituloPanel->setObjectName("tituloPanel");
     lblTituloPanel->setGeometry(18, 9, 300, 24);
     auto *brillo = new QGraphicsDropShadowEffect(lblTituloPanel);     // el neon del titulo
@@ -378,6 +384,7 @@ void BolasScreen::construirInterfaz()
     lblContador->setGeometry(400, 9, 138, 24);
 
     btnAtras = new QPushButton("< VOLVER AL STOCK", panel);
+    SkinBoton::aplicarRegreso(btnAtras);
     btnAtras->setObjectName("atras");
     btnAtras->setGeometry(14, 8, 172, 26);
     btnAtras->setCursor(Qt::PointingHandCursor);
@@ -413,6 +420,7 @@ void BolasScreen::construirInterfaz()
     connect(timerCharla, &QTimer::timeout, this, &BolasScreen::soltarCharla);
 
     btnVolver = new QPushButton("< VOLVER AL PERFIL", this);
+    SkinBoton::aplicarRegreso(btnVolver);
     btnVolver->setObjectName("volver");
     btnVolver->setFixedSize(230, 38);
     btnVolver->move(421, 572);
@@ -488,6 +496,7 @@ void BolasScreen::construirFicha(QFrame *panel)
     lblDescripcion->setGeometry(158, 58, 358, 82);
 
     btnComprar = new QPushButton("COMPRAR", fichaPagina);
+    SkinBoton::aplicar(btnComprar);
     btnComprar->setObjectName("comprar");
     btnComprar->setGeometry(158, 148, 358, 44);
     btnComprar->setCursor(Qt::PointingHandCursor);

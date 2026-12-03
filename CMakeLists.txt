@@ -13,15 +13,18 @@ qt_add_executable(BrickBreaker
     WIN32 MACOSX_BUNDLE
     main.cpp
     configjuego.h
+    eventoslibre.h
     bloque.h bloque.cpp
     paleta.h paleta.cpp
     pelota.h pelota.cpp
     skinbola.h skinbola.cpp
+    skinboton.h
     motorjuego.h motorjuego.cpp
     pruebamotor.h pruebamotor.cpp
     startscreen.h startscreen.cpp
     loginscreen.h loginscreen.cpp
     storyscreen.h storyscreen.cpp
+    libretutscreen.h libretutscreen.cpp
     menuscreen.h menuscreen.cpp
     mapscreen.h mapscreen.cpp
     winscreen.h winscreen.cpp
@@ -61,5 +64,11 @@ install(TARGETS BrickBreaker
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
-# Copia automatica de la carpeta sounds junto al ejecutable
-file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/sounds DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
+# Copia de la carpeta sounds junto al ejecutable en CADA compilacion (antes solo se copiaba al configurar,
+# asi que si se borraba la carpeta de build o cambiaba un mp3, la musica dejaba de encontrarse).
+add_custom_command(TARGET BrickBreaker POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/sounds" "$<TARGET_FILE_DIR:BrickBreaker>/sounds")
+
+# Respaldo: ruta absoluta de la carpeta sounds del proyecto (el juego la usa si no encuentra la copia junto al ejecutable)
+target_compile_definitions(BrickBreaker PRIVATE RUTA_SONIDOS_FUENTE="${CMAKE_CURRENT_SOURCE_DIR}/sounds")

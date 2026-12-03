@@ -15,11 +15,13 @@ private:
     QString nombre;
     QString hashClave;
     bool historiaVista;
+    bool introLibreVista = false;
     int nivelesCompletados;     // mayor nivel superado (0 = ninguno)
     int euroDolares;            // moneda del juego (para la futura tienda de cosmeticos)
     int esquemaControles;       // Config::ESQUEMA_FLECHAS o ESQUEMA_WASD
     unsigned bolasCompradas;    // mascara de bits: el bit N = tiene la bola N (la basica siempre esta)
     int bolaEquipada;           // indice de la bola que usa en TODOS los niveles (0 = basica)
+    int versionDatos;           // version del formato guardado (Config::VERSION_DATOS); sirve para migrar cuentas viejas
     int mejorPuntaje[Config::TOTAL_NIVELES];    // mejor puntaje por nivel (0 = sin registro)
     int mejorTiempoS[Config::TOTAL_NIVELES];    // mejor tiempo por nivel en segundos (0 = sin registro)
     int mejoresEstrellas[Config::TOTAL_NIVELES]; // mejores estrellas por nivel (0 = sin registro, maximo 3)
@@ -36,12 +38,16 @@ public:
     void setHashClave(const QString &h) { hashClave = h; }
     bool getHistoriaVista() const { return historiaVista; }
     void setHistoriaVista(bool v) { historiaVista = v; }
+    bool getIntroLibreVista() const { return introLibreVista; }
+    void setIntroLibreVista(bool v) { introLibreVista = v; }
     int getNivelesCompletados() const { return nivelesCompletados; }
     void setNivelesCompletados(int n) { nivelesCompletados = n; }
     int getEuroDolares() const { return euroDolares; }
     void setEuroDolares(int e) { euroDolares = e; }
     int getEsquemaControles() const { return esquemaControles; }
     void setEsquemaControles(int e) { esquemaControles = e; }
+    int getVersionDatos() const { return versionDatos; }
+    void setVersionDatos(int v) { versionDatos = v; }
 
     // Bolas (skins) de la tienda. La Basica es siempre suya y es la equipada por defecto.
     unsigned getBolasCompradas() const { return bolasCompradas; }

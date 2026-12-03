@@ -1,3 +1,4 @@
+#include "skinboton.h"
 #include "pausescreen.h"
 #include "resultado.h"
 #include <QFrame>
@@ -50,8 +51,11 @@ void PauseScreen::construirInterfaz()
     lblNivel->setWordWrap(true);
 
     btnContinuar = new QPushButton("Continuar", panel);
+    SkinBoton::aplicar(btnContinuar);
     btnReiniciar = new QPushButton("Reiniciar nivel", panel);
+    SkinBoton::aplicar(btnReiniciar);
     btnMapa = new QPushButton("Volver al mapa", panel);
+    SkinBoton::aplicarRegreso(btnMapa);
     btnMapa->setObjectName("secundario");
 
     QPushButton *botones[3] = { btnContinuar, btnReiniciar, btnMapa };

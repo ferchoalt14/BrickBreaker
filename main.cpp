@@ -3,6 +3,7 @@
 #include "startscreen.h"
 #include "loginscreen.h"
 #include "storyscreen.h"
+#include "libretutscreen.h"
 #include "menuscreen.h"
 #include "mapscreen.h"
 #include "winscreen.h"
@@ -55,7 +56,9 @@ int main(int argc, char *argv[]) {
     LoseScreen *loseScreen = new LoseScreen(&stack);
     EndingScreen *endingScreen = new EndingScreen(&stack);   // final del juego (al ganar el ultimo nivel)
 
+    auto *libreTut = new LibreTutScreen(&stack);
     stack.addWidget(startScreen);
+    stack.addWidget(libreTut);
     stack.addWidget(loginScreen);
     stack.addWidget(storyScreen);
     stack.addWidget(menuScreen);
@@ -77,7 +80,6 @@ int main(int argc, char *argv[]) {
     bool devModo = false;     // modo desarrollador (maniobra secreta en Configuracion)
     bool modoLibre = false;   // true mientras se juega el modo libre (boton del mapa)
     int rachaLibre = 0;       // escenarios completados seguidos en el modo libre
-    int indiceLibre = 0;      // posicion en el ciclo de escenarios del modo libre
 
     // ---- Atajos reutilizables (una funcion por accion) ----
 
@@ -113,19 +115,6 @@ int main(int argc, char *argv[]) {
         stack.setCurrentWidget(gameView);
         gameView->iniciar(nivel, libre, racha);
         gameView->setFocus();
-    };
-
-    // Escenarios del ciclo libre: del nivel 1 al mayor que el usuario tiene abierto
-    // (en modo desarrollador, todos los disponibles).
-    auto nivelesLibres = [&]() {
-        int tope = gestor.nivelesCompletados(usuarioActual) + 1;
-        if (Config::DEV_MODO_DISPONIBLE && devModo) {
-            tope = Config::NIVELES_DISPONIBLES;
-        }
-        if (tope > Config::NIVELES_DISPONIBLES) {
-            tope = Config::NIVELES_DISPONIBLES;
-        }
-        return tope < 1 ? 1 : tope;
     };
 
     // ---- Inicio y cuentas ----
@@ -268,22 +257,30 @@ int main(int argc, char *argv[]) {
     });
 
     // Modo libre: empieza en el nivel 1 con racha 0 y sigue en ciclo hasta salir por la pausa.
-    QObject::connect(mapScreen, &MapScreen::modoLibreClicked, [&]() {
+    auto iniciarLibre = [&]() {
         rachaLibre = 0;
-        indiceLibre = 0;
+        gameView->nuevaSesionLibre();
         jugarNivel(1, true, 0);
+    };
+    QObject::connect(mapScreen, &MapScreen::modoLibreClicked, [&]() {
+        if (gestor.introLibreVista(usuarioActual)) iniciarLibre();
+        else { libreTut->iniciar(); stack.setCurrentWidget(libreTut); }
+    });
+    QObject::connect(libreTut, &LibreTutScreen::terminada, [&]() {
+        gestor.marcarIntroLibreVista(usuarioActual);
+        iniciarLibre();
     });
 
     // Escenario del modo libre completado: +EuroDolares y se carga el siguiente del ciclo.
-    QObject::connect(gameView, &pruebaMotor::escenarioLibreCompletado, [&](int) {
+    QObject::connect(gameView, &pruebaMotor::escenarioLibreCompletado, gameView, [&](int) {
         const bool guardar = !(Config::DEV_MODO_DISPONIBLE && devModo) || Config::DEV_GUARDA_PROGRESO;
         if (guardar) {
             gestor.sumarEuroDolares(usuarioActual, Config::LIBRE_EURODOLARES_POR_ESCENARIO);
         }
         ++rachaLibre;
-        indiceLibre = (indiceLibre + 1) % nivelesLibres();
-        jugarNivel(indiceLibre + 1, true, rachaLibre);
-    });
+        // El nivel solo selecciona la musica; la racha controla el tablero.
+        jugarNivel(qMin(rachaLibre + 1, Config::NIVELES_DISPONIBLES), true, rachaLibre);
+    }, Qt::QueuedConnection);
 
     // ---- Partida ----
     // Menu de pausa (Escape): "Volver al mapa" y "Reiniciar nivel"

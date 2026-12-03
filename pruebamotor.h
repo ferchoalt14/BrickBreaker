@@ -7,6 +7,7 @@
 #include <QFocusEvent>
 #include <QLabel>
 #include <QPixmap>
+#include <QVariantAnimation>
 #include "motorjuego.h"
 #include "resultado.h"
 #include "pausescreen.h"
@@ -18,6 +19,13 @@ class pruebaMotor : public QGraphicsView
     Q_OBJECT
 private:
     MotorJuego *motor;
+
+    QLabel *flashVida;
+    QLabel *lblLluvia;
+    QVariantAnimation *animacionFlash;
+    unsigned int generacionPartida = 0; // invalida avisos de derrota pendientes
+    void mostrarFlashVida();
+    void limpiarFlashVida();
 
     QLabel *lblTimer;
     QLabel *lblVidas;
@@ -72,6 +80,7 @@ public:
     explicit pruebaMotor(QWidget *parent = nullptr);
     ~pruebaMotor() override;
     void iniciar(int nivel, bool libre = false, int rachaActual = 0);
+    void nuevaSesionLibre() { motor->nuevaSesionLibre(); }
 
     // Cual par de teclas mueve la paleta (se elige en Configuracion)
     void setEsquemaControles(int esquema) { esquemaControles = esquema; }

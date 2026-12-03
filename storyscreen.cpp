@@ -1,3 +1,4 @@
+#include "skinboton.h"
 #include "storyscreen.h"
 #include <QPainter>
 #include <QFrame>
@@ -73,8 +74,10 @@ void StoryScreen::construirInterfaz()
     lblPagina->setAlignment(Qt::AlignCenter);
 
     btnSaltar = new QPushButton("Saltar historia", panel);
+    SkinBoton::aplicarRegreso(btnSaltar);
     btnSaltar->setObjectName("saltar");
     btnSiguiente = new QPushButton(panel);
+    SkinBoton::aplicar(btnSiguiente);
 
     QHBoxLayout *botones = new QHBoxLayout();
     botones->addWidget(btnSaltar);

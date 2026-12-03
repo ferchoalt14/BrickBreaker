@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QThread>
 #include <QString>
+#include <QStringList>
 
 class QMediaPlayer;
 class QAudioOutput;
@@ -64,7 +65,8 @@ private:
         Pista pistas[4];
     };
     static DatosLista pistasDeLista(ListaMusica lista);
-    static QString rutaDePista(Pista pista);
+    static QStringList carpetasDeSonidos();      // donde se busca la carpeta sounds/ (ver REPISA DE CARPETAS)
+    static QString rutaDePista(Pista pista);     // ruta completa del mp3, o "" si no se encontro
     void cargarYReproducir();
 
     QMediaPlayer *reproductor = nullptr;

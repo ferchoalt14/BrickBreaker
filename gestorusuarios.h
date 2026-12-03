@@ -65,6 +65,7 @@ private:
     void agregarAlFinal(Usuario *nuevo);
     void liberar();
     void cargar();
+    bool migrarDatos();     // bono retroactivo de EuroDolares para cuentas viejas; true si cambio algo
     enum class TipoLista { Puntajes, Tiempos, Estrellas };
     static void leerLista(const std::string &texto, Usuario *u, TipoLista tipo);
     bool guardar() const;
@@ -98,6 +99,8 @@ public:
     int puntosTotales(const QString &nombre) const;
 
     bool existe(const QString &nombre) const;
+    bool introLibreVista(const QString &nombre) const;
+    bool marcarIntroLibreVista(const QString &nombre);
     bool historiaVista(const QString &nombre) const;
     bool marcarHistoriaVista(const QString &nombre);
 

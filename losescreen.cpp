@@ -1,3 +1,4 @@
+#include "skinboton.h"
 #include "losescreen.h"
 #include <QPainter>
 
@@ -36,7 +37,9 @@ void LoseScreen::construirInterfaz()
     lblDatos->setGeometry(0, 126, 820, 30);
 
     btnReintentar = new QPushButton("Reintentar", this);
+    SkinBoton::aplicar(btnReintentar);
     btnMapa = new QPushButton("Volver al mapa", this);
+    SkinBoton::aplicarRegreso(btnMapa);
     btnMapa->setObjectName("secundario");
 
     btnReintentar->setGeometry(210, 550, 190, 46);

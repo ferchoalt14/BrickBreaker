@@ -5,7 +5,8 @@ Usuario::Usuario(const QString &nombre, const QString &hashClave,
     : nombre(nombre), hashClave(hashClave), historiaVista(historiaVista),
     nivelesCompletados(nivelesCompletados), euroDolares(euroDolares),
     esquemaControles(Config::ESQUEMA_FLECHAS),
-    bolasCompradas(SkinBola::MASCARA_INICIAL), bolaEquipada(SkinBola::BASICA), siguiente(nullptr)
+    bolasCompradas(SkinBola::MASCARA_INICIAL), bolaEquipada(SkinBola::BASICA),
+    versionDatos(Config::VERSION_DATOS), siguiente(nullptr)
 {
     for (int i = 0; i < Config::TOTAL_NIVELES; ++i) {
         mejorPuntaje[i] = 0;
