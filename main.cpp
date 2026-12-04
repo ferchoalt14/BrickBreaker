@@ -48,7 +48,7 @@ int main(int argc, char *argv[]) {
     LoginScreen *loginScreen = new LoginScreen(&gestor, &stack);
     StoryScreen *storyScreen = new StoryScreen(&stack);
     MenuScreen *menuScreen = new MenuScreen(&stack);
-    MapScreen *mapScreen = new MapScreen(&stack);
+    MapScreen *mapScreen = new MapScreen(&gestor, &stack);
     ConfigScreen *configScreen = new ConfigScreen(&gestor, &ajustes, &stack);
     TutorialScreen *tutorialScreen = new TutorialScreen(&stack);
     RankScreen *rankScreen = new RankScreen(&stack);

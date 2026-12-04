@@ -22,7 +22,7 @@ namespace {
     }
 }
 
-MapScreen::MapScreen(QWidget *parent) : QWidget(parent)
+    MapScreen::MapScreen(GestorUsuarios *gestor, QWidget *parent) : QWidget(parent), gestor(gestor)
 {
     fondo = QPixmap(":/images/levelsScreen.jpg");
     setFixedSize(820, 620);
@@ -99,12 +99,14 @@ void MapScreen::actualizar(QString usuario, bool devModo)
     if(usuario.length() <= 0){
         return;
     }
-    int nivelesCompletados = gestor.nivelesCompletados(usuario);
-    int estrellasActuales = gestor.estrellasTotales(usuario);
+    int nivelesCompletados = gestor->nivelesCompletados(usuario);
+    int estrellasActuales = gestor->estrellasTotales(usuario);
+
+
 
     auto estrellasActual = [this](QString usuario, int nivel){
         QString mensajeEstrellas = "⚫ ⚫ ⚫";
-        int estrellasNActual = gestor.estrellasNivel(usuario, nivel);
+        int estrellasNActual = gestor->estrellasNivel(usuario, nivel);
         switch (estrellasNActual){
         case 1:{
             mensajeEstrellas = "⭐ ⚫ ⚫";

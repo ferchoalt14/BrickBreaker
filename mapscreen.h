@@ -14,7 +14,7 @@ class MapScreen : public QWidget
     Q_OBJECT
 
 public:
-    explicit MapScreen(QWidget *parent = nullptr);
+    explicit MapScreen(GestorUsuarios *gestor, QWidget *parent = nullptr);
 
     // Se llama cada vez que se muestra el mapa: recibe el mayor nivel superado
     // por el usuario y actualiza los circulos.
@@ -36,7 +36,7 @@ private:
 
     void aplicarEstado(int indice, Estado estado, const QString &textoEstado);
 
-    GestorUsuarios gestor;
+    GestorUsuarios *gestor = nullptr;
     QString usuario;
 
     QPixmap fondo;
