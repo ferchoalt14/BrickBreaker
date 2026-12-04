@@ -99,7 +99,7 @@ int main(int argc, char *argv[]) {
     auto irAlMapa = [&]() {
         EfectosSonido::detenerJackpot();
         audio.reproducirMusicaMenu();      // si ya suena la musica del menu, no se reinicia
-        mapScreen->actualizar(gestor.nivelesCompletados(usuarioActual), gestor.estrellasTotales(usuarioActual), devModo);
+        mapScreen->actualizar(usuarioActual, devModo);
         stack.setCurrentWidget(mapScreen);
     };
 

@@ -55,6 +55,13 @@ MapScreen::MapScreen(QWidget *parent) : QWidget(parent)
         estrellasReq[i]->setAlignment(Qt::AlignCenter);
         estrellasReq[i]->setFixedSize(116, 20);
         estrellasReq[i]->move(POS_X[i] + ANCHO_CIRCULO / 2 - 58, 409);
+        estrellasReq[i]->hide();
+
+        estrellasNivel[i] = new QLabel(QString("⚫ ⚫ ⚫"),this);
+        estrellasNivel[i]->setAlignment(Qt::AlignCenter);
+        estrellasNivel[i]->setFixedSize(116, 20);
+        estrellasNivel[i]->move(POS_X[i] + ANCHO_CIRCULO / 2 - 58, 409);
+        estrellasNivel[i]->hide();
 
         // Estado del nivel, mas abajo
         estados[i] = new QLabel(this);
@@ -82,25 +89,65 @@ MapScreen::MapScreen(QWidget *parent) : QWidget(parent)
     btnLibre->setCursor(Qt::PointingHandCursor);
     connect(btnLibre, &QPushButton::clicked, this, &MapScreen::modoLibreClicked);
 
-    actualizar(0, 0);
+    //actualizar("");
 }
 
 // >>> REPISA DEL MAPA: aqui se decide que circulos estan bloqueados.
 // Regla actual: el nivel N se abre al superar el N-1 (el 1 siempre esta abierto).
-void MapScreen::actualizar(int nivelesCompletados, int estrellasActuales, bool devModo)
+void MapScreen::actualizar(QString usuario, bool devModo)
 {
+    if(usuario.length() <= 0){
+        return;
+    }
+    int nivelesCompletados = gestor.nivelesCompletados(usuario);
+    int estrellasActuales = gestor.estrellasTotales(usuario);
+
+    auto estrellasActual = [this](QString usuario, int nivel){
+        QString mensajeEstrellas = "⚫ ⚫ ⚫";
+        int estrellasNActual = gestor.estrellasNivel(usuario, nivel);
+        switch (estrellasNActual){
+        case 1:{
+            mensajeEstrellas = "⭐ ⚫ ⚫";
+            break;
+        }
+        case 2:{
+            mensajeEstrellas = "⭐ ⭐ ⚫";
+            break;
+        }
+        case 3:{
+            mensajeEstrellas = "⭐ ⭐ ⭐";
+            break;
+        }
+        default:
+            break;
+        }
+        return mensajeEstrellas;
+    };
+
     for (int i = 0; i < TOTAL_CIRCULOS; ++i) {
         int nivel = i + 1;
-        estrellasReq[i]->setText(QString("%1 / %2 ⭐").arg(estrellasActuales).arg(Config::estrellasParaNivel(nivel)));
-
+        estrellasNivel[i]->setText(estrellasActual(usuario,nivel));
         if (nivel > Config::NIVELES_DISPONIBLES) {
             aplicarEstado(i, Estado::Bloqueado, "Próximamente");
+            estrellasReq[i]->hide();
+            estrellasNivel[i]->hide();
         } else if (nivel <= nivelesCompletados) {
             aplicarEstado(i, Estado::Completado, "Repetir");
+            estrellasReq[i]->hide();
+            estrellasNivel[i]->show();
         } else if ((nivel == nivelesCompletados + 1) && estrellasActuales >= Config::estrellasParaNivel(nivel) || (Config::DEV_MODO_DISPONIBLE && devModo)) {
             aplicarEstado(i, Estado::Disponible, "Jugar");
+            estrellasReq[i]->hide();
+            estrellasNivel[i]->show();
         } else {
-            aplicarEstado(i, Estado::Bloqueado, "Bloqueado");
+            if((estrellasActuales < Config::estrellasParaNivel(nivel)) && (nivel == nivelesCompletados +1)){
+                aplicarEstado(i, Estado::Bloqueado, "Necesitas mas estrellas!");
+            } else {
+                aplicarEstado(i, Estado::Bloqueado, "Bloqueado");
+            }
+            estrellasReq[i]->setText(QString("%1 / %2 ⭐").arg(estrellasActuales).arg(Config::estrellasParaNivel(nivel)));
+            estrellasReq[i]->show();
+            estrellasNivel[i]->hide();
         }
     }
 }
