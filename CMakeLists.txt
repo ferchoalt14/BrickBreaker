@@ -30,6 +30,7 @@ qt_add_executable(BrickBreaker
     winscreen.h winscreen.cpp
     losescreen.h losescreen.cpp
     endingscreen.h endingscreen.cpp
+    creditosscreen.h creditosscreen.cpp
     resultado.h
     usuario.h usuario.cpp
     gestorusuarios.h gestorusuarios.cpp

@@ -31,6 +31,7 @@ enum class ListaMusica {
     Niveles1a3,        // Fight Against Time (en bucle)
     Nivel4,            // Another Paradox (en bucle): niveles 4 y 5
     Libre,             // Tripping on Love en bucle
+    Creditos,          // Cancion exclusiva de los creditos
     Nivel6             // Another Paradox -> Fight Against Time -> ... (nivel final: mezcla de los otros niveles)
 };
 

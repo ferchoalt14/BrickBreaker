@@ -19,10 +19,6 @@ public:
     void mostrarResultado(int nivel, int puntos, int tiempoUsadoS,
                           int premioEuroDolares, int saldoEuroDolares);
 
-signals:
-    void repetirClicked();
-    void mapaClicked();
-
 protected:
     void paintEvent(QPaintEvent *event) override;
 
@@ -38,8 +34,6 @@ private:
     QLabel *lblIconoEuro;
     QLabel *lblPremio;
     QLabel *lblSaldo;
-    QPushButton *btnRepetir;
-    QPushButton *btnMapa;
 
     // Animacion de suma: los numeros suben de a poco hasta el premio
     QTimer *timerPremio;
@@ -47,6 +41,18 @@ private:
     int premioActual;
     int pasoPremio;
     int saldoInicial;
+};
+
+class IsaFinalScreen : public QWidget
+{
+    Q_OBJECT
+public:
+    explicit IsaFinalScreen(QWidget *parent = nullptr);
+signals:
+    void verCreditos();
+    void continuarJugando();
+protected:
+    void paintEvent(QPaintEvent *event) override;
 };
 
 #endif // ENDINGSCREEN_H

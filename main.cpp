@@ -10,6 +10,8 @@
 #include "winscreen.h"
 #include "losescreen.h"
 #include "endingscreen.h"
+#include "creditosscreen.h"
+#include <QTimer>
 #include "configscreen.h"
 #include "tutorialscreen.h"
 #include "rankscreen.h"
@@ -58,6 +60,8 @@ int main(int argc, char *argv[]) {
     LoseScreen *loseScreen = new LoseScreen(&stack);
     EndingScreen *endingScreen = new EndingScreen(&stack);   // final del juego (al ganar el ultimo nivel)
 
+    auto *isaFinalScreen = new IsaFinalScreen(endingScreen);
+    auto *creditosScreen = new CreditosScreen(&stack);
     auto *libreTut = new LibreTutScreen(&stack);
     stack.addWidget(startScreen);
     stack.addWidget(libreTut);
@@ -75,10 +79,11 @@ int main(int argc, char *argv[]) {
     stack.addWidget(winScreen);
     stack.addWidget(loseScreen);
     stack.addWidget(endingScreen);
+    stack.addWidget(creditosScreen);
     stack.setCurrentWidget(startScreen);
     QObject::connect(&stack, &QStackedWidget::currentChanged, &stack, [&](int) {
         QWidget *actual = stack.currentWidget();
-        if (actual != storyScreen && actual != tutorialScreen && actual != libreTut && actual != bolasScreen)
+        if (actual != storyScreen && actual != tutorialScreen && actual != libreTut && actual != bolasScreen && actual != endingScreen)
             EfectosSonido::detenerDialogo();
     });
 
@@ -323,9 +328,16 @@ int main(int argc, char *argv[]) {
                          }
                          // Ultimo nivel: en vez de la pantalla de victoria normal sale el ENDING
                          if (nivel == Config::NIVEL_6) {
+                             isaFinalScreen->hide();
                              endingScreen->mostrarResultado(nivel, puntos, tiempoUsadoS,
                                                             premio, gestor.euroDolares(usuarioActual));
                              stack.setCurrentWidget(endingScreen);
+                             QTimer::singleShot(CreditosScreen::ESPERA_VICTORIA_MS, endingScreen, [&]() {
+                                 if (stack.currentWidget() != endingScreen) return;
+                                 isaFinalScreen->show();
+                                 isaFinalScreen->raise();
+                                 EfectosSonido::dialogo();
+                             });
                              return;
                          }
                          winScreen->mostrarResultado(nivel, puntos, tiempoUsadoS,
@@ -354,12 +366,22 @@ int main(int argc, char *argv[]) {
         irAlMapa();
     });
 
-    // ---- Pantalla final (ending) ----
-    QObject::connect(endingScreen, &EndingScreen::repetirClicked, [&]() {
-        jugarNivel(nivelActual);
+    // ---- Epilogo de Isa: el jugador decide si quiere ver los creditos ----
+    QObject::connect(isaFinalScreen, &IsaFinalScreen::verCreditos, &stack, [&]() {
+        isaFinalScreen->hide();
+        stack.setCurrentWidget(creditosScreen);
+        audio.reproducirLista(ListaMusica::Creditos);
+        creditosScreen->iniciar();
     });
-    QObject::connect(endingScreen, &EndingScreen::mapaClicked, [&]() {
-        irAlMapa();
+    QObject::connect(isaFinalScreen, &IsaFinalScreen::continuarJugando, &stack, [&]() {
+        isaFinalScreen->hide();
+        EfectosSonido::detenerDialogo();
+        irAlMenu();
+    });
+
+    // ---- Creditos: al confirmar, vuelve al menu y restaura su musica ----
+    QObject::connect(creditosScreen, &CreditosScreen::finalizados, &stack, [&]() {
+        irAlMenu();
     });
 
     // ---- Pantalla de derrota ----

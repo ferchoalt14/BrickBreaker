@@ -5,6 +5,9 @@
 #include <QFrame>
 #include <QLinearGradient>
 #include <QPainter>
+#include <QPolygon>
+#include <QVBoxLayout>
+#include <QHBoxLayout>
 
 // >>> REPISA DEL FINAL: los textos de la pantalla final se cambian aqui.
 namespace {
@@ -92,15 +95,7 @@ void EndingScreen::construirInterfaz()
     timerPremio = new QTimer(this);
     connect(timerPremio, &QTimer::timeout, this, &EndingScreen::avanzarPremio);
 
-    btnRepetir = new QPushButton("Repetir nivel", this);
-    SkinBoton::aplicar(btnRepetir);
-    btnRepetir->setObjectName("secundario");
-    btnMapa = new QPushButton("Volver al mapa", this);
-    SkinBoton::aplicarRegreso(btnMapa);
-    btnRepetir->setGeometry(205, 572, 200, 38);
-    btnMapa->setGeometry(415, 572, 200, 38);
-    connect(btnRepetir, &QPushButton::clicked, this, &EndingScreen::repetirClicked);
-    connect(btnMapa, &QPushButton::clicked, this, &EndingScreen::mapaClicked);
+
 }
 
 void EndingScreen::mostrarResultado(int nivel, int puntos, int tiempoUsadoS,
@@ -153,4 +148,74 @@ void EndingScreen::paintEvent(QPaintEvent *event)
         fundido.setColorAt(1.0, QColor(7, 9, 26, 255));
         painter.fillRect(QRect(0, ALTO_IMAGEN - 70, width(), 70), fundido);
     }
+}
+
+
+// Epilogo: usa la misma imagen de Isa que el tutorial.
+IsaFinalScreen::IsaFinalScreen(QWidget *parent) : QWidget(parent)
+{
+    setGeometry(0, 0, 820, 620);
+    setAutoFillBackground(false);
+    setStyleSheet(
+        "QFrame#panelIsa { background-color: rgba(8, 6, 16, 238);"
+        " border: 2px solid #00e5ff; }"
+        "QLabel { background: transparent; color: #e8f6ff; font-size: 15px; font-family: monospace; }"
+        "QLabel#nombreIsa { background-color: #ff2bd6; color: #12000f; font-size: 15px; font-weight: bold; padding-left: 8px; }"
+        "QPushButton { font-size: 15px; font-weight: bold; border-radius: 6px; }"
+    );
+    auto *isa = new QLabel(this);
+    isa->setGeometry(8, 96, 250, 350);
+    isa->setAlignment(Qt::AlignHCenter | Qt::AlignBottom);
+    QPixmap original(":/images/isaFront.png");
+    if (!original.isNull()) {
+        isa->setPixmap(original.copy(QRect(204, 18, 222, original.height() - 18))
+                          .scaled(250, 350, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    }
+    auto *panel = new QFrame(this);
+    panel->setObjectName("panelIsa");
+    panel->setGeometry(270, 80, 530, 358);
+    auto *layout = new QVBoxLayout(panel);
+    layout->setContentsMargins(12, 10, 12, 12);
+    layout->setSpacing(8);
+    auto *nombre = new QLabel("ISA", panel);
+    nombre->setObjectName("nombreIsa");
+    nombre->setFixedHeight(23);
+    auto *mensaje = new QLabel(QString::fromUtf8(
+        "Lo lograste. Cuando todo parecía perdido, decidiste seguir adelante. "
+        "Gracias a ti, Synth Pedro Sula tiene una nueva oportunidad.\n\n"
+        "Cada muro que rompiste nos acercó a un futuro mejor. Hoy, por fin, "
+        "la ciudad puede volver a soñar.\n\n"
+        "En nombre de la rebelión, gracias por luchar a nuestro lado. "
+        "Y de parte de todos los que hicieron posible esta aventura, gracias por jugar.\n\n"
+        "Tu historia no tiene que terminar aquí. La decisión es tuya."), panel);
+    mensaje->setWordWrap(true);
+    mensaje->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    auto *creditos = new QPushButton("Ver créditos", panel);
+    auto *continuar = new QPushButton("Continuar jugando", panel);
+    creditos->setMinimumHeight(40);
+    continuar->setMinimumHeight(40);
+    SkinBoton::aplicar(creditos);
+    SkinBoton::aplicar(continuar);
+    auto *botones = new QHBoxLayout;
+    botones->addWidget(creditos, 1);
+    botones->addWidget(continuar, 1);
+    layout->addWidget(nombre);
+    layout->addWidget(mensaje, 1);
+    layout->addLayout(botones);
+    connect(creditos, &QPushButton::clicked, this, &IsaFinalScreen::verCreditos);
+    connect(continuar, &QPushButton::clicked, this, &IsaFinalScreen::continuarJugando);
+    hide();
+}
+
+void IsaFinalScreen::paintEvent(QPaintEvent *event)
+{
+    Q_UNUSED(event);
+    QPainter painter(this);
+    // Capa transparente: la victoria y sus recompensas siguen visibles.
+    // Cola del globo, al estilo de Pops, apuntando hacia Isa.
+    QPolygon cola;
+    cola << QPoint(272, 151) << QPoint(272, 179) << QPoint(238, 183);
+    painter.setPen(QPen(QColor("#00e5ff"), 2));
+    painter.setBrush(QColor(8, 6, 16, 238));
+    painter.drawPolygon(cola);
 }

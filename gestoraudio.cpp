@@ -45,6 +45,8 @@ ReproductorMusica::DatosLista ReproductorMusica::pistasDeLista(ListaMusica lista
         return { 1, { Pista::AnotherParadox } };
     case ListaMusica::Libre:
         return { 1, { Pista::TrippingOnLove } };
+    case ListaMusica::Creditos:
+        return { 1, { Pista::IReallyWantToStayAtYourHouse } };
     case ListaMusica::Nivel6:
         return { 2, { Pista::AnotherParadox, Pista::FightAgainstTime } };
     case ListaMusica::Ninguna:
