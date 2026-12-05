@@ -106,6 +106,8 @@ private:
     bool devActivo() const;    // true solo si el modo desarrollador existe Y esta activado
 
     // ---- Reglas del juego (una funcion por regla) ----
+    void actualizarRegeneradores();
+    void reforzarVecinos(int fila, int columna);
     void procesarBloques(Pelota *bola);
     void aplicarGolpe(int fila, int columna, const QPointF &centroBola);
     void registrarDestruccion(const QRectF &rectBloque, int fila, int columna);

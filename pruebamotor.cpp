@@ -1,4 +1,5 @@
 #include "efectossonido.h"
+#include "skinboton.h"
 #include "pruebamotor.h"
 #include "configjuego.h"
 #include <QApplication>
@@ -16,9 +17,9 @@ namespace {
     const int TECLA_DEV_BOLA = Qt::Key_B;
 
     // >>> REPISA DEL CARTEL DE INICIO: texto y posicion (centrado, entre los ladrillos y la paleta)
-    const char* TEXTO_INICIO = "Haz clic para iniciar el nivel";
+    const char* TEXTO_INICIO = "Haz clic o presiona A/D o las flechas<br>para iniciar el nivel<br><span style='font-size:15px; color:#00e5ff;'>Presiona ESC para pausar el juego</span>";
     const int CARTEL_ANCHO = 460;
-    const int CARTEL_ALTO = 100;
+    const int CARTEL_ALTO = 148;
     const int CARTEL_Y = 335;
 }
 
@@ -53,6 +54,7 @@ pruebaMotor::pruebaMotor(QWidget *parent)
         "QLabel { color: #ff5c7a; background-color: rgba(8, 10, 30, 200);"
         "  border: 1px solid #ff5c7a; border-radius: 6px;"
         "  padding: 4px 10px; font-size: 16px; font-weight: bold; }");
+    lblDev->move(722, 38);
     lblDev->hide();
 
     // Rotulo de la bola en uso (solo modo dev): en la fila bajo el HUD, en el centro (libre de mensajes e iconos)
@@ -73,6 +75,15 @@ pruebaMotor::pruebaMotor(QWidget *parent)
     lblInicio->setGeometry((820 - CARTEL_ANCHO) / 2, CARTEL_Y, CARTEL_ANCHO, CARTEL_ALTO);
     lblInicio->setAttribute(Qt::WA_TransparentForMouseEvents);   // el clic pasa a la vista
     lblInicio->hide();
+
+    auto *btnPausa = new QPushButton(QStringLiteral("Ⅱ"), viewport());
+    btnPausa->setGeometry(780, 8, 32, 28);
+    btnPausa->setToolTip("Pausa (Esc)");
+    btnPausa->setFocusPolicy(Qt::NoFocus);
+    btnPausa->setCursor(Qt::PointingHandCursor);
+    btnPausa->setStyleSheet("QPushButton { color: #00e5ff; background: #151630; border: 1px solid #00e5ff; border-radius: 5px; font-weight: bold; font-size: 17px; }"
+                            "QPushButton:hover { background: #7a3cff; color: white; }");
+    connect(btnPausa, &QPushButton::clicked, this, &pruebaMotor::alternarPausa);
 
     // Menu de pausa: tapa toda la vista y empieza oculto. Se abre con Escape.
     panelPausa = new PauseScreen(this);
@@ -275,6 +286,7 @@ void pruebaMotor::alternarPausa() {
         return;                          // antes de empezar no hay nada que pausar
     }
     if (motor->estaPausado()) {
+        if (panelPausa->configuracionAbierta()) { panelPausa->mostrarConfiguracion(false); return; }
         alContinuar();
     } else if (motor->estaEnJuego()) {   // no se puede pausar si el nivel ya termino
         motor->pausar();
@@ -288,6 +300,7 @@ void pruebaMotor::alternarPausa() {
 }
 
 void pruebaMotor::ocultarPausa() {
+    panelPausa->mostrarConfiguracion(false);
     panelPausa->hide();
 }
 
@@ -341,9 +354,15 @@ void pruebaMotor::keyPressEvent(QKeyEvent *event) {
         alternarPausa();
         return;
     }
-    if (motor->estaEsperando() && (event->key() == Qt::Key_Space || event->key() == Qt::Key_Return ||
-                                   event->key() == Qt::Key_Enter)) {
-        comenzarNivel();                     // tambien se puede empezar con Espacio o Enter
+    const int tecla = event->key();
+    const bool teclaMovimiento = tecla == Qt::Key_A || tecla == Qt::Key_D ||
+                                 tecla == Qt::Key_Left || tecla == Qt::Key_Right;
+    if (motor->estaEsperando() && (teclaMovimiento || tecla == Qt::Key_Space ||
+                                   tecla == Qt::Key_Return || tecla == Qt::Key_Enter)) {
+        comenzarNivel();
+        // Si coincide con el esquema de controles, mueve la paleta desde el primer pulso.
+        if (teclaMovimiento) manejarTecla(tecla, true);
+        event->accept();
         return;
     }
     if (Config::DEV_MODO_DISPONIBLE && modoDev && event->key() == TECLA_DEV_GANAR) {

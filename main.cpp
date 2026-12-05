@@ -56,6 +56,7 @@ int main(int argc, char *argv[]) {
     BolasScreen *bolasScreen = new BolasScreen(&gestor, &stack);   // tienda de bolas: compra y equipa con la cuenta
     GaleriaScreen *galeriaScreen = new GaleriaScreen(&stack);   // arte de los 6 niveles (se desbloquea al pasarlos)
     pruebaMotor *gameView = new pruebaMotor(&stack);
+    gameView->enlazarAjustes(&ajustes);
     WinScreen *winScreen = new WinScreen(&stack);
     LoseScreen *loseScreen = new LoseScreen(&stack);
     EndingScreen *endingScreen = new EndingScreen(&stack);   // final del juego (al ganar el ultimo nivel)

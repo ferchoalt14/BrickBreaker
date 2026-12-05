@@ -118,6 +118,18 @@ constexpr int         EURODOLARES_ICONO_ALTO = 76;     // alto del icono en pixe
 constexpr const char* EURODOLARES_NOMBRE     = "EuroDolares";
 // MODO LIBRE (boton del mapa): partida sin fin, vidas y tiempo infinitos, para farmear.
 // Cada escenario completado en racha suma esta cantidad.
+// REPISA: dificultad y bloques especiales (solo aparecen automaticamente en libre).
+constexpr double LIBRE_VELOCIDAD_INICIAL = 10.5;
+constexpr double LIBRE_VELOCIDAD_POR_RACHA = 0.20;
+constexpr double LIBRE_VELOCIDAD_MAXIMA = 14.0;
+constexpr double LIBRE_ACELERACION = 1.045;
+constexpr int LIBRE_PROB_REGENERADOR = 20; // porcentaje por celda normal
+constexpr int LIBRE_PROB_REFORZADOR = 15;
+constexpr int REGENERADOR_VIDA = 3;
+constexpr int REGENERADOR_INTERVALO_MS = 2500;
+constexpr int REFORZADOR_VIDA = 2;
+constexpr int REFORZADOR_RADIO = 1;
+constexpr int REFORZADOR_TOPE = 3;
 constexpr int         LIBRE_EURODOLARES_POR_ESCENARIO = 50;
 // >>> REPISA DE MIGRACION: version del formato de datos del usuario (columna 12 de usuarios.txt).
 // Los usuarios guardados con una version menor reciben UNA sola vez, al abrir el juego, los EuroDolares
@@ -413,9 +425,10 @@ inline DatosNivel datosLibre(int racha)
     const int etapa = racha < 0 ? 0 : (racha > 20 ? 20 : racha);
     DatosNivel d = datosNivel(NIVEL_2);
     d.filas = etapa == 0 ? 7 : (etapa < 3 ? 8 : 9);
-    d.velocidadPelota = 7.0 + 0.25 * etapa;
-    d.velocidadMaxima = 13.0;
-    d.aceleracion = etapa >= 4 ? 1.04 : 1.0;
+    d.velocidadPelota = LIBRE_VELOCIDAD_INICIAL + LIBRE_VELOCIDAD_POR_RACHA * etapa;
+    if (d.velocidadPelota > LIBRE_VELOCIDAD_MAXIMA) d.velocidadPelota = LIBRE_VELOCIDAD_MAXIMA;
+    d.velocidadMaxima = LIBRE_VELOCIDAD_MAXIMA;
+    d.aceleracion = LIBRE_ACELERACION;
     d.velocidadFilas = etapa >= 4 ? 0.8 + 0.07 * etapa : 0.0;
     d.pesoMultipelota = etapa >= 4 ? 4 : 0;
     return d;

@@ -21,7 +21,7 @@ namespace {
 
 ConfigScreen::ConfigScreen(GestorUsuarios *gestor, AjustesSonido *ajustes, QWidget *parent)
     : QWidget(parent), gestor(gestor), ajustes(ajustes), esquemaActual(Config::ESQUEMA_FLECHAS),
-      idiomaActual(Config::IDIOMA_ESPANOL), paso(Paso::Ninguno), columna(nullptr),
+      paso(Paso::Ninguno), columna(nullptr),
       clicsTitulo(0), devModo(false)
 {
     fondo = QPixmap(":/images/configScreen.png");
@@ -131,11 +131,6 @@ void ConfigScreen::construirInterfaz()
                              false, &lblValorControles);
     agregarFila(btnControles);
 
-    btnIdioma = crearFila("Idioma", "Pulsa para cambiar entre español e inglés.",
-                          false, &lblValorIdioma);
-    lblValorIdioma->setText("Español");
-    agregarFila(btnIdioma);
-
     btnClave = crearFila("Cambiar contraseña", "Elige una contraseña nueva para tu cuenta.", false);
     agregarFila(btnClave);
 
@@ -179,7 +174,6 @@ void ConfigScreen::construirInterfaz()
 
     // ---- Conexiones: cada fila llama a su funcion ----
     connect(btnControles, &QPushButton::clicked, this, &ConfigScreen::alCambiarControles);
-    connect(btnIdioma, &QPushButton::clicked, this, &ConfigScreen::alCambiarIdioma);
     connect(btnClave, &QPushButton::clicked, this, &ConfigScreen::alCambiarClave);
     connect(btnTutorial, &QPushButton::clicked, this, &ConfigScreen::tutorialClicked);
     connect(btnRestablecer, &QPushButton::clicked, this, &ConfigScreen::alRestablecer);
@@ -347,19 +341,6 @@ void ConfigScreen::alCambiarControles()
                                                        : Config::ESQUEMA_WASD;
     setEsquema(nuevo);
     emit esquemaElegido(nuevo);
-}
-
-// ---------------- Idioma ----------------
-
-// De momento solo cambia lo que dice la fila: el juego todavia no esta traducido.
-// >>> REPISA: cuando exista el ingles, quien escuche idiomaElegido() recarga los textos.
-void ConfigScreen::alCambiarIdioma()
-{
-    idiomaActual = (idiomaActual == Config::IDIOMA_ESPANOL) ? Config::IDIOMA_INGLES
-                                                            : Config::IDIOMA_ESPANOL;
-    lblValorIdioma->setText(idiomaActual == Config::IDIOMA_INGLES ? "English" : "Español");
-    emit idiomaElegido(idiomaActual);
-    mostrarAviso("El inglés llegará pronto: por ahora el juego sigue en español.", "#ffd24a");
 }
 
 // ---------------- Ventana interna: abrir ----------------

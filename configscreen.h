@@ -41,7 +41,6 @@ signals:
     void volverClicked();
     void tutorialClicked();
     void esquemaElegido(int esquema);       // Config::ESQUEMA_FLECHAS o ESQUEMA_WASD
-    void idiomaElegido(int idioma);         // Config::IDIOMA_ESPANOL o IDIOMA_INGLES (aun sin efecto)
     void restablecerConfirmado();           // el usuario acepto las dos confirmaciones
     void eliminarCuentaConfirmado();        // idem, para eliminar la cuenta
     void devModoCambiado(bool activo);      // maniobra secreta
@@ -65,7 +64,6 @@ private:
 
     // Acciones de cada fila (una funcion por boton)
     void alCambiarControles();
-    void alCambiarIdioma();
     void alCambiarClave();
     void alRestablecer();
     void alEliminarCuenta();
@@ -85,7 +83,6 @@ private:
     AjustesSonido *ajustes;
     QString usuario;
     int esquemaActual;
-    int idiomaActual;
     Paso paso;
 
     QPixmap fondo;
@@ -106,9 +103,7 @@ private:
     QLabel *lblPorcentajeEfectos;
 
     QLabel *lblValorControles;      // "Flechas ← →" o "Teclas A / D"
-    QLabel *lblValorIdioma;         // "Español" o "English"
     QPushButton *btnControles;
-    QPushButton *btnIdioma;
     QPushButton *btnClave;
     QPushButton *btnTutorial;
     QPushButton *btnRestablecer;

@@ -25,7 +25,10 @@ void Bloque::crear(QGraphicsScene *nuevaEscena, double x, double y, TipoBloque n
     tipo = nuevoTipo;
     ancho = nuevoAncho;
     alto = nuevoAlto;
+    proximaRegeneracion = -1;
     switch (tipo) {
+    case TipoBloque::Regenerador: golpesRestantes = Config::REGENERADOR_VIDA; break;
+    case TipoBloque::Reforzador: golpesRestantes = Config::REFORZADOR_VIDA; break;
     case TipoBloque::Reforzado: golpesRestantes = 2; break;
     case TipoBloque::Blindado:  golpesRestantes = 3; break;
     case TipoBloque::Explosivo: golpesRestantes = 2; break;
@@ -44,6 +47,16 @@ void Bloque::aplicarEstilo()
     QColor claro, oscuro, borde;
 
     switch (tipo) {
+    case TipoBloque::Regenerador:
+        claro = QColor(golpesRestantes == Config::REGENERADOR_VIDA ? "#a6ff69" : "#48bc78");
+        oscuro = QColor("#07552a");
+        borde = QColor("#39ff88");
+        break;
+    case TipoBloque::Reforzador:
+        claro = QColor(golpesRestantes > 1 ? "#55f7ff" : "#2689ad");
+        oscuro = QColor("#163572");
+        borde = QColor("#ffe66a");
+        break;
     case TipoBloque::Normal:            // acero gris
         claro = QColor("#9aa7b4");
         oscuro = QColor("#4d5963");
@@ -114,9 +127,12 @@ bool Bloque::recibirGolpe()
     case TipoBloque::Normal:
         destruir();
         return true;
+    case TipoBloque::Regenerador:
+    case TipoBloque::Reforzador:
     case TipoBloque::Reforzado:
     case TipoBloque::Blindado:
     case TipoBloque::Explosivo:
+        proximaRegeneracion = -1;
         --golpesRestantes;
         if (golpesRestantes <= 0) {
             destruir();
@@ -128,6 +144,28 @@ bool Bloque::recibirGolpe()
         return false;
     }
     return false;
+}
+
+// Recupera un golpe por intervalo sin recibir dano; nunca revive un bloque destruido.
+void Bloque::regenerar(qint64 tiempoJuegoMs)
+{
+    if (!activo || tipo != TipoBloque::Regenerador || golpesRestantes >= Config::REGENERADOR_VIDA) return;
+    if (proximaRegeneracion < 0) proximaRegeneracion = tiempoJuegoMs + Config::REGENERADOR_INTERVALO_MS;
+    if (tiempoJuegoMs < proximaRegeneracion) return;
+    ++golpesRestantes;
+    proximaRegeneracion = tiempoJuegoMs + Config::REGENERADOR_INTERVALO_MS;
+    aplicarEstilo();
+}
+
+// Solo fortalece ladrillos convencionales; no crea bloques ni altera los especiales.
+bool Bloque::reforzar()
+{
+    if (!activo || (tipo != TipoBloque::Normal && tipo != TipoBloque::Reforzado && tipo != TipoBloque::Blindado)) return false;
+    if (golpesRestantes >= Config::REFORZADOR_TOPE) return false;
+    ++golpesRestantes;
+    tipo = golpesRestantes >= 3 ? TipoBloque::Blindado : TipoBloque::Reforzado;
+    aplicarEstilo();
+    return true;
 }
 
 void Bloque::destruir()

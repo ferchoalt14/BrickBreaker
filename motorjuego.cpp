@@ -87,6 +87,8 @@ TipoBloque MotorJuego::tipoParaCelda(int fila, int columna, int nivel) const
     case 'R': return TipoBloque::Reforzado;        // 2 golpes
     case 'B': return TipoBloque::Blindado;         // 3 golpes
     case 'X': return TipoBloque::Indestructible;   // metal
+    case 'G': return TipoBloque::Regenerador;
+    case 'F': return TipoBloque::Reforzador;
     case 'E': return TipoBloque::Explosivo;        // 2 golpes y explota
     case 'N':
     default:  return TipoBloque::Normal;           // 1 golpe
@@ -144,6 +146,11 @@ void MotorJuego::crearNivel(int nivel)
             double y = Config::BLOQUES_INICIO_Y + f * (altoBloque + Config::BLOQUE_SEPARACION);
             TipoBloque tipo = tipoParaCelda(f, c, nivel);
 
+            if (modoLibre && tipo == TipoBloque::Normal) {
+                const int azar = QRandomGenerator::global()->bounded(100);
+                if (azar < Config::LIBRE_PROB_REGENERADOR) tipo = TipoBloque::Regenerador;
+                else if (azar < Config::LIBRE_PROB_REGENERADOR + Config::LIBRE_PROB_REFORZADOR) tipo = TipoBloque::Reforzador;
+            }
             matriz[f][c].crear(escena, x, y, tipo, anchoBloque, altoBloque);
             if (tipo != TipoBloque::Indestructible) {
                 ++bloquesRestantes;
@@ -428,6 +435,23 @@ void MotorJuego::actualizarEventosLibre()
 }
 
 // Un cuadro del juego: mover paleta, power-ups y pelotas, revisar choques y tiempo.
+void MotorJuego::actualizarRegeneradores()
+{
+    if (!matriz) return;
+    const qint64 tiempo = ahoraMs();
+    for (int f = 0; f < filas; ++f)
+        for (int c = 0; c < columnas; ++c)
+            matriz[f][c].regenerar(tiempo);
+}
+
+void MotorJuego::reforzarVecinos(int fila, int columna)
+{
+    const int radio = Config::REFORZADOR_RADIO;
+    for (int f = qMax(0, fila-radio); f <= qMin(filas-1, fila+radio); ++f)
+        for (int c = qMax(0, columna-radio); c <= qMin(columnas-1, columna+radio); ++c)
+            if (f != fila || c != columna) matriz[f][c].reforzar();
+}
+
 void MotorJuego::actualizarFrame()
 {
     if (!enJuego) {
@@ -437,6 +461,7 @@ void MotorJuego::actualizarFrame()
     paleta->actualizar();
     moverFilasMoviles();                 // nivel 3: filas de ladrillos que se desplazan
     actualizarEventosLibre();
+    actualizarRegeneradores();
     powerUps->actualizar(paleta->rect(), ahoraMs());
 
     // Pelota original (hilo principal): si cae, se pierde una vida
@@ -632,6 +657,8 @@ void MotorJuego::aplicarGolpe(int fila, int columna, const QPointF &centroBola)
     QRectF rectGolpeado = b.rect();          // se guarda ANTES: al destruirse ya no tiene rect
     const bool laser = powerUps->estaActivo(TipoPowerUp::Laser);
     const bool eraReforzado = b.esDestructible() && b.getTipo() != TipoBloque::Normal;
+
+    if (b.getTipo() == TipoBloque::Reforzador) reforzarVecinos(fila, columna);
 
     // Con laser el golpe es mas fuerte (ver golpearConLaser); sin laser es un golpe normal.
     bool destruido = laser ? golpearConLaser(b) : b.recibirGolpe();   // true = el ladrillo se destruyo

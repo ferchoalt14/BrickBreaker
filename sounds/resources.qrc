@@ -1,0 +1,88 @@
+<RCC>
+    <qresource prefix="/">
+        <file>images/startScreen.jpg</file>
+        <file>images/loginScreen.jpg</file>
+        <file>images/basicScreen.jpg</file>
+        <file>images/menuScreen.jpg</file>
+        <file>images/configScreen.png</file>
+        <file>images/tutorial.jpg</file>
+        <file>images/rankScreen.jpg</file>
+        <file>images/euroDollar.png</file>
+        <file>images/levelsScreen.jpg</file>
+        <file>images/libreScreen.jpg</file>
+        <file>images/rulesScreen1.jpg</file>
+        <file>images/rulesScreen2.jpg</file>
+        <file>images/rulesScreen3.jpg</file>
+        <file>images/rulesScreen4.jpg</file>
+        <file>images/winScreen.jpg</file>
+        <file>images/loseScreen.jpg</file>
+        <file>images/endingScreen.jpg</file>
+        <file>images/multiBall.png</file>
+        <file>images/laserBall.png</file>
+        <file>images/minusPaleta.png</file>
+        <file>images/plusBall.png</file>
+        <file>images/plusPaleta.png</file>
+        <file>images/doublePts.png</file>
+        <file>images/isaSide.png</file>
+        <file>images/isaFront.png</file>
+        <file>images/userScreen.jpg</file>
+        <file>images/ballsScreen.png</file>
+        <file>images/basicBall.png</file>
+        <file>images/triforceBall.png</file>
+        <file>images/samuraiBall.png</file>
+        <file>images/rodeoBall.png</file>
+        <file>images/robotBall.png</file>
+        <file>images/pokeBall.png</file>
+        <file>images/pizzaBall.png</file>
+        <file>images/nemesisBall.png</file>
+        <file>images/joiBall.png</file>
+        <file>images/fireBall.png</file>
+        <file>images/ferchoBall.png</file>
+        <file>images/dragonBall.png</file>
+        <file>images/discoBall.png</file>
+        <file>images/chainsawBall.png</file>
+        <file>images/bomberBall.png</file>
+        <file>images/level1Screen.jpg</file>
+        <file>images/level2Screen.jpg</file>
+        <file>images/level3Screen.jpg</file>
+        <file>images/level4Screen.jpg</file>
+        <file>images/level5Screen.jpg</file>
+        <file>images/level6Screen.jpg</file>
+        <file>images/boton.png</file>
+        <file>images/boton_hover.png</file>
+        <file>images/boton2.png</file>
+        <file>images/gabs1.png</file>
+        <file>images/gabs2.png</file>
+        <file>images/gabs3.png</file>
+        <file>images/libreTut.png</file>
+        <file>sounds/Another Paradox.mp3</file>
+        <file>sounds/Fight Against Time.mp3</file>
+        <file>sounds/I Really Want to Stay at Your House.mp3</file>
+        <file>sounds/The Rain.mp3</file>
+        <file>sounds/Unique by Design.mp3</file>
+        <file>sounds/destruir.wav</file>
+        <file>sounds/dialogs.wav</file>
+        <file>sounds/downgrade.wav</file>
+        <file>sounds/explosion.wav</file>
+        <file>sounds/golpe.wav</file>
+        <file>sounds/indestructible.wav</file>
+        <file>sounds/laser.wav</file>
+        <file>sounds/lose.wav</file>
+        <file>sounds/pause.wav</file>
+        <file>sounds/powerUp.wav</file>
+        <file>sounds/rebote.wav</file>
+        <file>sounds/win.wav</file>
+        <file>sounds/jackpot.mp3</file>
+        <file>sounds/tripping on love.mp3</file>
+        <file>images/1.png</file>
+        <file>images/2.png</file>
+        <file>images/3.png</file>
+        <file>images/4.png</file>
+        <file>images/5.png</file>
+        <file>images/6.png</file>
+        <file>images/7.png</file>
+        <file>images/8.png</file>
+        <file>images/9.png</file>
+    </qresource>
+</RCC>
+    

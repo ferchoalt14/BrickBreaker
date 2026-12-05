@@ -81,6 +81,7 @@ public:
     explicit pruebaMotor(QWidget *parent = nullptr);
     ~pruebaMotor() override;
     void iniciar(int nivel, bool libre = false, int rachaActual = 0);
+    void enlazarAjustes(AjustesSonido *ajustes) { panelPausa->enlazarAjustes(ajustes); }
     void nuevaSesionLibre() { motor->nuevaSesionLibre(); }
 
     // Cual par de teclas mueve la paleta (se elige en Configuracion)

@@ -12,6 +12,8 @@ enum class TipoBloque {
     Reforzado,       // se rompe con 2 golpes (cambia de color al daniarse)
     Blindado,        // se rompe con 3 golpes (cambia de color en cada golpe)
     Indestructible,  // obstaculo fijo
+    Regenerador,     // recupera vida mientras sigue activo
+    Reforzador,      // fortalece vecinos al recibir impacto directo
     Explosivo        // 2 golpes; al romperse le da 2 golpes de dano a los ladrillos pegados a el (niveles 5 y 6)
 };
 
@@ -26,6 +28,7 @@ private:
     double alto;
     int golpesRestantes;
     bool activo;
+    qint64 proximaRegeneracion = -1;
 
     void aplicarEstilo();      // color metalico segun tipo y dano
 
@@ -39,6 +42,8 @@ public:
                double ancho, double alto);
     void moverA(double x);     // cambia solo la X (filas moviles del nivel 3)
     bool recibirGolpe();       // devuelve true si el ladrillo se destruyo
+    void regenerar(qint64 tiempoJuegoMs);
+    bool reforzar();
     void destruir();           // libera SOLO este ladrillo (objeto grafico)
 
     bool estaActivo() const { return activo; }
