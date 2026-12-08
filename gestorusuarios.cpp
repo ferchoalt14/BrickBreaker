@@ -1,6 +1,5 @@
 #include "gestorusuarios.h"
 
-#include <QCryptographicHash>
 #include <QDir>
 #include <QFileInfo>
 #include <QRegularExpression>
@@ -28,14 +27,6 @@ QString GestorUsuarios::rutaPorDefecto()
     return carpeta + "/usuarios.txt";
 }
 
-QString GestorUsuarios::calcularHash(const QString &nombre, const QString &clave)
-{
-
-    QByteArray datos = (nombre.toLower() + ":" + clave).toUtf8();
-    QByteArray hash = QCryptographicHash::hash(datos, QCryptographicHash::Sha256);
-    return QString::fromLatin1(hash.toHex());
-}
-
 bool GestorUsuarios::nombreValido(const QString &nombre)
 {
 
@@ -45,7 +36,9 @@ bool GestorUsuarios::nombreValido(const QString &nombre)
 
 bool GestorUsuarios::claveValida(const QString &clave)
 {
-    return clave.length() >= 4 && clave.length() <= 32;
+    // El ';' separa las columnas de usuarios.txt y cada linea es un usuario
+    return clave.length() >= 4 && clave.length() <= 32
+           && !clave.contains(';') && !clave.contains('\n') && !clave.contains('\r');
 }
 
 Usuario* GestorUsuarios::buscar(const QString &nombre) const
@@ -123,10 +116,10 @@ void GestorUsuarios::cargar()
         if (!linea.empty() && linea.back() == '\r') {
             linea.pop_back();
         }
-        // Formato: nombre;hash;historiaVista;nivelesCompletados;euroDolares;controles;puntajes;tiempos;estrellas;bolasCompradas;bolaEquipada;versionDatos;introLibreVista
+        // Formato: nombre;clave;historiaVista;nivelesCompletados;euroDolares;controles;puntajes;tiempos;estrellas;bolasCompradas;bolaEquipada;versionDatos;introLibreVista
         // "puntajes", "tiempos" y "estrellas" son listas separadas por coma (una cifra por nivel).
-        // "bolasCompradas" es una mascara de bits (bit N = tiene la bola N) y "bolaEquipada" un indice.
-        // (las columnas despues del hash son opcionales: asi se leen archivos viejos)
+        // "bolasCompradas" tiene un caracter por bola ('1' = la tiene, '0' = no) y "bolaEquipada" es un indice.
+        // (las columnas despues de la clave son opcionales: asi se leen archivos viejos)
         std::string campos[13];
         int cantidadCampos = 0;
         std::size_t inicio = 0;
@@ -144,13 +137,13 @@ void GestorUsuarios::cargar()
         }
 
         QString nombre = QString::fromStdString(campos[0]);
-        QString hash = QString::fromStdString(campos[1]);
+        QString clave = QString::fromStdString(campos[1]);
         bool vista = (cantidadCampos >= 3 && campos[2] == "1");
         int niveles = (cantidadCampos >= 4) ? QString::fromStdString(campos[3]).toInt() : 0;
         int euros = (cantidadCampos >= 5) ? QString::fromStdString(campos[4]).toInt() : 0;
 
         if (buscar(nombre) == nullptr) {
-            Usuario *nuevo = new Usuario(nombre, hash, vista, niveles, euros);
+            Usuario *nuevo = new Usuario(nombre, clave, vista, niveles, euros);
             if (cantidadCampos >= 6) {
                 nuevo->setEsquemaControles(QString::fromStdString(campos[5]).toInt() == Config::ESQUEMA_WASD
                                                ? Config::ESQUEMA_WASD : Config::ESQUEMA_FLECHAS);
@@ -165,7 +158,11 @@ void GestorUsuarios::cargar()
                 leerLista(campos[8], nuevo, TipoLista::Estrellas);
             }
             if (cantidadCampos >= 10) {
-                nuevo->setBolasCompradas(QString::fromStdString(campos[9]).toUInt());   // primero las compradas...
+                for (int i = 0; i < SkinBola::TOTAL && i < static_cast<int>(campos[9].size()); ++i) {
+                    if (campos[9][i] == '1') {
+                        nuevo->agregarBola(i);                                          // primero las compradas...
+                    }
+                }
             }
             if (cantidadCampos >= 11) {
                 nuevo->setBolaEquipada(QString::fromStdString(campos[10]).toInt());     // ...y luego la equipada
@@ -221,7 +218,7 @@ bool GestorUsuarios::guardar() const
     Usuario *actual = cabeza;
     while (actual != nullptr) {
         archivo << actual->getNombre().toStdString() << ';'
-                << actual->getHashClave().toStdString() << ';'
+                << actual->getClave().toStdString() << ';'
                 << (actual->getHistoriaVista() ? '1' : '0') << ';'
                 << actual->getNivelesCompletados() << ';'
                 << actual->getEuroDolares() << ';'
@@ -235,7 +232,10 @@ bool GestorUsuarios::guardar() const
         for (int nivel = 1; nivel <= Config::TOTAL_NIVELES; ++nivel) {
             archivo << actual->getMejoresEstrellas(nivel) << (nivel < Config::TOTAL_NIVELES ? ',' : ';');
         }
-        archivo << actual->getBolasCompradas() << ';' << actual->getBolaEquipada() << ';'
+        for (int i = 0; i < SkinBola::TOTAL; ++i) {
+            archivo << (actual->tieneBola(i) ? '1' : '0');
+        }
+        archivo << ';' << actual->getBolaEquipada() << ';'
                 << actual->getVersionDatos() << ';' << (actual->getIntroLibreVista() ? '1' : '0') << '\n';
         actual = actual->getSiguiente();
     }
@@ -255,7 +255,7 @@ ResultadoRegistro GestorUsuarios::registrar(const QString &nombre, const QString
         return ResultadoRegistro::UsuarioExistente;
     }
 
-    Usuario *nuevo = new Usuario(nombre, calcularHash(nombre, clave));
+    Usuario *nuevo = new Usuario(nombre, clave);
     agregarAlFinal(nuevo);
 
     if (!guardar()) {
@@ -289,11 +289,11 @@ bool GestorUsuarios::validar(const QString &nombre, const QString &clave) const
     if (u == nullptr) {
         return false;
     }
-    return u->getHashClave() == calcularHash(u->getNombre(), clave);
+    return u->getClave() == clave;
 }
 
 // Pasos: 1) el usuario existe, 2) la clave actual es correcta, 3) la nueva es valida y distinta,
-// 4) se cambia el hash y se guarda. Si no se puede guardar, se deja la clave anterior.
+// 4) se cambia la clave y se guarda. Si no se puede guardar, se deja la clave anterior.
 ResultadoCambioClave GestorUsuarios::cambiarClave(const QString &nombre, const QString &claveActual,
                                                   const QString &claveNueva)
 {
@@ -301,7 +301,7 @@ ResultadoCambioClave GestorUsuarios::cambiarClave(const QString &nombre, const Q
     if (u == nullptr) {
         return ResultadoCambioClave::UsuarioNoExiste;
     }
-    if (u->getHashClave() != calcularHash(u->getNombre(), claveActual)) {
+    if (u->getClave() != claveActual) {
         return ResultadoCambioClave::ClaveActualIncorrecta;
     }
     if (!claveValida(claveNueva)) {
@@ -311,17 +311,17 @@ ResultadoCambioClave GestorUsuarios::cambiarClave(const QString &nombre, const Q
         return ResultadoCambioClave::ClaveIgualALaActual;
     }
 
-    const QString hashAnterior = u->getHashClave();
-    u->setHashClave(calcularHash(u->getNombre(), claveNueva));
+    const QString claveAnterior = u->getClave();
+    u->setClave(claveNueva);
     if (!guardar()) {
-        u->setHashClave(hashAnterior);           // no se pudo guardar: todo queda como estaba
+        u->setClave(claveAnterior);              // no se pudo guardar: todo queda como estaba
         return ResultadoCambioClave::ErrorGuardado;
     }
     return ResultadoCambioClave::Ok;
 }
 
 // Pasos: 1) existe, 2) la clave es correcta, 3) el nombre nuevo es valido, distinto y libre,
-// 4) se cambia nombre + hash y se guarda (si falla el guardado, todo vuelve a como estaba).
+// 4) se cambia el nombre y se guarda (si falla el guardado, todo vuelve a como estaba).
 ResultadoCambioNombre GestorUsuarios::cambiarNombre(const QString &nombreActual,
                                                     const QString &nombreNuevo, const QString &clave)
 {
@@ -329,7 +329,7 @@ ResultadoCambioNombre GestorUsuarios::cambiarNombre(const QString &nombreActual,
     if (u == nullptr) {
         return ResultadoCambioNombre::UsuarioNoExiste;
     }
-    if (u->getHashClave() != calcularHash(u->getNombre(), clave)) {
+    if (u->getClave() != clave) {
         return ResultadoCambioNombre::ClaveIncorrecta;
     }
     if (!nombreValido(nombreNuevo)) {
@@ -344,12 +344,9 @@ ResultadoCambioNombre GestorUsuarios::cambiarNombre(const QString &nombreActual,
     }
 
     const QString nombreAnterior = u->getNombre();
-    const QString hashAnterior = u->getHashClave();
     u->setNombre(nombreNuevo);
-    u->setHashClave(calcularHash(nombreNuevo, clave));
     if (!guardar()) {
         u->setNombre(nombreAnterior);
-        u->setHashClave(hashAnterior);
         return ResultadoCambioNombre::ErrorGuardado;
     }
     return ResultadoCambioNombre::Ok;
@@ -515,7 +512,7 @@ ResultadoCompraBola GestorUsuarios::comprarBola(const QString &nombre, int indic
     u->agregarBola(indice);
     if (!guardar()) {
         u->setEuroDolares(saldoAnterior);
-        u->setBolasCompradas(u->getBolasCompradas() & ~(1u << indice));
+        u->quitarBola(indice);
         return ResultadoCompraBola::ErrorGuardado;
     }
     return ResultadoCompraBola::Ok;

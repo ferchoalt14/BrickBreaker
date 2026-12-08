@@ -70,7 +70,6 @@ private:
     static void leerLista(const std::string &texto, Usuario *u, TipoLista tipo);
     bool guardar() const;
 
-    static QString calcularHash(const QString &nombre, const QString &clave);
     static QString rutaPorDefecto();
 
 public:
@@ -88,7 +87,7 @@ public:
     ResultadoCambioClave cambiarClave(const QString &nombre, const QString &claveActual,
                                       const QString &claveNueva);
 
-    // Cambia el nombre de usuario (pide la clave: el hash de la clave depende del nombre)
+    // Cambia el nombre de usuario (pide la clave para confirmar que es el dueno)
     ResultadoCambioNombre cambiarNombre(const QString &nombreActual, const QString &nombreNuevo,
                                         const QString &clave);
 

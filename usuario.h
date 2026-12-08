@@ -13,13 +13,13 @@ class Usuario
 {
 private:
     QString nombre;
-    QString hashClave;
+    QString clave;              // contrasena en texto plano
     bool historiaVista;
     bool introLibreVista = false;
     int nivelesCompletados;     // mayor nivel superado (0 = ninguno)
     int euroDolares;            // moneda del juego (para la futura tienda de cosmeticos)
     int esquemaControles;       // Config::ESQUEMA_FLECHAS o ESQUEMA_WASD
-    unsigned bolasCompradas;    // mascara de bits: el bit N = tiene la bola N (la basica siempre esta)
+    bool bolas[SkinBola::TOTAL];    // bolas[N] = true si tiene la bola N (la basica siempre esta)
     int bolaEquipada;           // indice de la bola que usa en TODOS los niveles (0 = basica)
     int versionDatos;           // version del formato guardado (Config::VERSION_DATOS); sirve para migrar cuentas viejas
     int mejorPuntaje[Config::TOTAL_NIVELES];    // mejor puntaje por nivel (0 = sin registro)
@@ -28,14 +28,14 @@ private:
     Usuario *siguiente;
 
 public:
-    Usuario(const QString &nombre, const QString &hashClave,
+    Usuario(const QString &nombre, const QString &clave,
             bool historiaVista = false, int nivelesCompletados = 0,
             int euroDolares = 0);
 
     QString getNombre() const { return nombre; }
     void setNombre(const QString &n) { nombre = n; }
-    QString getHashClave() const { return hashClave; }
-    void setHashClave(const QString &h) { hashClave = h; }
+    QString getClave() const { return clave; }
+    void setClave(const QString &c) { clave = c; }
     bool getHistoriaVista() const { return historiaVista; }
     void setHistoriaVista(bool v) { historiaVista = v; }
     bool getIntroLibreVista() const { return introLibreVista; }
@@ -50,10 +50,9 @@ public:
     void setVersionDatos(int v) { versionDatos = v; }
 
     // Bolas (skins) de la tienda. La Basica es siempre suya y es la equipada por defecto.
-    unsigned getBolasCompradas() const { return bolasCompradas; }
-    void setBolasCompradas(unsigned mascara);                 // fuerza que la basica este y descarta bits de sobra
     bool tieneBola(int indice) const;
     void agregarBola(int indice);
+    void quitarBola(int indice);                              // la basica no se puede quitar
     int getBolaEquipada() const { return bolaEquipada; }
     void setBolaEquipada(int indice);                         // si no la tiene, queda la basica
 

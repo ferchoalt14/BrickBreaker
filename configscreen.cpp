@@ -10,19 +10,19 @@
 #include <QVBoxLayout>
 
 namespace {
-    // >>> REPISA DE MEDIDAS
-    const int ANCHO_COLUMNA = 430;
-    const int ALTO_CUADRO   = 340;    // alto del cuadro con scroll (lo que no cabe, se desplaza)
-    const int ALTO_FILA     = 62;     // alto de una fila normal
-    const int ALTO_FILA_VOL = 70;     // alto de una fila de volumen
-    const int ESPACIO       = 10;     // separacion entre las partes de la columna
-    const int MARGEN_IZQ    = 44;     // la columna va a la izquierda para que el fondo se vea
+// >>> REPISA DE MEDIDAS
+const int ANCHO_COLUMNA = 430;
+const int ALTO_CUADRO   = 340;    // alto del cuadro con scroll (lo que no cabe, se desplaza)
+const int ALTO_FILA     = 62;     // alto de una fila normal
+const int ALTO_FILA_VOL = 70;     // alto de una fila de volumen
+const int ESPACIO       = 10;     // separacion entre las partes de la columna
+const int MARGEN_IZQ    = 44;     // la columna va a la izquierda para que el fondo se vea
 }
 
 ConfigScreen::ConfigScreen(GestorUsuarios *gestor, AjustesSonido *ajustes, QWidget *parent)
     : QWidget(parent), gestor(gestor), ajustes(ajustes), esquemaActual(Config::ESQUEMA_FLECHAS),
-      paso(Paso::Ninguno), columna(nullptr),
-      clicsTitulo(0), devModo(false)
+    paso(Paso::Ninguno), columna(nullptr),
+    clicsTitulo(0), devModo(false)
 {
     fondo = QPixmap(":/images/configScreen.png");
     setFixedSize(820, 620);
@@ -74,7 +74,7 @@ void ConfigScreen::construirInterfaz()
         "QPushButton#volver { background-color: #7a3cff; color: white; border: none;"
         "  border-radius: 10px; font-size: 15px; font-weight: bold; }"
         "QPushButton#volver:hover { background-color: #9a63ff; }"
-    );
+        );
 
     QVBoxLayout *externo = new QVBoxLayout(this);
     externo->setContentsMargins(MARGEN_IZQ, 0, 0, 0);
@@ -302,7 +302,7 @@ void ConfigScreen::ponerSombra(QLabel *etiqueta)
 void ConfigScreen::sincronizarSonido()
 {
     QSignalBlocker b1(sliderMusica), b2(sliderEfectos), b3(btnSilencioMusica),
-                   b4(btnSilencioEfectos), b5(btnSilenciarTodo);
+        b4(btnSilencioEfectos), b5(btnSilenciarTodo);
 
     sliderMusica->setValue(ajustes->volumenMusica());
     sliderEfectos->setValue(ajustes->volumenEfectos());
@@ -338,7 +338,7 @@ void ConfigScreen::setEsquema(int esquema)
 void ConfigScreen::alCambiarControles()
 {
     int nuevo = (esquemaActual == Config::ESQUEMA_WASD) ? Config::ESQUEMA_FLECHAS
-                                                       : Config::ESQUEMA_WASD;
+                                                        : Config::ESQUEMA_WASD;
     setEsquema(nuevo);
     emit esquemaElegido(nuevo);
 }
@@ -369,7 +369,7 @@ void ConfigScreen::alEliminarCuenta()
     columna->setEnabled(false);
     dialogo->mostrarPregunta("Eliminar cuenta",
                              "Se eliminará tu cuenta \"" + usuario + "\" con todo su progreso: "
-                             "niveles, EuroDolares, puntajes y tiempos.\n\n¿Quieres continuar?",
+                                                                     "niveles, EuroDolares, puntajes y tiempos.\n\n¿Quieres continuar?",
                              "Sí, continuar", "Cancelar", true);
 }
 
@@ -447,7 +447,7 @@ void ConfigScreen::procesarCambioClave()
         dialogo->mostrarError("La contraseña actual es incorrecta.");
         break;
     case ResultadoCambioClave::ClaveNuevaInvalida:
-        dialogo->mostrarError("La contraseña nueva debe tener entre 4 y 32 caracteres.");
+        dialogo->mostrarError("La contraseña nueva debe tener entre 4 y 32 caracteres, sin ';'.");
         break;
     case ResultadoCambioClave::ClaveIgualALaActual:
         dialogo->mostrarError("La contraseña nueva debe ser distinta a la actual.");

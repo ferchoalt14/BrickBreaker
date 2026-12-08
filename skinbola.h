@@ -21,10 +21,6 @@ const char* nombre(int indice);     // por ejemplo "Bola Dragón"
 const char* ruta(int indice);       // ruta en resources.qrc
 int precio(int indice);             // EuroDolares (0 = gratis)
 
-// Mascara de bits de bolas: el bit N prendido = el jugador tiene la bola N.
-constexpr unsigned MASCARA_TODAS = (1u << TOTAL) - 1u;
-constexpr unsigned MASCARA_INICIAL = 1u << BASICA;       // solo la basica
-
 // Imagen lista para dibujar en el juego (LADO_JUEGO x LADO_JUEGO): se recorta a lo que SE VE de la
 // bola (las imagenes traen margenes distintos y unas se verian mas chicas que otras) y se centra.
 // Si la imagen no carga, devuelve una bola de color liso (el juego nunca se queda sin bola).

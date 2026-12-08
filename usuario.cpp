@@ -1,11 +1,11 @@
 #include "usuario.h"
 
-Usuario::Usuario(const QString &nombre, const QString &hashClave,
+Usuario::Usuario(const QString &nombre, const QString &clave,
                  bool historiaVista, int nivelesCompletados, int euroDolares)
-    : nombre(nombre), hashClave(hashClave), historiaVista(historiaVista),
+    : nombre(nombre), clave(clave), historiaVista(historiaVista),
     nivelesCompletados(nivelesCompletados), euroDolares(euroDolares),
     esquemaControles(Config::ESQUEMA_FLECHAS),
-    bolasCompradas(SkinBola::MASCARA_INICIAL), bolaEquipada(SkinBola::BASICA),
+    bolaEquipada(SkinBola::BASICA),
     versionDatos(Config::VERSION_DATOS), siguiente(nullptr)
 {
     for (int i = 0; i < Config::TOTAL_NIVELES; ++i) {
@@ -13,25 +13,30 @@ Usuario::Usuario(const QString &nombre, const QString &hashClave,
         mejorTiempoS[i] = 0;
         mejoresEstrellas[i] = 0;
     }
-}
-
-void Usuario::setBolasCompradas(unsigned mascara)
-{
-    bolasCompradas = (mascara & SkinBola::MASCARA_TODAS) | SkinBola::MASCARA_INICIAL;
-    if (!tieneBola(bolaEquipada)) {
-        bolaEquipada = SkinBola::BASICA;      // la equipada siempre tiene que ser una que se tiene
+    for (int i = 0; i < SkinBola::TOTAL; ++i) {
+        bolas[i] = (i == SkinBola::BASICA);
     }
 }
 
 bool Usuario::tieneBola(int indice) const
 {
-    return SkinBola::indiceValido(indice) && ((bolasCompradas >> indice) & 1u) != 0;
+    return SkinBola::indiceValido(indice) && bolas[indice];
 }
 
 void Usuario::agregarBola(int indice)
 {
     if (SkinBola::indiceValido(indice)) {
-        bolasCompradas |= (1u << indice);
+        bolas[indice] = true;
+    }
+}
+
+void Usuario::quitarBola(int indice)
+{
+    if (SkinBola::indiceValido(indice) && indice != SkinBola::BASICA) {
+        bolas[indice] = false;
+        if (bolaEquipada == indice) {
+            bolaEquipada = SkinBola::BASICA;
+        }
     }
 }
 
@@ -112,7 +117,9 @@ void Usuario::reiniciarProgreso()
 {
     nivelesCompletados = 0;
     euroDolares = 0;
-    bolasCompradas = SkinBola::MASCARA_INICIAL;      // se pierden las bolas compradas (los EuroDolares tambien)
+    for (int i = 0; i < SkinBola::TOTAL; ++i) {
+        bolas[i] = (i == SkinBola::BASICA);          // se pierden las bolas compradas (los EuroDolares tambien)
+    }
     bolaEquipada = SkinBola::BASICA;
     for (int i = 0; i < Config::TOTAL_NIVELES; ++i) {
         mejorPuntaje[i] = 0;

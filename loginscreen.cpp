@@ -32,7 +32,7 @@ void LoginScreen::construirInterfaz()
         "QPushButton:hover { background-color: #9a63ff; }"
         "QPushButton#volver { background-color: #1b2150; }"
         "QPushButton#volver:hover { background-color: #2a3280; }"
-    );
+        );
 
     QVBoxLayout *externo = new QVBoxLayout(this);
     externo->setContentsMargins(0, 0, 0, 0);
@@ -166,7 +166,7 @@ void LoginScreen::alPresionarAccion()
         mostrarMensaje("El usuario debe tener de 3 a 16 caracteres: letras, números o _.", true);
         break;
     case ResultadoRegistro::ClaveInvalida:
-        mostrarMensaje("La contraseña debe tener entre 4 y 32 caracteres.", true);
+        mostrarMensaje("La contraseña debe tener entre 4 y 32 caracteres, sin ';'.", true);
         break;
     case ResultadoRegistro::UsuarioExistente:
         mostrarMensaje("Ese usuario ya existe. Elige otro.", true);
