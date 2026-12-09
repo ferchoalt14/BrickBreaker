@@ -19,9 +19,11 @@ void WinScreen::construirInterfaz()
         "QLabel#titulo { color: #00e5ff; font-size: 36px; font-weight: bold; }"
         "QFrame#cajaPremio { background-color: rgba(0, 0, 0, 190);"
         "  border: 2px solid #ffd24a; border-radius: 14px; }"
+        "QFrame#cajaPuntos { background-color: rgba(0, 0, 0, 190);"
+        "  border: 2px solid #ffd24a; border-radius: 14px; }"
         "QLabel#premio { color: #ffd24a; font-size: 34px; font-weight: bold; }"
         "QLabel#saldo { color: #b9c2e6; font-size: 16px; }"
-        "QLabel#desglose { color: #b9c2e6; font-size: 16px; }"
+        "QLabel#desglose { color: #b9c2e6; font-size: 16px; font-weight: bold}"
         "QPushButton { background-color: #7a3cff; color: white; border: none;"
         "  border-radius: 8px; font-size: 15px; font-weight: bold; }"
         "QPushButton:hover { background-color: #9a63ff; }"
@@ -43,11 +45,15 @@ void WinScreen::construirInterfaz()
     estrellasWidget = new EstrellasWidget(this);
     estrellasWidget->setGeometry(210, 190, 400, 130);
 
+    QFrame *cajaPuntos = new QFrame(this);
+    cajaPuntos->setObjectName("cajaPuntos");
+    cajaPuntos->setGeometry((this->width()-500)/2, 326, 500, 40);
+
     // Desglose del puntaje, justo debajo de las estrellas
-    lblDesglose = new QLabel(this);
+    lblDesglose = new QLabel(cajaPuntos);
     lblDesglose->setObjectName("desglose");
     lblDesglose->setAlignment(Qt::AlignCenter);
-    lblDesglose->setGeometry(0, 326, 820, 28);
+    lblDesglose->setGeometry(0, 0, 500, 40);
 
     // Caja del premio (bajada para dejar el centro a las estrellas):
     // logo de EuroDolares (sin fondo) + "+ N" que sube contando + saldo total
