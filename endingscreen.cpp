@@ -9,12 +9,12 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 
-// >>> REPISA DEL FINAL: los textos de la pantalla final se cambian aqui.
-namespace {
-    const char* TITULO_FINAL  = "\xC2\xA1" "DERROCASTE A LAS MEGACORPORACIONES!";   // ¡DERROCASTE A LAS MEGACORPORACIONES!
-    const char* MENSAJE_FINAL = "\xC2\xA1Synth Pedro Sula es libre ahora!";          // ¡Synth Pedro Sula es libre ahora!
 
-    constexpr int ALTO_IMAGEN = 447;    // 820 de ancho * (1536 / 2816): la imagen se ve ENTERA, sin estirarse
+namespace {
+    const char* TITULO_FINAL  = "\xC2\xA1" "DERROCASTE A LAS MEGACORPORACIONES!";   
+    const char* MENSAJE_FINAL = "\xC2\xA1Synth Pedro Sula es libre ahora!";          
+
+    constexpr int ALTO_IMAGEN = 447;    
 }
 
 EndingScreen::EndingScreen(QWidget *parent) : QWidget(parent)
@@ -46,13 +46,13 @@ void EndingScreen::construirInterfaz()
         "QPushButton#secundario:hover { background-color: #2a3280; }"
     );
 
-    // Titulo sobre la imagen (parte de arriba, donde solo hay humo)
+    
     lblTitulo = new QLabel(QString::fromUtf8(TITULO_FINAL), this);
     lblTitulo->setObjectName("titulo");
     lblTitulo->setAlignment(Qt::AlignCenter);
     lblTitulo->setGeometry(40, 12, 740, 54);
 
-    // Panel de abajo: mensaje, datos, premio y botones
+    
     lblMensaje = new QLabel(QString::fromUtf8(MENSAJE_FINAL), this);
     lblMensaje->setObjectName("mensaje");
     lblMensaje->setAlignment(Qt::AlignCenter);
@@ -107,7 +107,7 @@ void EndingScreen::mostrarResultado(int nivel, int puntos, int tiempoUsadoS,
     saldoInicial = saldoEuroDolares - premioEuroDolares;
     premioObjetivo = premioEuroDolares;
     premioActual = 0;
-    pasoPremio = (premioObjetivo + 39) / 40;      // 40 pasos (redondeado hacia arriba)
+    pasoPremio = (premioObjetivo + 39) / 40;      
     if (pasoPremio < 1) {
         pasoPremio = 1;
     }
@@ -139,10 +139,10 @@ void EndingScreen::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event);
     QPainter painter(this);
-    painter.fillRect(rect(), QColor("#07091a"));                   // panel inferior
+    painter.fillRect(rect(), QColor("#07091a"));                   
     if (!fondo.isNull()) {
         painter.drawPixmap(0, 0, fondo);
-        // El borde de abajo de la imagen se funde con el panel
+        
         QLinearGradient fundido(0, ALTO_IMAGEN - 70, 0, ALTO_IMAGEN);
         fundido.setColorAt(0.0, QColor(7, 9, 26, 0));
         fundido.setColorAt(1.0, QColor(7, 9, 26, 255));
@@ -151,7 +151,7 @@ void EndingScreen::paintEvent(QPaintEvent *event)
 }
 
 
-// Epilogo: usa la misma imagen de Isa que el tutorial.
+
 IsaFinalScreen::IsaFinalScreen(QWidget *parent) : QWidget(parent)
 {
     setGeometry(0, 0, 820, 620);
@@ -211,8 +211,8 @@ void IsaFinalScreen::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event);
     QPainter painter(this);
-    // Capa transparente: la victoria y sus recompensas siguen visibles.
-    // Cola del globo, al estilo de Pops, apuntando hacia Isa.
+    
+    
     QPolygon cola;
     cola << QPoint(272, 151) << QPoint(272, 179) << QPoint(238, 183);
     painter.setPen(QPen(QColor("#00e5ff"), 2));

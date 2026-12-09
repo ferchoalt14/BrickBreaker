@@ -7,20 +7,20 @@
 #include <QPushButton>
 #include <QStackedWidget>
 
-// Tutorial con Isa (fondo menuScreen). Se muestra la primera vez que un usuario inicia
-// sesion (despues de la historia) y se puede volver a ver desde Configuracion.
-// Isa va en la esquina inferior izquierda a tamano completo (la imagen no tiene piernas,
-// asi que "sale" por el borde de abajo) y se alterna entre la imagen de frente y la de lado.
+
+
+
+
 class TutorialScreen : public QWidget
 {
     Q_OBJECT
 
 public:
     explicit TutorialScreen(QWidget *parent = nullptr);
-    void iniciar();                 // vuelve a la primera pagina
+    void iniciar();                 
 
 signals:
-    void tutorialTerminado();       // "Saltar tutorial" o el boton final
+    void tutorialTerminado();       
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -38,7 +38,7 @@ private:
     QWidget *crearPaginaPowerUps();
     QWidget *crearPaginaEuroDolares();
     QWidget *crearPaginaTienda();
-    QPixmap crearTableroAnotado() const;    // tutorial.jpg con los numeros 1, 2 y 3
+    QPixmap crearTableroAnotado() const;    
     void mostrarPagina(int indice);
 
     QPixmap fondo;
@@ -54,4 +54,4 @@ private:
     QPushButton *btnSiguiente;
 };
 
-#endif // TUTORIALSCREEN_H
+#endif 

@@ -66,14 +66,14 @@ install(TARGETS BrickBreaker
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
-# Copia de la carpeta sounds junto al ejecutable en CADA compilacion (antes solo se copiaba al configurar,
-# asi que si se borraba la carpeta de build o cambiaba un mp3, la musica dejaba de encontrarse).
+
+
 add_custom_command(TARGET BrickBreaker POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             "${CMAKE_CURRENT_SOURCE_DIR}/sounds" "$<TARGET_FILE_DIR:BrickBreaker>/sounds")
 
-# Respaldo: ruta absoluta de la carpeta sounds del proyecto (el juego la usa si no encuentra la copia junto al ejecutable)
+
 target_compile_definitions(BrickBreaker PRIVATE RUTA_SONIDOS_FUENTE="${CMAKE_CURRENT_SOURCE_DIR}/sounds")
 
-# Instala tambien los archivos externos de audio para los backends que los prefieren.
+
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/sounds" DESTINATION ${CMAKE_INSTALL_BINDIR})

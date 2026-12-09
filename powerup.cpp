@@ -7,8 +7,8 @@
 #include <QRandomGenerator>
 #include <QtMath>
 
-// Pone la imagen del power-up centrada dentro de una caja (hija de "padre").
-// Devuelve nullptr si no hay imagen o no se pudo cargar (entonces se usa la letra).
+
+
 static QGraphicsPixmapItem *crearImagen(const QString &ruta, QGraphicsItem *padre,
                                         double cajaX, double cajaY, double cajaW, double cajaH)
 {
@@ -19,7 +19,7 @@ static QGraphicsPixmapItem *crearImagen(const QString &ruta, QGraphicsItem *padr
     if (original.isNull()) {
         return nullptr;
     }
-    // Se reduce al doble del tamano final y se escala 0.5: se ve mas nitida
+    
     QPixmap grande = original.scaled(QSize(static_cast<int>(cajaW * 2), static_cast<int>(cajaH * 2)),
                                      Qt::KeepAspectRatio, Qt::SmoothTransformation);
     QGraphicsPixmapItem *imagen = new QGraphicsPixmapItem(grande, padre);
@@ -31,9 +31,9 @@ static QGraphicsPixmapItem *crearImagen(const QString &ruta, QGraphicsItem *padr
     return imagen;
 }
 
-// ============================================================
-//  PowerUp: la capsula que cae
-// ============================================================
+
+
+
 
 PowerUp::PowerUp(QGraphicsScene *nuevaEscena, TipoPowerUp nuevoTipo, double centroX, double centroY)
     : escena(nuevaEscena), item(nullptr), tipo(nuevoTipo), siguiente(nullptr)
@@ -44,12 +44,12 @@ PowerUp::PowerUp(QGraphicsScene *nuevaEscena, TipoPowerUp nuevoTipo, double cent
 
     item = escena->addRect(0, 0, w, h);
     item->setPos(centroX - w / 2.0, centroY - h / 2.0);
-    item->setBrush(Qt::NoBrush);           // sin fondo: solo se ve la imagen
+    item->setBrush(Qt::NoBrush);           
     item->setPen(Qt::NoPen);
     item->setZValue(4);
 
-    // Imagen del power-up ocupando toda la capsula; si no carga, letra de su color
-    // (hijos de la capsula: se eliminan con ella)
+    
+    
     if (!crearImagen(datos.icono, item, 0, 0, w, h)) {
         QGraphicsSimpleTextItem *letra = new QGraphicsSimpleTextItem(datos.letra, item);
         QFont fuente = letra->font();
@@ -86,7 +86,7 @@ QRectF PowerUp::rect() const
     return QRectF(item->x(), item->y(), Config::POWERUP_ANCHO, Config::POWERUP_ALTO);
 }
 
-// Sorteo con pesos: un tipo con peso 3 cae el triple que uno con peso 1.
+
 TipoPowerUp PowerUp::tipoAleatorio(int pesoExtraMultipelota)
 {
     int total = 0;
@@ -112,9 +112,9 @@ TipoPowerUp PowerUp::tipoAleatorio(int pesoExtraMultipelota)
     return TipoPowerUp::BolaExtra;
 }
 
-// ============================================================
-//  GestorPowerUps
-// ============================================================
+
+
+
 
 GestorPowerUps::GestorPowerUps(QGraphicsScene *nuevaEscena, QObject *padre)
     : QObject(padre), escena(nuevaEscena), caida(nullptr),
@@ -125,7 +125,7 @@ GestorPowerUps::GestorPowerUps(QGraphicsScene *nuevaEscena, QObject *padre)
     }
 }
 
-// La escena sigue viva cuando esto corre (MotorJuego lo borra antes que la escena).
+
 GestorPowerUps::~GestorPowerUps()
 {
     liberarCaida();
@@ -133,7 +133,7 @@ GestorPowerUps::~GestorPowerUps()
     for (int i = 0; i < CANTIDAD_POWERUPS; ++i) {
         quitarIcono(i);
     }
-    // la cola se libera sola (destructor de Cola)
+    
 }
 
 void GestorPowerUps::liberarCaida()
@@ -148,11 +148,11 @@ void GestorPowerUps::liberarCaida()
 void GestorPowerUps::soltar(TipoPowerUp tipo, double centroX, double centroY)
 {
     PowerUp *nuevo = new PowerUp(escena, tipo, centroX, centroY);
-    nuevo->siguiente = caida;          // se agrega al inicio de la lista
+    nuevo->siguiente = caida;          
     caida = nuevo;
 }
 
-// Pocas caidas: hay que esperar el enfriamiento y ademas sale la probabilidad.
+
 void GestorPowerUps::intentarSoltar(const QRectF &bloqueRoto, qint64 ahoraMs)
 {
     if (ahoraMs - ultimoSoltarMs < Config::POWERUP_ENFRIAMIENTO_MS) {
@@ -164,10 +164,10 @@ void GestorPowerUps::intentarSoltar(const QRectF &bloqueRoto, qint64 ahoraMs)
     }
 }
 
-// Un cuadro: mueve las capsulas, atrapa las que tocan la paleta y vence los efectos.
+
 void GestorPowerUps::actualizar(const QRectF &paleta, qint64 ahoraMs)
 {
-    // 1) Capsulas que caen (se recorre la lista enlazada)
+    
     PowerUp *anterior = nullptr;
     PowerUp *actual = caida;
     while (actual) {
@@ -182,7 +182,7 @@ void GestorPowerUps::actualizar(const QRectF &paleta, qint64 ahoraMs)
             } else {
                 caida = siguienteNodo;
             }
-            delete actual;             // libera SOLO esta capsula
+            delete actual;             
             if (atrapada) {
                 activar(tipo, ahoraMs);
             }
@@ -192,30 +192,30 @@ void GestorPowerUps::actualizar(const QRectF &paleta, qint64 ahoraMs)
         actual = siguienteNodo;
     }
 
-    // 2) Cola de efectos: solo se revisa el FRENTE (el que se activo primero vence primero)
+    
     EntradaEfecto frente;
     while (cola.verFrente(frente) && frente.finMs <= ahoraMs) {
         cola.desencolar(frente);
         int i = static_cast<int>(frente.tipo);
         --efectos[i].cantidad;
         if (efectos[i].cantidad <= 0) {
-            finalizarEfecto(i);        // ya no queda ninguna activacion de este tipo
+            finalizarEfecto(i);        
         }
     }
 
-    // 3) El aviso de "power-up obtenido" desaparece solo
+    
     if (mensajeItem && ahoraMs >= mensajeFinMs) {
         quitarMensaje();
     }
 
-    // 4) Texto de los iconos (segundos restantes)
+    
     for (int i = 0; i < CANTIDAD_POWERUPS; ++i) {
         Efecto &e = efectos[i];
         if (e.cantidad <= 0 || !e.texto) {
             continue;
         }
         qint64 restanteMs = e.ultimoFinMs - ahoraMs;
-        int segundos = static_cast<int>((restanteMs + 999) / 1000);   // redondea hacia arriba
+        int segundos = static_cast<int>((restanteMs + 999) / 1000);   
         if (segundos < 0) {
             segundos = 0;
         }
@@ -230,14 +230,14 @@ void GestorPowerUps::actualizar(const QRectF &paleta, qint64 ahoraMs)
     }
 }
 
-// Cada recogida ENTRA a la cola con su propio vencimiento. Si recoges el mismo
-// power-up otra vez, se acumula: el efecto dura hasta que venza la ultima activacion.
+
+
 void GestorPowerUps::activar(TipoPowerUp tipo, qint64 ahoraMs)
 {
     DatosPowerUp datos = datosPowerUp(tipo);
     mostrarMensaje(tipo, ahoraMs);
 
-    if (datos.duracionS <= 0) {            // instantaneo: no hay cola ni icono
+    if (datos.duracionS <= 0) {            
         emit efectoActivado(tipo);
         return;
     }
@@ -248,29 +248,29 @@ void GestorPowerUps::activar(TipoPowerUp tipo, qint64 ahoraMs)
 
     qint64 fin = ahoraMs + static_cast<qint64>(datos.duracionS) * 1000;
     cola.encolar(EntradaEfecto{ tipo, fin });
-    ++e.cantidad;                          // activo ya es true cuando el motor lo consulta
+    ++e.cantidad;                          
     e.ultimoFinMs = fin;
-    e.segundosMostrados = -1;              // fuerza actualizar el texto
+    e.segundosMostrados = -1;              
 
     if (!yaEstaba) {
         crearIcono(i);
         acomodarIconos();
     }
-    // Se avisa en CADA recogida (no solo la primera): asi la multipelota vuelve a sacar sus
-    // pelotas aunque el temporizador anterior siga corriendo. Los demas efectos son idempotentes.
+    
+    
     emit efectoActivado(tipo);
 }
 
 void GestorPowerUps::finalizarEfecto(int indice)
 {
-    efectos[indice].cantidad = 0;          // primero se apaga, luego se avisa
+    efectos[indice].cantidad = 0;          
     quitarIcono(indice);
     acomodarIconos();
     emit efectoTerminado(static_cast<TipoPowerUp>(indice));
 }
 
-// Fuerza el fin de un efecto: se sacan de la cola todas sus activaciones
-// (se desencola todo y se vuelve a encolar lo que no es de ese tipo).
+
+
 void GestorPowerUps::terminar(TipoPowerUp tipo)
 {
     int i = static_cast<int>(tipo);
@@ -300,14 +300,14 @@ void GestorPowerUps::reiniciar()
     }
 }
 
-// ---------------- Iconos de la fila de efectos ----------------
+
 
 void GestorPowerUps::crearIcono(int indice)
 {
     Efecto &e = efectos[indice];
     DatosPowerUp datos = datosPowerUp(static_cast<TipoPowerUp>(indice));
 
-    // Contenedor invisible (sin fondo): imagen a la izquierda y segundos a la derecha
+    
     e.icono = escena->addRect(0, 0, Config::ICONO_ANCHO, Config::ICONO_ALTO);
     e.icono->setBrush(Qt::NoBrush);
     e.icono->setPen(Qt::NoPen);
@@ -329,14 +329,14 @@ void GestorPowerUps::quitarIcono(int indice)
     Efecto &e = efectos[indice];
     if (e.icono) {
         escena->removeItem(e.icono);
-        delete e.icono;                    // imagen y texto (hijos) se eliminan con el
+        delete e.icono;                    
         e.icono = nullptr;
         e.texto = nullptr;
         e.conImagen = false;
     }
 }
 
-// Los iconos activos se alinean de derecha a izquierda sin dejar huecos.
+
 void GestorPowerUps::acomodarIconos()
 {
     double x = Config::ICONO_BORDE_DERECHO;
@@ -350,9 +350,9 @@ void GestorPowerUps::acomodarIconos()
     }
 }
 
-// ---------------- Aviso en pantalla ----------------
 
-// Mensajito en la esquina con el power-up que se acaba de atrapar.
+
+
 void GestorPowerUps::mostrarMensaje(TipoPowerUp tipo, qint64 ahoraMs)
 {
     quitarMensaje();
@@ -372,7 +372,7 @@ void GestorPowerUps::mostrarMensaje(TipoPowerUp tipo, qint64 ahoraMs)
     mensajeItem->setPos(Config::MENSAJE_X, Config::MENSAJE_Y);
     mensajeItem->setZValue(11);
 
-    texto->setParentItem(mensajeItem);     // se elimina junto con el recuadro
+    texto->setParentItem(mensajeItem);     
     texto->setPos(8, 3);
     mensajeFinMs = ahoraMs + Config::MENSAJE_MS;
 }

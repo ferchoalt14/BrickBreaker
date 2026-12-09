@@ -30,7 +30,7 @@ void RankScreen::construirInterfaz()
         "QPushButton:hover { background-color: #9a63ff; }"
     );
 
-    // La tabla ocupa la pantalla oscura del marco que trae la imagen
+    
     tabla = new QTableWidget(0, 5, this);
     tabla->setGeometry(172, 184, 476, 304);
     tabla->setHorizontalHeaderLabels(QStringList() << "#" << "Jugador" << "Niveles" << "Puntos" << "Tiempo");
@@ -58,8 +58,8 @@ void RankScreen::construirInterfaz()
     connect(btnVolver, &QPushButton::clicked, this, &RankScreen::volverClicked);
 }
 
-// Se llama cada vez que se abre la pantalla: vuelve a llenar la tabla con los datos al dia
-// (asi, si alguien restablece sus datos, el ranking lo refleja).
+
+
 void RankScreen::actualizar(const EntradaRanking *lista, int cantidad, const QString &usuarioActual)
 {
     tabla->setRowCount(cantidad);
@@ -69,9 +69,9 @@ void RankScreen::actualizar(const EntradaRanking *lista, int cantidad, const QSt
 
         QColor color("#e8f6ff");
         if (esActual)      color = QColor("#00e5ff");
-        else if (i == 0)   color = QColor("#ffd24a");     // oro
-        else if (i == 1)   color = QColor("#cfd8e3");     // plata
-        else if (i == 2)   color = QColor("#e0925a");     // bronce
+        else if (i == 0)   color = QColor("#ffd24a");     
+        else if (i == 1)   color = QColor("#cfd8e3");     
+        else if (i == 2)   color = QColor("#e0925a");     
 
         const QString nombre = esActual ? lista[i].nombre + QString::fromUtf8("  (tú)") : lista[i].nombre;
         const QString tiempo = (lista[i].tiempoS > 0) ? formatearTiempo(lista[i].tiempoS) : QString("--:--");

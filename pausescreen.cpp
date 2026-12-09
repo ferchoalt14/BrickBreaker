@@ -11,13 +11,13 @@ PauseScreen::PauseScreen(QWidget *parent) : QWidget(parent)
 {
     fondo = QPixmap(":/images/basicScreen.jpg");
     setFixedSize(820, 620);
-    setFocusPolicy(Qt::NoFocus);     // el teclado (Escape) sigue en la vista del juego
+    setFocusPolicy(Qt::NoFocus);     
     construirInterfaz();
 }
 
 void PauseScreen::construirInterfaz()
 {
-    // Mismo estilo que el menu principal, para que se vea como parte del juego
+    
     setStyleSheet(
         "QFrame#panel { background-color: rgba(0, 0, 0, 220);"
         "  border: 2px solid #00e5ff; border-radius: 14px; }"

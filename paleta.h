@@ -5,8 +5,8 @@
 #include <QGraphicsRectItem>
 #include <QRectF>
 
-// La plataforma del jugador. Se mueve cada cuadro segun las teclas que esten
-// presionadas (movimiento fluido, no "casilla por casilla").
+
+
 class Paleta
 {
 private:
@@ -24,18 +24,18 @@ public:
     Paleta(const Paleta&) = delete;
     Paleta& operator=(const Paleta&) = delete;
 
-    // Entrada (la llama la vista al presionar/soltar teclas)
+    
     void setIzquierda(bool presionada) { izquierda = presionada; }
     void setDerecha(bool presionada) { derecha = presionada; }
-    void detener();                      // suelta todas las teclas
+    void detener();                      
 
-    // Se llama una vez por cuadro desde MotorJuego
+    
     void actualizar();
 
-    void centrarEn(double x);            // para seguir al mouse
-    void reiniciar();                    // vuelve al centro
+    void centrarEn(double x);            
+    void reiniciar();                    
 
-    // >>> EXTENSION (power-ups): alargar / reducir paleta y velocidad extra
+    
     void setAncho(double ancho);
     void setVelocidad(double nuevaVelocidad) { velocidad = nuevaVelocidad; }
     double getVelocidad() const { return velocidad; }
@@ -43,4 +43,4 @@ public:
     QRectF rect() const;
 };
 
-#endif // PALETA_H
+#endif 

@@ -9,7 +9,7 @@ QRectF rect(const BolaDatos &b)
     return QRectF(b.x, b.y, Config::PELOTA_DIAMETRO, Config::PELOTA_DIAMETRO);
 }
 
-// Convierte el angulo y la velocidad en el vector (vx, vy).
+
 void fijarDireccion(BolaDatos &b, double gradosDesdeVertical)
 {
     double a = qDegreesToRadians(gradosDesdeVertical);
@@ -23,7 +23,7 @@ void mover(BolaDatos &b)
     b.y += b.vy;
 }
 
-// Paredes: refleja el vector. Devuelve true si la pelota cayo por abajo.
+
 bool rebotarParedes(BolaDatos &b, bool *reboto)
 {
     const double d = Config::PELOTA_DIAMETRO;
@@ -48,8 +48,8 @@ bool rebotarParedes(BolaDatos &b, bool *reboto)
     return b.y + d >= Config::ESCENA_ALTO;
 }
 
-// Ladrillos: decide por que lado entro la pelota, invierte esa componente y la SACA del ladrillo.
-// (Antes solo invertia la velocidad: la pelota quedaba incrustada y, entre indestructibles, se colaba.)
+
+
 bool rebotarContraRect(BolaDatos &b, const QRectF &obstaculo)
 {
     QRectF r = rect(b);
@@ -57,8 +57,8 @@ bool rebotarContraRect(BolaDatos &b, const QRectF &obstaculo)
         return false;
     }
 
-    // Donde estaba la pelota en el cuadro anterior: si ya no se solapaba en X, entro de costado;
-    // si no se solapaba en Y, entro por arriba o por abajo.
+    
+    
     QRectF antes = r.translated(-b.vx, -b.vy);
     const bool separadoX = antes.right() <= obstaculo.left() || antes.left() >= obstaculo.right();
     const bool separadoY = antes.bottom() <= obstaculo.top() || antes.top() >= obstaculo.bottom();
@@ -72,7 +72,7 @@ bool rebotarContraRect(BolaDatos &b, const QRectF &obstaculo)
     } else if (separadoY && !separadoX) {
         porLado = false;
     } else {
-        porLado = solapeX < solapeY;         // esquina o caso dudoso: menos solape
+        porLado = solapeX < solapeY;         
     }
 
     if (porLado) {
@@ -95,18 +95,18 @@ bool rebotarContraRect(BolaDatos &b, const QRectF &obstaculo)
     return true;
 }
 
-// Paleta: el angulo de salida depende del punto exacto de impacto.
+
 bool rebotarConPaleta(BolaDatos &b, const QRectF &paleta)
 {
     if (b.vy <= 0) {
-        return false;                       // solo cuando la pelota baja
+        return false;                       
     }
     QRectF r = rect(b);
     if (!r.intersects(paleta)) {
         return false;
     }
     if (r.center().y() > paleta.center().y()) {
-        return false;                       // golpe por debajo: ya se paso la paleta
+        return false;                       
     }
 
     double offset = (r.center().x() - paleta.center().x()) / (paleta.width() / 2.0);
@@ -117,4 +117,4 @@ bool rebotarConPaleta(BolaDatos &b, const QRectF &paleta)
     return true;
 }
 
-} // namespace FisicaBola
+} 

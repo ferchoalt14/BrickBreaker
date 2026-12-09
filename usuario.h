@@ -6,25 +6,25 @@
 #include "skinbola.h"
 
 
-// Nodo de la lista enlazada de usuarios. >>> REPISA: para guardar algo mas
-// por usuario (mejor puntaje, tiempos...), agregar el campo aqui, su getter/setter,
-// y una columna en GestorUsuarios::cargar() / guardar().
+
+
+
 class Usuario
 {
 private:
     QString nombre;
-    QString clave;              // contrasena en texto plano
+    QString clave;              
     bool historiaVista;
     bool introLibreVista = false;
-    int nivelesCompletados;     // mayor nivel superado (0 = ninguno)
-    int euroDolares;            // moneda del juego (para la futura tienda de cosmeticos)
-    int esquemaControles;       // Config::ESQUEMA_FLECHAS o ESQUEMA_WASD
-    bool bolas[SkinBola::TOTAL];    // bolas[N] = true si tiene la bola N (la basica siempre esta)
-    int bolaEquipada;           // indice de la bola que usa en TODOS los niveles (0 = basica)
-    int versionDatos;           // version del formato guardado (Config::VERSION_DATOS); sirve para migrar cuentas viejas
-    int mejorPuntaje[Config::TOTAL_NIVELES];    // mejor puntaje por nivel (0 = sin registro)
-    int mejorTiempoS[Config::TOTAL_NIVELES];    // mejor tiempo por nivel en segundos (0 = sin registro)
-    int mejoresEstrellas[Config::TOTAL_NIVELES]; // mejores estrellas por nivel (0 = sin registro, maximo 3)
+    int nivelesCompletados;     
+    int euroDolares;            
+    int esquemaControles;       
+    bool bolas[SkinBola::TOTAL];    
+    int bolaEquipada;           
+    int versionDatos;           
+    int mejorPuntaje[Config::TOTAL_NIVELES];    
+    int mejorTiempoS[Config::TOTAL_NIVELES];    
+    int mejoresEstrellas[Config::TOTAL_NIVELES]; 
     Usuario *siguiente;
 
 public:
@@ -49,25 +49,25 @@ public:
     int getVersionDatos() const { return versionDatos; }
     void setVersionDatos(int v) { versionDatos = v; }
 
-    // Bolas (skins) de la tienda. La Basica es siempre suya y es la equipada por defecto.
+    
     bool tieneBola(int indice) const;
     void agregarBola(int indice);
-    void quitarBola(int indice);                              // la basica no se puede quitar
+    void quitarBola(int indice);                              
     int getBolaEquipada() const { return bolaEquipada; }
-    void setBolaEquipada(int indice);                         // si no la tiene, queda la basica
+    void setBolaEquipada(int indice);                         
 
-    // Records por nivel (nivel va de 1 a Config::TOTAL_NIVELES; fuera de rango se ignora)
+    
     int getMejorPuntaje(int nivel) const;
     int getMejorTiempoS(int nivel) const;
     void setMejorPuntaje(int nivel, int puntaje);
     void setMejorTiempoS(int nivel, int segundos);
     int getMejoresEstrellas(int nivel) const;
     void setMejoresEstrellas(int nivel, int estrellas);
-    int estrellasTotales() const;   // suma de las mejores estrellas de todos los niveles
-    int puntosTotales() const;      // suma de los mejores puntajes (es lo que ordena el ranking)
-    int tiempoTotalS() const;       // suma de los mejores tiempos
+    int estrellasTotales() const;   
+    int puntosTotales() const;      
+    int tiempoTotalS() const;       
 
-    // Borra el progreso: niveles, EuroDolares, puntajes, tiempos y bolas compradas. La cuenta y su clave se quedan.
+    
     void reiniciarProgreso();
 
     Usuario* getSiguiente() const { return siguiente; }

@@ -19,7 +19,7 @@ Bloque::~Bloque()
 void Bloque::crear(QGraphicsScene *nuevaEscena, double x, double y, TipoBloque nuevoTipo,
                    double nuevoAncho, double nuevoAlto)
 {
-    destruir();   // por si la celda ya tenia un ladrillo
+    destruir();   
 
     escena = nuevaEscena;
     tipo = nuevoTipo;
@@ -41,7 +41,7 @@ void Bloque::crear(QGraphicsScene *nuevaEscena, double x, double y, TipoBloque n
     aplicarEstilo();
 }
 
-// >>> EXTENSION: aqui se cambian los colores de cada tipo de ladrillo.
+
 void Bloque::aplicarEstilo()
 {
     QColor claro, oscuro, borde;
@@ -57,12 +57,12 @@ void Bloque::aplicarEstilo()
         oscuro = QColor("#163572");
         borde = QColor("#ffe66a");
         break;
-    case TipoBloque::Normal:            // acero gris
+    case TipoBloque::Normal:            
         claro = QColor("#9aa7b4");
         oscuro = QColor("#4d5963");
         borde = QColor("#262d34");
         break;
-    case TipoBloque::Reforzado:         // azul acero; naranja oxidado cuando ya esta daniado
+    case TipoBloque::Reforzado:         
         if (golpesRestantes >= 2) {
             claro = QColor("#6f9bc4");
             oscuro = QColor("#2f4f6e");
@@ -73,7 +73,7 @@ void Bloque::aplicarEstilo()
             borde = QColor("#3d1d0a");
         }
         break;
-    case TipoBloque::Blindado:          // morado (3 golpes) -> azul acero (2) -> naranja oxidado (1)
+    case TipoBloque::Blindado:          
         if (golpesRestantes >= 3) {
             claro = QColor("#9a86d6");
             oscuro = QColor("#3f2f75");
@@ -88,7 +88,7 @@ void Bloque::aplicarEstilo()
             borde = QColor("#3d1d0a");
         }
         break;
-    case TipoBloque::Explosivo:         // rojo con borde dorado; amarillo incandescente al estar a punto de estallar
+    case TipoBloque::Explosivo:         
         if (golpesRestantes >= 2) {
             claro = QColor("#ff5a4a");
             oscuro = QColor("#8f1a14");
@@ -99,14 +99,14 @@ void Bloque::aplicarEstilo()
             borde = QColor("#ffffff");
         }
         break;
-    case TipoBloque::Indestructible:    // titanio oscuro con borde neon
+    case TipoBloque::Indestructible:    
         claro = QColor("#4a5058");
         oscuro = QColor("#1b1e23");
         borde = QColor("#00e5ff");
         break;
     }
 
-    // Degradado vertical para dar efecto metalico
+    
     QLinearGradient degradado(0, 0, 0, 1);
     degradado.setCoordinateMode(QGradient::ObjectBoundingMode);
     degradado.setColorAt(0.0, claro);
@@ -116,7 +116,7 @@ void Bloque::aplicarEstilo()
     item->setPen(QPen(borde, 1));
 }
 
-// >>> EXTENSION: aqui se define que le pasa al ladrillo cuando la pelota lo golpea.
+
 bool Bloque::recibirGolpe()
 {
     if (!activo) {
@@ -138,7 +138,7 @@ bool Bloque::recibirGolpe()
             destruir();
             return true;
         }
-        aplicarEstilo();            // cambia de color por el dano
+        aplicarEstilo();            
         return false;
     case TipoBloque::Indestructible:
         return false;
@@ -146,7 +146,7 @@ bool Bloque::recibirGolpe()
     return false;
 }
 
-// Recupera un golpe por intervalo sin recibir dano; nunca revive un bloque destruido.
+
 void Bloque::regenerar(qint64 tiempoJuegoMs)
 {
     if (!activo || tipo != TipoBloque::Regenerador || golpesRestantes >= Config::REGENERADOR_VIDA) return;
@@ -157,7 +157,7 @@ void Bloque::regenerar(qint64 tiempoJuegoMs)
     aplicarEstilo();
 }
 
-// Solo fortalece ladrillos convencionales; no crea bloques ni altera los especiales.
+
 bool Bloque::reforzar()
 {
     if (!activo || (tipo != TipoBloque::Normal && tipo != TipoBloque::Reforzado && tipo != TipoBloque::Blindado)) return false;

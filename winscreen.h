@@ -8,7 +8,7 @@
 #include <QTimer>
 #include "estrellaswidget.h"
 
-// Pantalla de victoria (fondo winScreen): nivel, puntaje, tiempo, estrellas y premio.
+
 class WinScreen : public QWidget
 {
     Q_OBJECT
@@ -16,8 +16,8 @@ class WinScreen : public QWidget
 public:
     explicit WinScreen(QWidget *parent = nullptr);
 
-    // >>> REPISA: para mostrar un dato nuevo, agregar un parametro aqui y una linea en winscreen.cpp
-    // puntos = puntaje final; estrellas de 1 a 3; bonoTiempo y bonoVidas se muestran como desglose
+    
+    
     void mostrarResultado(int nivel, int puntos, int tiempoUsadoS, bool haySiguiente,
                           int premioEuroDolares, int saldoEuroDolares,
                           int estrellas, int bonoTiempo, int bonoVidas);
@@ -36,18 +36,18 @@ private:
     QPixmap fondo;
     QLabel *lblTitulo;
     QLabel *lblDatos;
-    EstrellasWidget *estrellasWidget;   // las 3 estrellas del centro
-    QLabel *lblDesglose;                // "Ladrillos + Tiempo + Vidas"
-    QLabel *lblIconoEuro;       // logo de EuroDolares (PNG con fondo transparente)
-    QLabel *lblPremio;          // "+ 50" ganados en este nivel (sube contando)
-    QLabel *lblSaldo;           // saldo total de la cuenta (tambien sube contando)
+    EstrellasWidget *estrellasWidget;   
+    QLabel *lblDesglose;                
+    QLabel *lblIconoEuro;       
+    QLabel *lblPremio;          
+    QLabel *lblSaldo;           
 
-    // Animacion de suma: los numeros suben de a poco hasta el premio
+    
     QTimer *timerPremio;
     int premioObjetivo;
     int premioActual;
     int pasoPremio;
-    int saldoInicial;           // saldo antes de ganar este nivel
+    int saldoInicial;           
 
     void actualizarTextosPremio();
     void avanzarPremio();
@@ -56,4 +56,4 @@ private:
     QPushButton *btnMapa;
 };
 
-#endif // WINSCREEN_H
+#endif 

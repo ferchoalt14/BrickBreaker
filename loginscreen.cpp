@@ -149,7 +149,7 @@ void LoginScreen::alPresionarAccion()
         return;
     }
 
-    // Modo crear cuenta
+    
     if (clave != editConfirmar->text()) {
         mostrarMensaje("Las contraseñas no coinciden.", true);
         return;
@@ -157,8 +157,8 @@ void LoginScreen::alPresionarAccion()
 
     switch (gestor->registrar(usuario, clave)) {
     case ResultadoRegistro::Ok:
-        // Inicio de sesion automatico: deja la pantalla lista en modo login
-        // (por si se vuelve) y entra directo al juego.
+        
+        
         setModo(Modo::IniciarSesion);
         emit loginExitoso(usuario);
         break;

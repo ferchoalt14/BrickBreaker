@@ -5,7 +5,7 @@
 #include <QtMath>
 
 namespace {
-const int PAUSA_ENTRE_ESTRELLAS_MS = 350;   // >>> REPISA: velocidad con la que se encienden
+const int PAUSA_ENTRE_ESTRELLAS_MS = 350;   
 }
 
 EstrellasWidget::EstrellasWidget(QWidget *parent)
@@ -16,7 +16,7 @@ EstrellasWidget::EstrellasWidget(QWidget *parent)
     if (Config::ESTRELLAS_USAR_IMAGEN) {
         imagenLlena = QPixmap(QString::fromUtf8(Config::ESTRELLA_LLENA_RUTA));
         imagenVacia = QPixmap(QString::fromUtf8(Config::ESTRELLA_VACIA_RUTA));
-        usarImagen = !imagenLlena.isNull() && !imagenVacia.isNull();   // si falta alguna, se usan las formas
+        usarImagen = !imagenLlena.isNull() && !imagenVacia.isNull();   
     }
 
     timer = new QTimer(this);
@@ -53,7 +53,7 @@ void EstrellasWidget::dibujarEstrella(QPainter &painter, const QRectF &zona, boo
         return;
     }
 
-    // Estrella de 5 puntas: 10 vertices alternando radio exterior e interior
+    
     const QPointF centro = zona.center() + QPointF(0, zona.height() * 0.04);
     const double radioExt = qMin(zona.width(), zona.height()) / 2.0;
     const double radioInt = radioExt * 0.40;

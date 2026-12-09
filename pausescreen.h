@@ -8,8 +8,8 @@
 #include <QSlider>
 #include "ajustessonido.h"
 
-// Menu de pausa (fondo basicScreen). Se abre SOLO con la tecla Escape (lo maneja pruebaMotor).
-// Es un panel hijo de la vista del juego: tapa la partida mientras esta congelada.
+
+
 class PauseScreen : public QWidget
 {
     Q_OBJECT
@@ -17,7 +17,7 @@ class PauseScreen : public QWidget
 public:
     explicit PauseScreen(QWidget *parent = nullptr);
 
-    // Muestra el nombre del nivel que esta en pausa
+    
     void setNivel(int nivel);
     void enlazarAjustes(AjustesSonido *ajustes);
     void mostrarConfiguracion(bool abierta);
@@ -51,4 +51,4 @@ private:
     QPushButton *btnMapa;
 };
 
-#endif // PAUSESCREEN_H
+#endif 

@@ -6,8 +6,8 @@ class AjustesSonido;
 class QMediaPlayer;
 class QAudioOutput;
 
-// REPISA DE INTERRUPTORES: true = suena, false = no suena.
-// Cambiar un interruptor no modifica las reglas del juego.
+
+
 class EfectosSonido : public QObject {
 public:
     explicit EfectosSonido(AjustesSonido *ajustes);

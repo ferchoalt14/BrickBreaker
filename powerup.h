@@ -11,33 +11,33 @@
 #include "configjuego.h"
 #include "estructuras.h"
 
-// ============================================================
-//  REPISA DE POWER-UPS
-//  Para un power-up NUEVO se tocan solo 3 lugares:
-//    1) aqui: agregarlo al enum y a datosPowerUp() (letra, icono, color, duracion, peso)
-//    2) MotorJuego::aplicarPowerUp()  -> que pasa al activarse
-//    3) MotorJuego::quitarPowerUp()   -> que pasa al terminar (si tiene duracion)
-//  El resto (caida, atrapado, cola de temporizadores e icono en pantalla) es automatico.
-// ============================================================
+
+
+
+
+
+
+
+
 enum class TipoPowerUp {
     PaletaGrande,
     PaletaChica,
     Laser,
     Multipelota,
     PuntosDobles,
-    BolaExtra,      // instantaneo: se guarda una bola extra en el inventario (una Pila)
-    Cantidad        // siempre al final: sirve para contar los tipos
+    BolaExtra,      
+    Cantidad        
 };
 
 constexpr int CANTIDAD_POWERUPS = static_cast<int>(TipoPowerUp::Cantidad);
 
 struct DatosPowerUp {
-    QString letra;      // texto de respaldo si la imagen no carga
-    QString icono;      // imagen del recurso (resources.qrc)
-    QString mensaje;    // aviso que sale en pantalla al atraparlo
-    QColor  color;      // fondo de la capsula
-    int     duracionS;  // 0 = instantaneo (sin timer ni icono)
-    int     peso;       // que tan seguido cae (mas alto = mas comun)
+    QString letra;      
+    QString icono;      
+    QString mensaje;    
+    QColor  color;      
+    int     duracionS;  
+    int     peso;       
 };
 
 inline DatosPowerUp datosPowerUp(TipoPowerUp tipo)
@@ -54,7 +54,7 @@ inline DatosPowerUp datosPowerUp(TipoPowerUp tipo)
     return DatosPowerUp{ QString("?"), QString(), QString(), QColor("#ffffff"), 0, 0 };
 }
 
-// Una capsula que cae. Es un nodo de lista enlazada (puntero "siguiente").
+
 class PowerUp
 {
 private:
@@ -70,45 +70,45 @@ public:
     PowerUp(const PowerUp&) = delete;
     PowerUp& operator=(const PowerUp&) = delete;
 
-    void mover();                       // baja un poco cada cuadro
+    void mover();                       
     bool cayoAbajo() const;
     QRectF rect() const;
     TipoPowerUp getTipo() const { return tipo; }
 
-    // Elige segun el "peso" de cada tipo. pesoExtraMultipelota se suma al peso de
-    // Multipelota (el nivel 3 lo usa para que caiga mas seguido).
+    
+    
     static TipoPowerUp tipoAleatorio(int pesoExtraMultipelota = 0);
 };
 
-// Un efecto temporal activo: se guarda en la COLA de efectos.
+
 struct EntradaEfecto {
     TipoPowerUp tipo;
-    qint64 finMs;       // cuando vence, en el reloj de la partida
+    qint64 finMs;       
 };
 
-// Maneja TODO lo comun de los power-ups: capsulas que caen, atraparlas con la
-// paleta, la cola de temporizadores y los iconos de la esquina.
-// No sabe QUE hace cada efecto: solo avisa con senales (el motor decide).
+
+
+
 class GestorPowerUps : public QObject
 {
     Q_OBJECT
 private:
     struct Efecto {
-        int cantidad;                   // cuantas activaciones siguen en la cola
-        qint64 ultimoFinMs;             // vencimiento de la mas reciente (lo que muestra el icono)
+        int cantidad;                   
+        qint64 ultimoFinMs;             
         int segundosMostrados;
         bool conImagen;
         QGraphicsRectItem *icono;
-        QGraphicsSimpleTextItem *texto; // hijo del icono
+        QGraphicsSimpleTextItem *texto; 
     };
 
     QGraphicsScene *escena;
-    PowerUp *caida;                     // cabeza de la lista enlazada de capsulas
-    qint64 ultimoSoltarMs;              // para espaciar las caidas
-    int pesoExtraMultipelota;           // lo fija cada nivel (ver Config::DatosNivel)
-    QGraphicsRectItem *mensajeItem;     // aviso "power-up obtenido"
+    PowerUp *caida;                     
+    qint64 ultimoSoltarMs;              
+    int pesoExtraMultipelota;           
+    QGraphicsRectItem *mensajeItem;     
     qint64 mensajeFinMs;
-    Cola<EntradaEfecto> cola;           // COLA FIFO: el efecto que se activo primero vence primero
+    Cola<EntradaEfecto> cola;           
     Efecto efectos[CANTIDAD_POWERUPS];
 
     void activar(TipoPowerUp tipo, qint64 ahoraMs);
@@ -116,12 +116,12 @@ private:
     void crearIcono(int indice);
     void quitarIcono(int indice);
     void acomodarIconos();
-    void finalizarEfecto(int indice);   // apaga icono y avisa al motor
+    void finalizarEfecto(int indice);   
     void mostrarMensaje(TipoPowerUp tipo, qint64 ahoraMs);
     void quitarMensaje();
 
 signals:
-    // >>> REPISA DE SENALES: el motor se conecta a estas dos
+    
     void efectoActivado(TipoPowerUp tipo);
     void efectoTerminado(TipoPowerUp tipo);
 
@@ -129,13 +129,13 @@ public:
     explicit GestorPowerUps(QGraphicsScene *escena, QObject *padre = nullptr);
     ~GestorPowerUps() override;
 
-    void intentarSoltar(const QRectF &bloqueRoto, qint64 ahoraMs);   // tira los dados al romper un ladrillo
+    void intentarSoltar(const QRectF &bloqueRoto, qint64 ahoraMs);   
     void soltar(TipoPowerUp tipo, double centroX, double centroY);
-    void actualizar(const QRectF &paleta, qint64 ahoraMs);  // una vez por cuadro
-    void terminar(TipoPowerUp tipo);                        // fuerza el fin de un efecto
+    void actualizar(const QRectF &paleta, qint64 ahoraMs);  
+    void terminar(TipoPowerUp tipo);                        
     bool estaActivo(TipoPowerUp tipo) const { return efectos[static_cast<int>(tipo)].cantidad > 0; }
-    void reiniciar();                                       // limpia todo en silencio (nivel nuevo)
+    void reiniciar();                                       
     void setPesoExtraMultipelota(int peso) { pesoExtraMultipelota = peso; }
 };
 
-#endif // POWERUP_H
+#endif 

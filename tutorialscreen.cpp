@@ -10,11 +10,11 @@
 #include <QVBoxLayout>
 
 namespace {
-    // Medidas de Isa y del cuadro de texto (la ventana mide 820 x 620)
+    
     const int ISA_ANCHO = 250;
     const int ISA_ALTO  = 400;
 
-    // Etiqueta de texto con ajuste de linea (acepta HTML basico)
+    
     QLabel *crearTexto(const QString &texto, int tamanoPx = 14, const QString &color = "#e8f6ff")
     {
         QLabel *l = new QLabel(texto);
@@ -24,14 +24,14 @@ namespace {
         return l;
     }
 
-    // Recorta una imagen de Isa a su figura (sin el espacio vacio) y la escala
+    
     QPixmap cargarIsa(const QString &ruta)
     {
         QPixmap original(ruta);
         if (original.isNull()) {
             return QPixmap();
         }
-        // La figura ocupa casi todo el alto; su borde de abajo coincide con el de la imagen
+        
         QPixmap recorte = original.copy(QRect(204, 18, 222, original.height() - 18));
         return recorte.scaled(ISA_ANCHO, ISA_ALTO, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     }
@@ -64,12 +64,12 @@ void TutorialScreen::construirInterfaz()
         "QPushButton#saltar:hover { background-color: #ff3c8e; }"
     );
 
-    // Isa: esquina inferior izquierda, pegada al borde de abajo
+    
     lblIsa = new QLabel(this);
     lblIsa->setGeometry(8, 620 - ISA_ALTO, ISA_ANCHO, ISA_ALTO);
     lblIsa->setAlignment(Qt::AlignHCenter | Qt::AlignBottom);
 
-    // Cuadro de dialogo a la derecha de Isa
+    
     QFrame *panel = new QFrame(this);
     panel->setObjectName("panel");
     panel->setGeometry(270, 26, 530, 568);
@@ -113,7 +113,7 @@ void TutorialScreen::construirInterfaz()
     connect(btnSaltar, &QPushButton::clicked, this, &TutorialScreen::tutorialTerminado);
 }
 
-// ---------------- Paginas ----------------
+
 
 QWidget *TutorialScreen::crearPaginaIntro()
 {
@@ -135,7 +135,7 @@ QWidget *TutorialScreen::crearPaginaIntro()
     return pagina;
 }
 
-// tutorial.jpg con tres marcas numeradas: 1 ladrillos, 2 pelota, 3 paleta
+
 QPixmap TutorialScreen::crearTableroAnotado() const
 {
     QPixmap base(":/images/tutorial.jpg");
@@ -205,7 +205,7 @@ QWidget *TutorialScreen::crearPaginaLadrillos()
     QWidget *pagina = new QWidget;
     QVBoxLayout *l = new QVBoxLayout(pagina);
     l->setContentsMargins(0, 4, 0, 0);
-    l->setSpacing(8);      // 5 tipos de ladrillo: espaciado compacto para que quepan
+    l->setSpacing(8);      
 
     l->addWidget(crearTexto("Los muros no son todos iguales. Fíjate en el color:", 14, "#8fb8cc"));
 
@@ -308,7 +308,7 @@ QWidget *TutorialScreen::crearPaginaEuroDolares()
     l->setContentsMargins(0, 4, 0, 0);
     l->setSpacing(12);
 
-    // Logo de la moneda (PNG sin fondo). Si el interruptor esta apagado o no carga, se omite.
+    
     QPixmap logo(QString::fromUtf8(Config::EURODOLARES_ICONO_RUTA));
     if (Config::EURODOLARES_USAR_ICONO && !logo.isNull()) {
         QLabel *icono = new QLabel;
@@ -365,21 +365,21 @@ QWidget *TutorialScreen::crearPaginaTienda()
     return pagina;
 }
 
-// ---------------- Navegacion ----------------
+
 
 void TutorialScreen::mostrarPagina(int indice)
 {
     paginaActual = indice;
     paginas->setCurrentIndex(indice);
 
-    // La primera pagina no lleva titulo: ya empieza con el saludo de Isa
+    
     static const char *titulos[TOTAL_PAGINAS] = {
         "", "Lo básico", "Los ladrillos", "Power-ups", "EuroDolares", "La tienda de Pops"
     };
     lblTitulo->setText(titulos[indice]);
     lblTitulo->setVisible(indice != 0);
 
-    // Isa alterna entre mirar al frente y mirar de lado en cada pagina
+    
     lblIsa->setPixmap((indice % 2 == 0) ? isaFrente : isaLado);
 
     lblPagina->setText(QString("%1 / %2").arg(indice + 1).arg(TOTAL_PAGINAS));

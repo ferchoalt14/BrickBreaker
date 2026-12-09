@@ -15,9 +15,9 @@ struct Datos {
     int precio;
 };
 
-// >>> REPISA DE PRECIOS (EuroDolares). Referencia: toda la campana da 25000 (1000+2000+3000+4000+5000+10000)
-// y cada victoria repetida y cada escenario del modo libre suman mas.
-// La Nemesis es la reliquia mas cara de la tienda.
+
+
+
 const Datos TABLA[TOTAL] = {
     { "Bola Básica",     ":/images/basicBall.png",     0 },
     { "Bola Bomber",     ":/images/bomberBall.png",    2000 },
@@ -36,7 +36,7 @@ const Datos TABLA[TOTAL] = {
     { "Bola Triforce",   ":/images/triforceBall.png",  6000 },
 };
 
-// Bola de color liso (por si la imagen no existe o esta vacia)
+
 QImage bolaDeRespaldo(int lado)
 {
     QImage img(lado, lado, QImage::Format_ARGB32_Premultiplied);
@@ -52,14 +52,14 @@ QImage bolaDeRespaldo(int lado)
     return img;
 }
 
-// Carga la imagen, la recorta a su parte visible (alfa > 24) y la deja cuadrada y centrada.
+
 QImage prepararImagen(int indice, int lado)
 {
     QImage origen(QString::fromUtf8(ruta(indice)));
     if (origen.isNull()) {
         return bolaDeRespaldo(lado);
     }
-    origen = origen.convertToFormat(QImage::Format_ARGB32_Premultiplied);   // premultiplicada: sin halos oscuros al achicar
+    origen = origen.convertToFormat(QImage::Format_ARGB32_Premultiplied);   
 
     int x0 = origen.width(), y0 = origen.height(), x1 = -1, y1 = -1;
     for (int y = 0; y < origen.height(); ++y) {
@@ -74,7 +74,7 @@ QImage prepararImagen(int indice, int lado)
         }
     }
     if (x1 < x0 || y1 < y0) {
-        return bolaDeRespaldo(lado);                  // imagen totalmente transparente
+        return bolaDeRespaldo(lado);                  
     }
 
     const QImage recorte = origen.copy(QRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1));
@@ -87,7 +87,7 @@ QImage prepararImagen(int indice, int lado)
     return resultado;
 }
 
-} // namespace
+} 
 
 bool indiceValido(int indice)
 {
@@ -109,8 +109,8 @@ int precio(int indice)
     return indiceValido(indice) ? TABLA[indice].precio : 0;
 }
 
-// Se guarda un QImage por skin (no un QPixmap estatico, que se destruiria despues de la aplicacion).
-// Solo se llama desde el hilo principal (la parte grafica); el hilo de fisicas nunca toca esto.
+
+
 QPixmap pixmapJuego(int indice)
 {
     static QImage cache[TOTAL];
@@ -126,4 +126,4 @@ QPixmap pixmapJuego(int indice)
     return QPixmap::fromImage(cache[indice]);
 }
 
-} // namespace SkinBola
+} 

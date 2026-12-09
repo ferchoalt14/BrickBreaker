@@ -11,9 +11,9 @@
 namespace {
     const int VENTANA_ANCHO = 820;
     const int VENTANA_ALTO  = 620;
-    const int ARTE_ALTO     = 461;      // 820 x 461 = proporcion 16:9 de las ilustraciones
+    const int ARTE_ALTO     = 461;      
 
-    // >>> REPISA DE OBRAS: titulo y descripcion de cada ilustracion (la obra N es la del nivel N).
+    
     struct Obra {
         const char *titulo;
         const char *descripcion;
@@ -40,7 +40,7 @@ namespace {
           "apagadas y carteles de \"Crisis total\" anuncian que el final está cerca." },
     };
 
-    // Version "misteriosa" de una ilustracion: se baja a muy pocos pixeles, se vuelve a subir y se oscurece.
+    
     QPixmap hacerSilueta(const QPixmap &arte)
     {
         QImage chica = arte.toImage().scaled(32, 18, Qt::IgnoreAspectRatio, Qt::FastTransformation);
@@ -125,7 +125,7 @@ GaleriaScreen::GaleriaScreen(QWidget *parent) : QWidget(parent)
     mostrar(0);
 }
 
-// >>> REPISA DE DESBLOQUEO: la obra N se abre al superar el nivel N.
+
 bool GaleriaScreen::desbloqueada(int indiceObra) const
 {
     if (Config::DEV_MODO_DISPONIBLE && devModo) {
@@ -213,39 +213,39 @@ void GaleriaScreen::paintEvent(QPaintEvent *event)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
 
-    // Fondo de la zona de textos
+    
     p.fillRect(rect(), QColor("#080b1e"));
 
-    // Obra (completa) o silueta bloqueada
+    
     const bool abierta = desbloqueada(indice);
     const QPixmap &arte = abierta ? obras[indice] : siluetas[indice];
     if (!arte.isNull()) {
         p.drawPixmap(0, 0, arte);
     }
 
-    // Degradado para que la obra se funda con el panel de texto
+    
     QLinearGradient degradado(0, ARTE_ALTO - 70, 0, ARTE_ALTO);
     degradado.setColorAt(0.0, QColor(8, 11, 30, 0));
     degradado.setColorAt(1.0, QColor(8, 11, 30, 255));
     p.fillRect(0, ARTE_ALTO - 70, VENTANA_ANCHO, 70, degradado);
 
-    // Linea de neon que separa la obra del texto
+    
     p.setPen(QPen(QColor("#00e5ff"), 2));
     p.drawLine(0, ARTE_ALTO, VENTANA_ANCHO, ARTE_ALTO);
 
-    // Candado sobre las obras bloqueadas
+    
     if (!abierta) {
         const int cx = VENTANA_ANCHO / 2;
         const int cy = ARTE_ALTO / 2;
         p.setPen(QPen(QColor("#8a93b5"), 7, Qt::SolidLine, Qt::RoundCap));
         p.setBrush(Qt::NoBrush);
-        p.drawArc(cx - 22, cy - 64, 44, 56, 0, 180 * 16);          // arco del candado
+        p.drawArc(cx - 22, cy - 64, 44, 56, 0, 180 * 16);          
         p.setPen(QPen(QColor("#56607e"), 3));
         p.setBrush(QColor(20, 26, 60, 235));
-        p.drawRoundedRect(cx - 38, cy - 38, 76, 60, 8, 8);         // cuerpo
+        p.drawRoundedRect(cx - 38, cy - 38, 76, 60, 8, 8);         
         p.setPen(Qt::NoPen);
         p.setBrush(QColor("#8a93b5"));
-        p.drawEllipse(QPoint(cx, cy - 14), 7, 7);                  // ojo de la cerradura
+        p.drawEllipse(QPoint(cx, cy - 14), 7, 7);                  
         p.drawRect(cx - 3, cy - 12, 6, 18);
     }
 }

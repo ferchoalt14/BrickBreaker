@@ -11,7 +11,7 @@ Paleta::Paleta(QGraphicsScene *nuevaEscena)
 {
     item = escena->addRect(0, 0, Config::PALETA_ANCHO, Config::PALETA_ALTO);
 
-    // color de la paleta
+    
     QLinearGradient degradado(0, 0, 0, 1);
     degradado.setCoordinateMode(QGradient::ObjectBoundingMode);
     degradado.setColorAt(0.0, QColor("#b9c6d3"));
@@ -72,7 +72,7 @@ void Paleta::setAncho(double ancho)
 {
     double centro = item->x() + item->rect().width() / 2.0;
     item->setRect(0, 0, ancho, Config::PALETA_ALTO);
-    centrarEn(centro);   // mantiene el centro y respeta los bordes
+    centrarEn(centro);   
 }
 
 QRectF Paleta::rect() const

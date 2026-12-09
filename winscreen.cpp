@@ -41,7 +41,7 @@ void WinScreen::construirInterfaz()
     lblDatos->setAlignment(Qt::AlignCenter);
     lblDatos->setGeometry(0, 70, 820, 32);
 
-    // Estrellas: en el centro de la pantalla (>>> REPISA: x, y, ancho y alto del bloque de estrellas)
+    
     estrellasWidget = new EstrellasWidget(this);
     estrellasWidget->setGeometry(210, 190, 400, 130);
 
@@ -49,14 +49,14 @@ void WinScreen::construirInterfaz()
     cajaPuntos->setObjectName("cajaPuntos");
     cajaPuntos->setGeometry((this->width()-500)/2, 326, 500, 40);
 
-    // Desglose del puntaje, justo debajo de las estrellas
+    
     lblDesglose = new QLabel(cajaPuntos);
     lblDesglose->setObjectName("desglose");
     lblDesglose->setAlignment(Qt::AlignCenter);
     lblDesglose->setGeometry(0, 0, 500, 40);
 
-    // Caja del premio (bajada para dejar el centro a las estrellas):
-    // logo de EuroDolares (sin fondo) + "+ N" que sube contando + saldo total
+    
+    
     QFrame *cajaPremio = new QFrame(this);
     cajaPremio->setObjectName("cajaPremio");
     cajaPremio->setGeometry(190, 410, 440, 104);
@@ -69,7 +69,7 @@ void WinScreen::construirInterfaz()
         lblIconoEuro->setPixmap(icono.scaled(lblIconoEuro->size(), Qt::KeepAspectRatio,
                                              Qt::SmoothTransformation));
     } else {
-        lblIconoEuro->hide();            // sin icono: solo se muestra el texto
+        lblIconoEuro->hide();            
     }
 
     lblPremio = new QLabel(cajaPremio);
@@ -119,20 +119,20 @@ void WinScreen::mostrarResultado(int nivel, int puntos, int tiempoUsadoS, bool h
     lblDesglose->setText(QString("Ladrillos: %1   •   Bono de tiempo: %2   •   Bono de vidas: %3")
                              .arg(puntos - bonoTiempo - bonoVidas).arg(bonoTiempo).arg(bonoVidas));
 
-    // Arranca la animacion: de 0 hasta el premio en ~1 segundo
+    
     saldoInicial = saldoEuroDolares - premioEuroDolares;
     premioObjetivo = premioEuroDolares;
     premioActual = 0;
-    pasoPremio = (premioObjetivo + 39) / 40;     // 40 pasos (redondeado hacia arriba)
+    pasoPremio = (premioObjetivo + 39) / 40;     
     if (pasoPremio < 1) {
         pasoPremio = 1;
     }
     actualizarTextosPremio();
     timerPremio->start(25);
-    btnSiguiente->setEnabled(haySiguiente);   // en el ultimo nivel no hay siguiente
+    btnSiguiente->setEnabled(haySiguiente);   
 }
 
-// Un paso de la animacion: sube el premio y el total de la cuenta al mismo tiempo.
+
 void WinScreen::avanzarPremio()
 {
     premioActual += pasoPremio;

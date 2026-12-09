@@ -7,8 +7,8 @@
 #include <QTableWidget>
 #include "gestorusuarios.h"
 
-// Tabla de posiciones (fondo rankScreen): todos los jugadores registrados en esta
-// computadora, ordenados por puntos. El que esta jugando sale resaltado.
+
+
 class RankScreen : public QWidget
 {
     Q_OBJECT
@@ -16,7 +16,7 @@ class RankScreen : public QWidget
 public:
     explicit RankScreen(QWidget *parent = nullptr);
 
-    // Recibe el arreglo que devuelve GestorUsuarios::obtenerRanking() (ya ordenado).
+    
     void actualizar(const EntradaRanking *lista, int cantidad, const QString &usuarioActual);
 
 signals:
@@ -33,4 +33,4 @@ private:
     QPushButton *btnVolver;
 };
 
-#endif // RANKSCREEN_H
+#endif 

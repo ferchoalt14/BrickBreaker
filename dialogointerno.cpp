@@ -6,7 +6,7 @@
 #include <QVBoxLayout>
 
 namespace {
-    // >>> REPISA DE MEDIDAS: ancho de la ventana y margen interno (el texto se mide con estos numeros)
+    
     const int ANCHO_TARJETA = 500;
     const int MARGEN        = 30;
 }
@@ -19,7 +19,7 @@ DialogoInterno::DialogoInterno(QWidget *pantalla)
     hide();
 }
 
-// >>> REPISA DE ESTILO: colores y tamanos de la ventana. Todo el aspecto esta en este texto.
+
 void DialogoInterno::construirInterfaz()
 {
     setStyleSheet(
@@ -68,7 +68,7 @@ void DialogoInterno::construirInterfaz()
     layout->addWidget(lblTitulo);
     layout->addWidget(lblTexto);
 
-    // Campos de texto (solo los usa el formulario de clave)
+    
     for (int i = 0; i < CAMPOS; ++i) {
         esClave[i] = true;
         campos[i] = new QLineEdit(tarjeta);
@@ -81,7 +81,7 @@ void DialogoInterno::construirInterfaz()
     chkMostrar = new QCheckBox("Mostrar contraseñas", tarjeta);
     connect(chkMostrar, &QCheckBox::toggled, this, [this](bool visible) {
         for (int i = 0; i < CAMPOS; ++i) {
-            if (esClave[i]) {                     // solo los campos de contrasena
+            if (esClave[i]) {                     
                 campos[i]->setEchoMode(visible ? QLineEdit::Normal : QLineEdit::Password);
             }
         }
@@ -116,18 +116,18 @@ void DialogoInterno::construirInterfaz()
     connect(btnCancelar, &QPushButton::clicked, this, &DialogoInterno::cancelado);
 }
 
-// Parte comun a todas las plantillas: tapa toda la pantalla y pone el titulo.
+
 void DialogoInterno::prepararVentana(const QString &titulo, bool peligro)
 {
     setGeometry(0, 0, parentWidget()->width(), parentWidget()->height());
     lblTitulo->setText(titulo);
     lblError->clear();
 
-    // La propiedad "peligro" activa los colores rosados del stylesheet
+    
     tarjeta->setProperty("peligro", peligro);
     btnAceptar->setProperty("peligro", peligro);
     btnAceptar->setStyleSheet(peligro ? QString() : SkinBoton::estilo());
-    auto refrescarEstilo = [](QWidget *w) {       // vuelve a leer el stylesheet con la propiedad nueva
+    auto refrescarEstilo = [](QWidget *w) {       
         w->style()->unpolish(w);
         w->style()->polish(w);
     };
@@ -148,24 +148,24 @@ void DialogoInterno::ocultarCampos()
     chkMostrar->setChecked(false);
 }
 
-// ---------- PLANTILLA 1: pregunta de si / no ----------
+
 void DialogoInterno::mostrarPregunta(const QString &titulo, const QString &texto,
                                      const QString &textoSi, const QString &textoNo, bool peligro)
 {
     ocultarCampos();
     lblTexto->setText(texto);
-    // Se reserva la altura que necesita el texto (si no, el texto largo se corta)
+    
     lblTexto->setMinimumHeight(lblTexto->heightForWidth(ANCHO_TARJETA - 2 * MARGEN) + 10);
     lblTexto->show();
     btnAceptar->setText(textoSi);
     btnCancelar->setText(textoNo);
     prepararVentana(titulo, peligro);
-    setFocus();                                   // para que Esc funcione
+    setFocus();                                   
 }
 
-// ---------- PLANTILLA 2: formulario de hasta tres campos ----------
-// Un campo con el texto vacio no se muestra. Si "primeroEsTexto" es true, el primer campo
-// muestra lo que se escribe (por ejemplo un nombre); los demas esconden el texto (contrasenas).
+
+
+
 void DialogoInterno::mostrarFormulario(const QString &titulo, const QString &textoAceptar,
                                        const QString &campo1, const QString &campo2,
                                        const QString &campo3, bool primeroEsTexto)
@@ -189,7 +189,7 @@ void DialogoInterno::mostrarFormulario(const QString &titulo, const QString &tex
     campos[0]->setFocus();
 }
 
-// Atajo: formulario de cambio de contrasena (actual, nueva, confirmar)
+
 void DialogoInterno::mostrarFormularioClave(const QString &titulo, const QString &textoAceptar)
 {
     mostrarFormulario(titulo, textoAceptar, "Contraseña actual", "Nueva contraseña",
@@ -209,13 +209,13 @@ void DialogoInterno::mostrarError(const QString &texto)
 void DialogoInterno::cerrar()
 {
     for (int i = 0; i < CAMPOS; ++i) {
-        campos[i]->clear();                       // no se queda ninguna contrasena en memoria
+        campos[i]->clear();                       
     }
     lblError->clear();
     hide();
 }
 
-// Fondo negro semitransparente: el juego se sigue viendo, pero apagado.
+
 void DialogoInterno::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event);
@@ -225,7 +225,7 @@ void DialogoInterno::paintEvent(QPaintEvent *event)
 
 void DialogoInterno::mousePressEvent(QMouseEvent *event)
 {
-    event->accept();                              // los clics NO pasan a la pantalla de abajo
+    event->accept();                              
 }
 
 void DialogoInterno::keyPressEvent(QKeyEvent *event)

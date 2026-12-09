@@ -118,7 +118,7 @@ void Usuario::reiniciarProgreso()
     nivelesCompletados = 0;
     euroDolares = 0;
     for (int i = 0; i < SkinBola::TOTAL; ++i) {
-        bolas[i] = (i == SkinBola::BASICA);          // se pierden las bolas compradas (los EuroDolares tambien)
+        bolas[i] = (i == SkinBola::BASICA);          
     }
     bolaEquipada = SkinBola::BASICA;
     for (int i = 0; i < Config::TOTAL_NIVELES; ++i) {

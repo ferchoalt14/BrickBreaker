@@ -10,13 +10,13 @@
 #include <QVBoxLayout>
 
 namespace {
-// >>> REPISA DE MEDIDAS
+
 const int ANCHO_COLUMNA = 430;
-const int ALTO_CUADRO   = 340;    // alto del cuadro con scroll (lo que no cabe, se desplaza)
-const int ALTO_FILA     = 62;     // alto de una fila normal
-const int ALTO_FILA_VOL = 70;     // alto de una fila de volumen
-const int ESPACIO       = 10;     // separacion entre las partes de la columna
-const int MARGEN_IZQ    = 44;     // la columna va a la izquierda para que el fondo se vea
+const int ALTO_CUADRO   = 340;    
+const int ALTO_FILA     = 62;     
+const int ALTO_FILA_VOL = 70;     
+const int ESPACIO       = 10;     
+const int MARGEN_IZQ    = 44;     
 }
 
 ConfigScreen::ConfigScreen(GestorUsuarios *gestor, AjustesSonido *ajustes, QWidget *parent)
@@ -31,13 +31,13 @@ ConfigScreen::ConfigScreen(GestorUsuarios *gestor, AjustesSonido *ajustes, QWidg
     sincronizarSonido();
 }
 
-// >>> REPISA DE ESTILO: todos los colores y tamanos de letra de la pantalla estan en este texto.
+
 void ConfigScreen::construirInterfaz()
 {
     setStyleSheet(
         "QLabel#tituloPantalla { background: transparent; color: #00e5ff; font-size: 34px; font-weight: bold; }"
         "QLabel#subtitulo { background: transparent; color: #d6defa; font-size: 14px; }"
-        // El cuadro grande con scroll: UN solo panel semitransparente, las filas van adentro sin caja
+        
         "QScrollArea#cuadro { background-color: rgba(6, 8, 28, 175);"
         "  border: 1px solid rgba(0, 229, 255, 120); border-radius: 12px; }"
         "QWidget#contenido { background: transparent; }"
@@ -45,7 +45,7 @@ void ConfigScreen::construirInterfaz()
         "QScrollBar::handle:vertical { background: #00e5ff; border-radius: 4px; min-height: 28px; }"
         "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; }"
         "QFrame#separador { background-color: rgba(0, 229, 255, 40); max-height: 1px; border: none; }"
-        // Filas
+        
         "QLabel#filaTitulo { background: transparent; color: #ffffff; font-size: 16px; font-weight: bold; }"
         "QLabel#filaDesc { background: transparent; color: #aeb8e0; font-size: 12px; }"
         "QLabel#filaValor { background: transparent; color: #ffd24a; font-size: 14px; font-weight: bold; }"
@@ -57,7 +57,7 @@ void ConfigScreen::construirInterfaz()
         "QPushButton#filaPeligro:hover { background-color: rgba(110, 20, 66, 190); }"
         "QPushButton#filaPeligro:pressed { background-color: rgba(214, 45, 117, 210); }"
         "QWidget#filaVolumen { background: transparent; }"
-        // Botones de silencio (el pequeno de cada volumen y el grande de arriba)
+        
         "QPushButton#silencio { background-color: rgba(27, 33, 80, 200); color: #e8f6ff;"
         "  border: 1px solid #2a3280; border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: bold; }"
         "QPushButton#silencio:hover { border: 1px solid #00e5ff; }"
@@ -66,11 +66,11 @@ void ConfigScreen::construirInterfaz()
         "  border: 1px solid #00e5ff; border-radius: 8px; padding: 6px 12px; font-size: 14px; font-weight: bold; }"
         "QPushButton#silenciarTodo:hover { background-color: rgba(24, 32, 96, 215); }"
         "QPushButton#silenciarTodo:checked { background-color: #d62d75; border: 1px solid #ff3c8e; }"
-        // Barra de volumen
+        
         "QSlider::groove:horizontal { height: 6px; background: rgba(255, 255, 255, 40); border-radius: 3px; }"
         "QSlider::sub-page:horizontal { background: #00e5ff; border-radius: 3px; }"
         "QSlider::handle:horizontal { background: #ffffff; width: 16px; height: 16px; margin: -5px 0; border-radius: 8px; }"
-        // Boton de volver
+        
         "QPushButton#volver { background-color: #7a3cff; color: white; border: none;"
         "  border-radius: 10px; font-size: 15px; font-weight: bold; }"
         "QPushButton#volver:hover { background-color: #9a63ff; }"
@@ -86,7 +86,7 @@ void ConfigScreen::construirInterfaz()
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(ESPACIO);
 
-    // ---- Encabezado: titulo + boton para silenciar todo ----
+    
     lblTitulo = new QLabel("Configuración", columna);
     lblTitulo->setObjectName("tituloPantalla");
     ponerSombra(lblTitulo);
@@ -106,7 +106,7 @@ void ConfigScreen::construirInterfaz()
     lblUsuario->setObjectName("subtitulo");
     ponerSombra(lblUsuario);
 
-    // ---- Cuadro grande con scroll ----
+    
     cuadro = new QScrollArea(columna);
     cuadro->setObjectName("cuadro");
     cuadro->setFixedSize(ANCHO_COLUMNA, ALTO_CUADRO);
@@ -122,7 +122,7 @@ void ConfigScreen::construirInterfaz()
     layoutFilas->setSpacing(0);
     cuadro->setWidget(contenido);
 
-    // >>> REPISA DE OPCIONES: el orden de estas lineas es el orden en pantalla.
+    
     agregarFila(crearFilaVolumen("Música", &sliderMusica, &btnSilencioMusica, &lblPorcentajeMusica));
     agregarFila(crearFilaVolumen("Efectos del juego", &sliderEfectos, &btnSilencioEfectos, &lblPorcentajeEfectos));
 
@@ -144,7 +144,7 @@ void ConfigScreen::construirInterfaz()
 
     btnEliminar = crearFila("Eliminar mi cuenta",
                             "Borra tu cuenta y todo su progreso para siempre.", true);
-    agregarFila(btnEliminar, false);             // la ultima no lleva linea debajo
+    agregarFila(btnEliminar, false);             
 
     layoutFilas->addStretch();
 
@@ -167,12 +167,12 @@ void ConfigScreen::construirInterfaz()
     externo->addWidget(columna, 0, Qt::AlignLeft);
     externo->addStretch();
 
-    // Ventana interna (confirmaciones y formularios). Se crea al final: queda encima de todo.
+    
     dialogo = new DialogoInterno(this);
     connect(dialogo, &DialogoInterno::aceptado, this, &ConfigScreen::alAceptarDialogo);
     connect(dialogo, &DialogoInterno::cancelado, this, &ConfigScreen::alCancelarDialogo);
 
-    // ---- Conexiones: cada fila llama a su funcion ----
+    
     connect(btnControles, &QPushButton::clicked, this, &ConfigScreen::alCambiarControles);
     connect(btnClave, &QPushButton::clicked, this, &ConfigScreen::alCambiarClave);
     connect(btnTutorial, &QPushButton::clicked, this, &ConfigScreen::tutorialClicked);
@@ -180,7 +180,7 @@ void ConfigScreen::construirInterfaz()
     connect(btnEliminar, &QPushButton::clicked, this, &ConfigScreen::alEliminarCuenta);
     connect(btnVolver, &QPushButton::clicked, this, &ConfigScreen::volverClicked);
 
-    // ---- Sonido: los controles escriben en AjustesSonido ----
+    
     connect(btnSilenciarTodo, &QPushButton::toggled, this, [this](bool on) { ajustes->setTodoSilenciado(on); });
     connect(sliderMusica, &QSlider::valueChanged, this, [this](int v) { ajustes->setVolumenMusica(v); });
     connect(sliderEfectos, &QSlider::valueChanged, this, [this](int v) { ajustes->setVolumenEfectos(v); });
@@ -189,8 +189,8 @@ void ConfigScreen::construirInterfaz()
     connect(ajustes, &AjustesSonido::cambiado, this, &ConfigScreen::sincronizarSonido);
 }
 
-// PLANTILLA DE FILA: boton ancho y transparente con titulo, descripcion corta y
-// (opcional) un valor a la derecha. Si "lblValor" no es nullptr, se crea y se devuelve por ahi.
+
+
 QPushButton* ConfigScreen::crearFila(const QString &titulo, const QString &descripcion,
                                      bool peligro, QLabel **lblValor)
 {
@@ -209,7 +209,7 @@ QPushButton* ConfigScreen::crearFila(const QString &titulo, const QString &descr
     lblD->setObjectName("filaDesc");
     lblD->setWordWrap(true);
 
-    // Los textos dejan pasar el clic al boton
+    
     lblT->setAttribute(Qt::WA_TransparentForMouseEvents);
     lblD->setAttribute(Qt::WA_TransparentForMouseEvents);
 
@@ -233,7 +233,7 @@ QPushButton* ConfigScreen::crearFila(const QString &titulo, const QString &descr
     return fila;
 }
 
-// PLANTILLA DE FILA DE VOLUMEN: titulo + boton de silencio arriba, barra y porcentaje abajo.
+
 QWidget* ConfigScreen::crearFilaVolumen(const QString &titulo, QSlider **slider,
                                         QPushButton **btnSilencio, QLabel **lblPorcentaje)
 {
@@ -275,7 +275,7 @@ QWidget* ConfigScreen::crearFilaVolumen(const QString &titulo, QSlider **slider,
     return fila;
 }
 
-// Mete una fila en el cuadro con scroll (con una linea fina debajo para separarla de la siguiente).
+
 void ConfigScreen::agregarFila(QWidget *fila, bool conSeparador)
 {
     layoutFilas->addWidget(fila);
@@ -287,7 +287,7 @@ void ConfigScreen::agregarFila(QWidget *fila, bool conSeparador)
     }
 }
 
-// Sombra oscura detras de un texto, para que se lea sobre cualquier parte del fondo.
+
 void ConfigScreen::ponerSombra(QLabel *etiqueta)
 {
     QGraphicsDropShadowEffect *sombra = new QGraphicsDropShadowEffect(etiqueta);
@@ -297,8 +297,8 @@ void ConfigScreen::ponerSombra(QLabel *etiqueta)
     etiqueta->setGraphicsEffect(sombra);
 }
 
-// Copia los ajustes guardados a los controles. Los QSignalBlocker evitan que, al poner
-// un valor, el control vuelva a escribir en AjustesSonido (seria un ciclo).
+
+
 void ConfigScreen::sincronizarSonido()
 {
     QSignalBlocker b1(sliderMusica), b2(sliderEfectos), b3(btnSilencioMusica),
@@ -324,7 +324,7 @@ void ConfigScreen::setUsuario(const QString &nombre)
     lblUsuario->setText(nombre.isEmpty() ? QString() : QString("Jugador: %1").arg(nombre));
 }
 
-// ---------------- Controles ----------------
+
 
 void ConfigScreen::setEsquema(int esquema)
 {
@@ -334,7 +334,7 @@ void ConfigScreen::setEsquema(int esquema)
                                    : QString("Flechas  \u2190 \u2192"));
 }
 
-// Cada clic cambia al otro esquema. (Si algun dia hay un tercero, aqui se agrega el siguiente.)
+
 void ConfigScreen::alCambiarControles()
 {
     int nuevo = (esquemaActual == Config::ESQUEMA_WASD) ? Config::ESQUEMA_FLECHAS
@@ -343,16 +343,16 @@ void ConfigScreen::alCambiarControles()
     emit esquemaElegido(nuevo);
 }
 
-// ---------------- Ventana interna: abrir ----------------
+
 
 void ConfigScreen::alCambiarClave()
 {
     paso = Paso::FormularioClave;
-    columna->setEnabled(false);                  // mientras hay ventana, lo de abajo no responde
+    columna->setEnabled(false);                  
     dialogo->mostrarFormularioClave("Cambiar contraseña", "Guardar");
 }
 
-// Doble confirmacion: dos preguntas seguidas; si se cancela cualquiera, no pasa nada.
+
 void ConfigScreen::alRestablecer()
 {
     paso = Paso::RestablecerPrimera;
@@ -373,16 +373,16 @@ void ConfigScreen::alEliminarCuenta()
                              "Sí, continuar", "Cancelar", true);
 }
 
-// ---------------- Ventana interna: respuestas ----------------
+
 
 void ConfigScreen::alAceptarDialogo()
 {
     switch (paso) {
     case Paso::FormularioClave:
-        procesarCambioClave();                   // si hay error, la ventana sigue abierta
+        procesarCambioClave();                   
         break;
     case Paso::RestablecerPrimera:
-        paso = Paso::RestablecerFinal;           // segunda pregunta en la misma ventana
+        paso = Paso::RestablecerFinal;           
         dialogo->mostrarPregunta("Última confirmación",
                                  "Esta acción NO se puede deshacer y también te quitará "
                                  "del ranking.\n\n¿Seguro que quieres borrar todos tus datos?",
@@ -402,7 +402,7 @@ void ConfigScreen::alAceptarDialogo()
         break;
     case Paso::EliminarFinal:
         cerrarDialogo();
-        emit eliminarCuentaConfirmado();         // main.cpp borra la cuenta y vuelve al inicio
+        emit eliminarCuentaConfirmado();         
         break;
     case Paso::Ninguno:
         break;
@@ -421,8 +421,8 @@ void ConfigScreen::cerrarDialogo()
     columna->setEnabled(true);
 }
 
-// >>> REPISA DE REGLAS DE CLAVE: los mensajes de cada caso estan aqui.
-// (los largos minimo/maximo estan en GestorUsuarios::claveValida)
+
+
 void ConfigScreen::procesarCambioClave()
 {
     const QString actual = dialogo->textoCampo(0);
@@ -469,16 +469,16 @@ void ConfigScreen::mostrarAviso(const QString &texto, const QString &color)
     QTimer::singleShot(3000, this, [this]() { lblAviso->clear(); });
 }
 
-// MANIOBRA SECRETA: varios clics seguidos y rapidos sobre el titulo "Configuración"
-// activan o desactivan el modo desarrollador. Si Config::DEV_MODO_DISPONIBLE es false
-// este codigo no hace nada.
+
+
+
 void ConfigScreen::mousePressEvent(QMouseEvent *event)
 {
     if (Config::DEV_MODO_DISPONIBLE && event->button() == Qt::LeftButton) {
         QPoint local = lblTitulo->mapFrom(this, event->position().toPoint());
         if (lblTitulo->rect().contains(local)) {
             if (!relojClics.isValid() || relojClics.elapsed() > 1200) {
-                clicsTitulo = 0;             // pasaron mas de 1.2 s entre clics: se reinicia la cuenta
+                clicsTitulo = 0;             
             }
             relojClics.restart();
             ++clicsTitulo;
@@ -496,9 +496,9 @@ void ConfigScreen::mousePressEvent(QMouseEvent *event)
     QWidget::mousePressEvent(event);
 }
 
-// Fondo a pantalla completa + un velo oscuro que se desvanece de izquierda a derecha:
-// la columna de opciones se lee bien y el lado derecho de la ciudad se ve completo.
-// >>> REPISA: para ver mas fondo, bajar el 215 (transparencia del velo) o el 0.62 (hasta donde llega).
+
+
+
 void ConfigScreen::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event);

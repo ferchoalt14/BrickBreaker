@@ -51,7 +51,7 @@ void CreditosScreen::avanzar()
 {
     if (desplazando) {
         const qreal t = qBound(qreal(0), qreal(reloj.elapsed()) / DESPLAZAMIENTO_MS, qreal(1));
-        // Aceleracion y frenado suaves: la camara baja a la siguiente imagen.
+        
         progreso = (1.0 - std::cos(t * 3.141592653589793)) / 2.0;
         if (t >= 1.0) {
             ++indice;

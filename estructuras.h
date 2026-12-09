@@ -1,15 +1,15 @@
 #ifndef ESTRUCTURAS_H
 #define ESTRUCTURAS_H
 
-// ============================================================
-//  ESTRUCTURAS DE DATOS PROPIAS (implementadas a mano con punteros)
-//  No se usa std::queue / std::stack / QList: cada nodo se reserva con
-//  new y se libera con delete.
-// ============================================================
 
-// ---------------- COLA (FIFO: el primero en entrar es el primero en salir) ----------------
-// Uso en el juego: efectos temporales activos (GestorPowerUps). Como todos duran lo
-// mismo, el que se activo primero es el primero en vencer.
+
+
+
+
+
+
+
+
 template <typename T>
 class Cola
 {
@@ -18,8 +18,8 @@ private:
         T dato;
         Nodo *siguiente;
     };
-    Nodo *frente;      // por aqui sale
-    Nodo *ultimo;      // por aqui entra
+    Nodo *frente;      
+    Nodo *ultimo;      
     int cantidad;
 
 public:
@@ -34,13 +34,13 @@ public:
         if (ultimo) {
             ultimo->siguiente = nuevo;
         } else {
-            frente = nuevo;            // la cola estaba vacia
+            frente = nuevo;            
         }
         ultimo = nuevo;
         ++cantidad;
     }
 
-    // Saca el elemento del frente. Devuelve false si la cola estaba vacia.
+    
     bool desencolar(T &salida)
     {
         if (!frente) {
@@ -50,14 +50,14 @@ public:
         salida = viejo->dato;
         frente = viejo->siguiente;
         if (!frente) {
-            ultimo = nullptr;          // se vacio: no dejar puntero colgante
+            ultimo = nullptr;          
         }
         delete viejo;
         --cantidad;
         return true;
     }
 
-    // Mira el frente sin sacarlo.
+    
     bool verFrente(T &salida) const
     {
         if (!frente) {
@@ -78,8 +78,8 @@ public:
     }
 };
 
-// ---------------- PILA (LIFO: el ultimo en entrar es el primero en salir) ----------------
-// Uso en el juego: inventario de bolas extra. La ultima bola guardada es la primera que se usa.
+
+
 template <typename T>
 class Pila
 {
@@ -103,7 +103,7 @@ public:
         ++cantidad;
     }
 
-    // Saca el elemento del tope. Devuelve false si la pila estaba vacia.
+    
     bool desapilar(T &salida)
     {
         if (!tope) {
@@ -137,4 +137,4 @@ public:
     }
 };
 
-#endif // ESTRUCTURAS_H
+#endif 

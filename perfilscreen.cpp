@@ -7,7 +7,7 @@
 #include <QVBoxLayout>
 
 namespace {
-// >>> REPISA DE MEDIDAS: donde va la tarjeta (en la zona oscura de la izquierda del fondo)
+
 const int TARJETA_X = 36;
 const int TARJETA_Y = 28;
 const int TARJETA_ANCHO = 430;
@@ -21,7 +21,7 @@ PerfilScreen::PerfilScreen(GestorUsuarios *gestor, QWidget *parent)
     construirInterfaz();
 }
 
-// >>> REPISA DE ESTILO: colores y tamanos de letra de la pantalla.
+
 void PerfilScreen::construirInterfaz()
 {
     setStyleSheet(
@@ -42,7 +42,7 @@ void PerfilScreen::construirInterfaz()
 
     QFrame *tarjeta = new QFrame(this);
     tarjeta->setObjectName("tarjeta");
-    tarjeta->setGeometry(TARJETA_X, TARJETA_Y, TARJETA_ANCHO, 10);   // el alto lo decide el layout
+    tarjeta->setGeometry(TARJETA_X, TARJETA_Y, TARJETA_ANCHO, 10);   
 
     QVBoxLayout *layout = new QVBoxLayout(tarjeta);
     layout->setContentsMargins(26, 18, 26, 20);
@@ -52,7 +52,7 @@ void PerfilScreen::construirInterfaz()
     lblTitulo->setObjectName("titulo");
     layout->addWidget(lblTitulo);
 
-    // ---- Datos del jugador ----
+    
     lblNombre = crearDato("Jugador", tarjeta, layout);
     lblEuroDolares = crearDato("EuroDolares", tarjeta, layout, true);
     lblPuntos = crearDato("Puntuación total", tarjeta, layout);
@@ -62,7 +62,7 @@ void PerfilScreen::construirInterfaz()
     lblAviso->setMinimumHeight(18);
     layout->addWidget(lblAviso);
 
-    // ---- Botones (dentro de la misma tarjeta) ----
+    
     btnUsuario = new QPushButton("Cambiar usuario", tarjeta);
     SkinBoton::aplicar(btnUsuario);
     btnBolas = new QPushButton("Apariencia de las bolas", tarjeta);
@@ -80,7 +80,7 @@ void PerfilScreen::construirInterfaz()
 
     tarjeta->adjustSize();
 
-    // Ventana interna (cambiar usuario)
+    
     dialogo = new DialogoInterno(this);
     connect(dialogo, &DialogoInterno::aceptado, this, &PerfilScreen::alAceptarDialogo);
     connect(dialogo, &DialogoInterno::cancelado, this, [this]() { dialogo->cerrar(); });
@@ -90,14 +90,14 @@ void PerfilScreen::construirInterfaz()
     connect(btnVolver, &QPushButton::clicked, this, &PerfilScreen::volverClicked);
 }
 
-// PLANTILLA DE DATO: una fila con el titulo a la izquierda y el valor a la derecha
-// (con el icono del EuroDolar si "conIcono" es true), y una linea fina debajo.
-// Devuelve el QLabel del valor para poder cambiarle el texto despues.
+
+
+
 QLabel* PerfilScreen::crearDato(const QString &titulo, QWidget *padre, QVBoxLayout *layout, bool conIcono)
 {
     QLabel *lblTitulo = new QLabel(titulo, padre);
     lblTitulo->setObjectName("datoTitulo");
-    lblTitulo->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);   // el titulo nunca se corta
+    lblTitulo->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);   
 
     QLabel *lblValor = new QLabel(padre);
     lblValor->setObjectName(conIcono ? "datoOro" : "datoValor");
@@ -132,16 +132,16 @@ void PerfilScreen::actualizar(const QString &nombre)
     lblAviso->clear();
 }
 
-// ---------------- Cambiar usuario ----------------
+
 
 void PerfilScreen::alCambiarUsuario()
 {
-    // Primer campo: texto normal (el nombre). Segundo: contrasena (hace falta para confirmar).
+    
     dialogo->mostrarFormulario("Cambiar usuario", "Guardar", "Nuevo usuario",
                                "Tu contraseña actual", QString(), true);
 }
 
-// >>> REPISA DE MENSAJES: un texto por cada resultado posible de cambiarNombre().
+
 void PerfilScreen::alAceptarDialogo()
 {
     const QString nuevo = dialogo->textoCampo(0).trimmed();
@@ -156,7 +156,7 @@ void PerfilScreen::alAceptarDialogo()
     case ResultadoCambioNombre::Ok:
         dialogo->cerrar();
         actualizar(nuevo);
-        emit usuarioCambiado(nuevo);              // main.cpp actualiza el resto del juego
+        emit usuarioCambiado(nuevo);              
         mostrarAviso("Tu usuario fue cambiado.", "#5cff9d");
         break;
     case ResultadoCambioNombre::ClaveIncorrecta:
