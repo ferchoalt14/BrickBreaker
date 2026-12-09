@@ -55,6 +55,7 @@ namespace {
         estrellasReq[i]->setAlignment(Qt::AlignCenter);
         estrellasReq[i]->setFixedSize(116, 20);
         estrellasReq[i]->move(POS_X[i] + ANCHO_CIRCULO / 2 - 58, 409);
+        estrellasReq[i]->setStyleSheet("color: #FFFFFF; font-weight: bold;");
         estrellasReq[i]->hide();
 
         estrellasNivel[i] = new QLabel(QString("⚫ ⚫ ⚫"),this);
