@@ -149,11 +149,21 @@ void ReproductorMusica::cargarYReproducir()
     if (ruta.isEmpty()) {
         return;                                  // sin archivo no hay musica (pero el juego sigue; rutaDePista() ya lo aviso)
     }
-    infoAudio("Cargando " + ruta + (habilitado ? "" : "  (audio deshabilitado: no va a sonar)"));
+    QString aviso = "Cargando " + ruta;
+    if (!habilitado) { aviso += "  (audio deshabilitado: no va a sonar)"; }
+    infoAudio(aviso);
 
     // Una sola cancion: se repite sola. Varias: al terminar, alCambiarEstado() pone la siguiente.
-    reproductor->setLoops(datos.cantidad == 1 ? QMediaPlayer::Infinite : 1);
-    reproductor->setSource(ruta.startsWith(":/") ? QUrl("qrc" + ruta) : QUrl::fromLocalFile(ruta));
+    if (datos.cantidad == 1) {
+        reproductor->setLoops(QMediaPlayer::Infinite);
+    } else {
+        reproductor->setLoops(1);
+    }
+    if (ruta.startsWith(":/")) {
+        reproductor->setSource(QUrl("qrc" + ruta));
+    } else {
+        reproductor->setSource(QUrl::fromLocalFile(ruta));
+    }
     if (habilitado) {
         reproductor->play();
     }
@@ -268,7 +278,11 @@ void GestorAudio::aplicarAjustes()
     }
     const int efectivo = ajustes->volumenMusicaEfectivo();      // 0 si esta silenciado
     const float v = efectivo / 100.0f;
-    infoAudio(QString("Volumen efectivo de musica: %1% (silencio: %2)").arg(efectivo).arg(efectivo == 0 ? "si" : "no"));
+    if (efectivo == 0) {
+        infoAudio(QString("Volumen efectivo de musica: %1% (silencio: %2)").arg(efectivo).arg("si"));
+    } else {
+        infoAudio(QString("Volumen efectivo de musica: %1% (silencio: %2)").arg(efectivo).arg("no"));
+    }
     emit pedirVolumen(v, efectivo == 0);
 }
 

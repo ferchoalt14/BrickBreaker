@@ -1,3 +1,4 @@
+#include "catalogopowerups.h"
 #include "efectossonido.h"
 #include "skinboton.h"
 #include "tutorialscreen.h"
@@ -257,23 +258,22 @@ QWidget *TutorialScreen::crearPaginaPowerUps()
     l->addWidget(crearTexto("Al romper ciertos ladrillos cae una cápsula: atrápala con la paleta.",
                             13, "#8fb8cc"));
 
-    const int dur = Config::POWERUP_DURACION_S;
     struct Item { const char *icono; QString titulo; QString texto; };
     const Item items[6] = {
         { ":/images/plusPaleta.png", "Paleta grande",
-          QString("Alarga tu paleta durante %1 s.").arg(dur) },
+          QString("Alarga tu paleta durante %1 s.").arg(datosPowerUp(TipoPowerUp::PaletaGrande).duracionS) },
         { ":/images/multiBall.png", "Multipelota",
-          QString("Aparecen pelotas extra durante %1 s.").arg(dur) },
+          QString("Aparecen pelotas extra durante %1 s.").arg(datosPowerUp(TipoPowerUp::Multipelota).duracionS) },
         { ":/images/laserBall.png", "Láser",
           QString("Durante %1 s la pelota dispara un rayo: rompe también el ladrillo de atrás "
-                  "y los reforzados caen de un solo golpe.").arg(dur) },
+                  "y los reforzados caen de un solo golpe.").arg(datosPowerUp(TipoPowerUp::Laser).duracionS) },
         { ":/images/doublePts.png", "Puntos x2",
-          QString("Todo lo que rompas vale el doble durante %1 s.").arg(dur) },
+          QString("Todo lo que rompas vale el doble durante %1 s.").arg(datosPowerUp(TipoPowerUp::PuntosDobles).duracionS) },
         { ":/images/plusBall.png", "Bola extra",
           "Guarda una pelota de reserva: cuenta como una vida más." },
         { ":/images/minusPaleta.png", "¡Cuidado! Paleta chica",
           QString("<b>No es un power-up:</b> es una trampa que encoge tu paleta durante %1 s. "
-                  "Esquívala.").arg(dur) },
+                  "Esquívala.").arg(datosPowerUp(TipoPowerUp::PaletaChica).duracionS) },
     };
     for (int i = 0; i < 6; ++i) {
         const bool trampa = (i == 5);
@@ -288,8 +288,16 @@ QWidget *TutorialScreen::crearPaginaPowerUps()
 
         QVBoxLayout *texto = new QVBoxLayout;
         texto->setSpacing(0);
-        texto->addWidget(crearTexto("<b>" + items[i].titulo + "</b>", 14, trampa ? "#ff5c7a" : "#ffd24a"));
-        texto->addWidget(crearTexto(items[i].texto, 12, trampa ? "#ffb3c0" : "#e8f6ff"));
+        if (trampa) {
+            texto->addWidget(crearTexto("<b>" + items[i].titulo + "</b>", 14, "#ff5c7a"));
+        } else {
+            texto->addWidget(crearTexto("<b>" + items[i].titulo + "</b>", 14, "#ffd24a"));
+        }
+        if (trampa) {
+            texto->addWidget(crearTexto(items[i].texto, 12, "#ffb3c0"));
+        } else {
+            texto->addWidget(crearTexto(items[i].texto, 12, "#e8f6ff"));
+        }
 
         QHBoxLayout *fila = new QHBoxLayout;
         fila->setSpacing(12);
@@ -380,10 +388,18 @@ void TutorialScreen::mostrarPagina(int indice)
     lblTitulo->setVisible(indice != 0);
 
     // Isa alterna entre mirar al frente y mirar de lado en cada pagina
-    lblIsa->setPixmap((indice % 2 == 0) ? isaFrente : isaLado);
+    if ((indice % 2 == 0)) {
+        lblIsa->setPixmap(isaFrente);
+    } else {
+        lblIsa->setPixmap(isaLado);
+    }
 
     lblPagina->setText(QString("%1 / %2").arg(indice + 1).arg(TOTAL_PAGINAS));
-    btnSiguiente->setText(indice == TOTAL_PAGINAS - 1 ? "¡Entendido!" : "Seguir");
+    if (indice == TOTAL_PAGINAS - 1) {
+        btnSiguiente->setText("¡Entendido!");
+    } else {
+        btnSiguiente->setText("Seguir");
+    }
 }
 
 void TutorialScreen::iniciar()

@@ -42,17 +42,23 @@ void Usuario::quitarBola(int indice)
 
 void Usuario::setBolaEquipada(int indice)
 {
-    bolaEquipada = tieneBola(indice) ? indice : SkinBola::BASICA;
+    if (tieneBola(indice)) {
+        bolaEquipada = indice;
+    } else {
+        bolaEquipada = SkinBola::BASICA;
+    }
 }
 
 int Usuario::getMejorPuntaje(int nivel) const
 {
-    return (nivel >= 1 && nivel <= Config::TOTAL_NIVELES) ? mejorPuntaje[nivel - 1] : 0;
+    if ((nivel >= 1 && nivel <= Config::TOTAL_NIVELES)) { return mejorPuntaje[nivel - 1]; }
+    return 0;
 }
 
 int Usuario::getMejorTiempoS(int nivel) const
 {
-    return (nivel >= 1 && nivel <= Config::TOTAL_NIVELES) ? mejorTiempoS[nivel - 1] : 0;
+    if ((nivel >= 1 && nivel <= Config::TOTAL_NIVELES)) { return mejorTiempoS[nivel - 1]; }
+    return 0;
 }
 
 void Usuario::setMejorPuntaje(int nivel, int puntaje)
@@ -71,7 +77,8 @@ void Usuario::setMejorTiempoS(int nivel, int segundos)
 
 int Usuario::getMejoresEstrellas(int nivel) const
 {
-    return (nivel >= 1 && nivel <= Config::TOTAL_NIVELES) ? mejoresEstrellas[nivel - 1] : 0;
+    if ((nivel >= 1 && nivel <= Config::TOTAL_NIVELES)) { return mejoresEstrellas[nivel - 1]; }
+    return 0;
 }
 
 void Usuario::setMejoresEstrellas(int nivel, int estrellas)

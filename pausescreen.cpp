@@ -165,7 +165,15 @@ void PauseScreen::mostrarConfiguracion(bool abierta)
     btnReiniciar->setVisible(!abierta);
     btnMapa->setVisible(!abierta);
     btnConfig->setVisible(!abierta);
-    titulo->setText(abierta ? "CONFIGURACIÓN" : "PAUSA");
-    pista->setText(abierta ? "Esc para volver a pausa" : "Esc para continuar");
+    if (abierta) {
+        titulo->setText("CONFIGURACIÓN");
+    } else {
+        titulo->setText("PAUSA");
+    }
+    if (abierta) {
+        pista->setText("Esc para volver a pausa");
+    } else {
+        pista->setText("Esc para continuar");
+    }
     if (abierta) sincronizarSonido();
 }

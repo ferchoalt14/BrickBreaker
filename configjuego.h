@@ -6,6 +6,9 @@
 //  Todos los numeros "magicos" estan aqui. Para cambiar tamanos,
 //  velocidades, vidas, puntos o tiempos, se cambia SOLO este archivo.
 // ============================================================
+#include "catalogobloques.h"
+#include "configfisicas.h"
+
 namespace Config {
 
 // ---- Escena ----
@@ -52,8 +55,8 @@ constexpr double PELOTA_DIAMETRO       = 16.0;   // tamano de la CAJA DE COLISIO
 // y la imagen se centra sobre el hitbox. Para agrandar o achicar la bola en pantalla, cambiar solo este numero.
 constexpr double PELOTA_DIAMETRO_VISUAL = 30.0;
 constexpr double PELOTA_VELOCIDAD      = 6.0;   // velocidad por defecto (cada nivel puede cambiarla)
-constexpr double PELOTA_ANGULO_INICIAL = 25.0;  // grados respecto a la vertical
-constexpr double PELOTA_ANGULO_MAX     = 60.0;  // angulo maximo al rebotar en el borde de la paleta
+constexpr double PELOTA_ANGULO_INICIAL = FisicasConfig::ANGULO_INICIAL;  // grados respecto a la vertical
+constexpr double PELOTA_ANGULO_MAX     = FisicasConfig::ANGULO_MAX_PALETA;  // angulo maximo al rebotar en el borde de la paleta
 constexpr double PELOTA_INICIO_X       = ESCENA_ANCHO / 2.0 - PELOTA_DIAMETRO / 2.0;
 constexpr double PELOTA_INICIO_Y       = 350.0;
 
@@ -415,22 +418,31 @@ inline char celdaDeMapa(int nivel, int fila, int columna)
             return '.';              // la fila del dibujo es mas corta que "columnas"
         }
     }
-    return linea ? linea[columna] : '.';
+    if (linea) { return linea[columna]; }
+    return '.';
 }
 
 // Modo libre: la dificultad depende de la racha, no de la campaña.
 // Racha 0 = ronda 1. Los topes mantienen la fisica dentro de velocidades jugables.
 inline DatosNivel datosLibre(int racha)
 {
-    const int etapa = racha < 0 ? 0 : (racha > 20 ? 20 : racha);
+    int etapa = racha;
+    if (etapa < 0) { etapa = 0; }
+    if (etapa > 20) { etapa = 20; }
     DatosNivel d = datosNivel(NIVEL_2);
-    d.filas = etapa == 0 ? 7 : (etapa < 3 ? 8 : 9);
+    d.filas = 9;
+    if (etapa == 0) { d.filas = 7; }
+    else if (etapa < 3) { d.filas = 8; }
     d.velocidadPelota = LIBRE_VELOCIDAD_INICIAL + LIBRE_VELOCIDAD_POR_RACHA * etapa;
     if (d.velocidadPelota > LIBRE_VELOCIDAD_MAXIMA) d.velocidadPelota = LIBRE_VELOCIDAD_MAXIMA;
     d.velocidadMaxima = LIBRE_VELOCIDAD_MAXIMA;
     d.aceleracion = LIBRE_ACELERACION;
-    d.velocidadFilas = etapa >= 4 ? 0.8 + 0.07 * etapa : 0.0;
-    d.pesoMultipelota = etapa >= 4 ? 4 : 0;
+    d.velocidadFilas = 0.0;
+    d.pesoMultipelota = 0;
+    if (etapa >= 4) {
+        d.velocidadFilas = 0.8 + 0.07 * etapa;
+        d.pesoMultipelota = 4;
+    }
     return d;
 }
 
@@ -442,7 +454,9 @@ inline bool filaMovilLibre(int racha, int fila)
 // Patron reproducible por ronda: no usa contenedores ni cambia al reintentar.
 inline char celdaLibre(int racha, int fila, int columna)
 {
-    const int etapa = racha < 0 ? 0 : (racha > 20 ? 20 : racha);
+    int etapa = racha;
+    if (etapa < 0) { etapa = 0; }
+    if (etapa > 20) { etapa = 20; }
     const bool movil = filaMovilLibre(racha, fila);
     if (movil && (columna == 0 || columna == 11)) return '.';
     // Obstaculos aislados, nunca una pared cerrada ni una fila movil.
@@ -450,8 +464,10 @@ inline char celdaLibre(int racha, int fila, int columna)
         && (columna == 2 || columna == 9 || (etapa >= 10 && columna == 5))) return 'X';
     const int valor = (fila * 37 + columna * 19 + (racha % 100) * 23) % 100;
     if (etapa >= 5 && valor < 5) return 'E';
-    const int limiteBlindado = etapa < 2 ? 0 : 10 + 2 * etapa;
-    const int limiteReforzado = etapa == 0 ? 0 : 20 + etapa;
+    int limiteBlindado = 0;
+    if (etapa >= 2) { limiteBlindado = 10 + 2 * etapa; }
+    int limiteReforzado = 0;
+    if (etapa != 0) { limiteReforzado = 20 + etapa; }
     if (valor < limiteBlindado) return 'B';
     if (valor < limiteBlindado + limiteReforzado) return 'R';
     return 'N';
@@ -465,7 +481,7 @@ inline int bloquesDestructibles(int nivel)
     for (int f = 0; f < d.filas; ++f) {
         for (int c = 0; c < d.columnas; ++c) {
             char letra = celdaDeMapa(nivel, f, c);
-            if (letra != '.' && letra != 'X') {
+            if (letra != '.' && CatalogoBloques::datos(CatalogoBloques::desdeLetra(letra)).destructible) {
                 ++cuenta;
             }
         }

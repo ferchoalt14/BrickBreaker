@@ -82,7 +82,11 @@ void DialogoInterno::construirInterfaz()
     connect(chkMostrar, &QCheckBox::toggled, this, [this](bool visible) {
         for (int i = 0; i < CAMPOS; ++i) {
             if (esClave[i]) {                     // solo los campos de contrasena
-                campos[i]->setEchoMode(visible ? QLineEdit::Normal : QLineEdit::Password);
+                if (visible) {
+                    campos[i]->setEchoMode(QLineEdit::Normal);
+                } else {
+                    campos[i]->setEchoMode(QLineEdit::Password);
+                }
             }
         }
     });
@@ -126,7 +130,11 @@ void DialogoInterno::prepararVentana(const QString &titulo, bool peligro)
     // La propiedad "peligro" activa los colores rosados del stylesheet
     tarjeta->setProperty("peligro", peligro);
     btnAceptar->setProperty("peligro", peligro);
-    btnAceptar->setStyleSheet(peligro ? QString() : SkinBoton::estilo());
+    if (peligro) {
+        btnAceptar->setStyleSheet(QString());
+    } else {
+        btnAceptar->setStyleSheet(SkinBoton::estilo());
+    }
     auto refrescarEstilo = [](QWidget *w) {       // vuelve a leer el stylesheet con la propiedad nueva
         w->style()->unpolish(w);
         w->style()->polish(w);
@@ -175,7 +183,11 @@ void DialogoInterno::mostrarFormulario(const QString &titulo, const QString &tex
     for (int i = 0; i < CAMPOS; ++i) {
         esClave[i] = !(i == 0 && primeroEsTexto);
         campos[i]->clear();
-        campos[i]->setEchoMode(esClave[i] ? QLineEdit::Password : QLineEdit::Normal);
+        if (esClave[i]) {
+            campos[i]->setEchoMode(QLineEdit::Password);
+        } else {
+            campos[i]->setEchoMode(QLineEdit::Normal);
+        }
         campos[i]->setPlaceholderText(textos[i]);
         campos[i]->setVisible(!textos[i].isEmpty());
         hayClaves = hayClaves || (esClave[i] && !textos[i].isEmpty());
@@ -198,7 +210,8 @@ void DialogoInterno::mostrarFormularioClave(const QString &titulo, const QString
 
 QString DialogoInterno::textoCampo(int indice) const
 {
-    return (indice >= 0 && indice < CAMPOS) ? campos[indice]->text() : QString();
+    if ((indice >= 0 && indice < CAMPOS)) { return campos[indice]->text(); }
+    return QString();
 }
 
 void DialogoInterno::mostrarError(const QString &texto)

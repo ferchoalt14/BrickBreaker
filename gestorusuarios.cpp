@@ -86,8 +86,10 @@ void GestorUsuarios::leerLista(const std::string &texto, Usuario *u, TipoLista t
     std::size_t inicio = 0;
     for (int nivel = 1; nivel <= Config::TOTAL_NIVELES; ++nivel) {
         std::size_t pos = texto.find(',', inicio);
-        std::string cifra = (pos == std::string::npos) ? texto.substr(inicio)
-                                                       : texto.substr(inicio, pos - inicio);
+        std::string cifra = texto.substr(inicio, pos - inicio);
+        if ((pos == std::string::npos)) {
+            cifra = texto.substr(inicio);
+        }
         int valor = QString::fromStdString(cifra).toInt();
         if (valor < 0) {
             valor = 0;
@@ -139,14 +141,23 @@ void GestorUsuarios::cargar()
         QString nombre = QString::fromStdString(campos[0]);
         QString clave = QString::fromStdString(campos[1]);
         bool vista = (cantidadCampos >= 3 && campos[2] == "1");
-        int niveles = (cantidadCampos >= 4) ? QString::fromStdString(campos[3]).toInt() : 0;
-        int euros = (cantidadCampos >= 5) ? QString::fromStdString(campos[4]).toInt() : 0;
+        int niveles = 0;
+        if ((cantidadCampos >= 4)) {
+            niveles = QString::fromStdString(campos[3]).toInt();
+        }
+        int euros = 0;
+        if ((cantidadCampos >= 5)) {
+            euros = QString::fromStdString(campos[4]).toInt();
+        }
 
         if (buscar(nombre) == nullptr) {
             Usuario *nuevo = new Usuario(nombre, clave, vista, niveles, euros);
             if (cantidadCampos >= 6) {
-                nuevo->setEsquemaControles(QString::fromStdString(campos[5]).toInt() == Config::ESQUEMA_WASD
-                                               ? Config::ESQUEMA_WASD : Config::ESQUEMA_FLECHAS);
+                if (QString::fromStdString(campos[5]).toInt() == Config::ESQUEMA_WASD) {
+                    nuevo->setEsquemaControles(Config::ESQUEMA_WASD);
+                } else {
+                    nuevo->setEsquemaControles(Config::ESQUEMA_FLECHAS);
+                }
             }
             if (cantidadCampos >= 7) {
                 leerLista(campos[6], nuevo, TipoLista::Puntajes);
@@ -168,7 +179,11 @@ void GestorUsuarios::cargar()
                 nuevo->setBolaEquipada(QString::fromStdString(campos[10]).toInt());     // ...y luego la equipada
             }
             // Archivo viejo (sin la columna de version): version 0, para que migrarDatos() lo ponga al dia
-            nuevo->setVersionDatos(cantidadCampos >= 12 ? QString::fromStdString(campos[11]).toInt() : 0);
+            if (cantidadCampos >= 12) {
+                nuevo->setVersionDatos(QString::fromStdString(campos[11]).toInt());
+            } else {
+                nuevo->setVersionDatos(0);
+            }
             nuevo->setIntroLibreVista(cantidadCampos >= 13 && campos[12] == "1");
             agregarAlFinal(nuevo);
         }
@@ -219,24 +234,30 @@ bool GestorUsuarios::guardar() const
     while (actual != nullptr) {
         archivo << actual->getNombre().toStdString() << ';'
                 << actual->getClave().toStdString() << ';'
-                << (actual->getHistoriaVista() ? '1' : '0') << ';'
+                << static_cast<int>(actual->getHistoriaVista()) << ';'
                 << actual->getNivelesCompletados() << ';'
                 << actual->getEuroDolares() << ';'
                 << actual->getEsquemaControles() << ';';
         for (int nivel = 1; nivel <= Config::TOTAL_NIVELES; ++nivel) {
-            archivo << actual->getMejorPuntaje(nivel) << (nivel < Config::TOTAL_NIVELES ? ',' : ';');
+            archivo << actual->getMejorPuntaje(nivel);
+            if (nivel < Config::TOTAL_NIVELES) { archivo << ','; }
+            else { archivo << ';'; }
         }
         for (int nivel = 1; nivel <= Config::TOTAL_NIVELES; ++nivel) {
-            archivo << actual->getMejorTiempoS(nivel) << (nivel < Config::TOTAL_NIVELES ? ',' : ';');
+            archivo << actual->getMejorTiempoS(nivel);
+            if (nivel < Config::TOTAL_NIVELES) { archivo << ','; }
+            else { archivo << ';'; }
         }
         for (int nivel = 1; nivel <= Config::TOTAL_NIVELES; ++nivel) {
-            archivo << actual->getMejoresEstrellas(nivel) << (nivel < Config::TOTAL_NIVELES ? ',' : ';');
+            archivo << actual->getMejoresEstrellas(nivel);
+            if (nivel < Config::TOTAL_NIVELES) { archivo << ','; }
+            else { archivo << ';'; }
         }
         for (int i = 0; i < SkinBola::TOTAL; ++i) {
-            archivo << (actual->tieneBola(i) ? '1' : '0');
+            archivo << static_cast<int>(actual->tieneBola(i));
         }
         archivo << ';' << actual->getBolaEquipada() << ';'
-                << actual->getVersionDatos() << ';' << (actual->getIntroLibreVista() ? '1' : '0') << '\n';
+                << actual->getVersionDatos() << ';' << static_cast<int>(actual->getIntroLibreVista()) << '\n';
         actual = actual->getSiguiente();
     }
     archivo.flush();
@@ -397,7 +418,8 @@ bool GestorUsuarios::eliminarCuenta(const QString &nombre)
 int GestorUsuarios::puntosTotales(const QString &nombre) const
 {
     Usuario *u = buscar(nombre);
-    return (u != nullptr) ? u->puntosTotales() : 0;
+    if ((u != nullptr)) { return u->puntosTotales(); }
+    return 0;
 }
 
 bool GestorUsuarios::introLibreVista(const QString &nombre) const
@@ -436,7 +458,8 @@ bool GestorUsuarios::marcarHistoriaVista(const QString &nombre)
 int GestorUsuarios::nivelesCompletados(const QString &nombre) const
 {
     Usuario *u = buscar(nombre);
-    return (u != nullptr) ? u->getNivelesCompletados() : 0;
+    if ((u != nullptr)) { return u->getNivelesCompletados(); }
+    return 0;
 }
 
 // Solo sube el progreso: repetir un nivel viejo no lo borra.
@@ -458,7 +481,8 @@ bool GestorUsuarios::marcarNivelCompletado(const QString &nombre, int nivel)
 int GestorUsuarios::euroDolares(const QString &nombre) const
 {
     Usuario *u = buscar(nombre);
-    return (u != nullptr) ? u->getEuroDolares() : 0;
+    if ((u != nullptr)) { return u->getEuroDolares(); }
+    return 0;
 }
 
 // Suma (o resta, si es negativo) al saldo del usuario y lo guarda en el archivo.
@@ -470,7 +494,11 @@ bool GestorUsuarios::sumarEuroDolares(const QString &nombre, int cantidad)
         return false;
     }
     int nuevoSaldo = u->getEuroDolares() + cantidad;
-    u->setEuroDolares(nuevoSaldo < 0 ? 0 : nuevoSaldo);
+    if (nuevoSaldo < 0) {
+        u->setEuroDolares(0);
+    } else {
+        u->setEuroDolares(nuevoSaldo);
+    }
     return guardar();
 }
 
@@ -485,7 +513,8 @@ bool GestorUsuarios::tieneBola(const QString &nombre, int indice) const
 int GestorUsuarios::bolaEquipada(const QString &nombre) const
 {
     Usuario *u = buscar(nombre);
-    return (u != nullptr) ? u->getBolaEquipada() : SkinBola::BASICA;
+    if ((u != nullptr)) { return u->getBolaEquipada(); }
+    return SkinBola::BASICA;
 }
 
 // Pasos: 1) usuario y bola validos, 2) no la tiene ya, 3) le alcanzan los EuroDolares,
@@ -540,7 +569,8 @@ bool GestorUsuarios::nivelDesbloqueado(const QString &nombre, int nivel) const
 int GestorUsuarios::esquemaControles(const QString &nombre) const
 {
     Usuario *u = buscar(nombre);
-    return (u != nullptr) ? u->getEsquemaControles() : Config::ESQUEMA_FLECHAS;
+    if ((u != nullptr)) { return u->getEsquemaControles(); }
+    return Config::ESQUEMA_FLECHAS;
 }
 
 bool GestorUsuarios::setEsquemaControles(const QString &nombre, int esquema)
@@ -549,8 +579,11 @@ bool GestorUsuarios::setEsquemaControles(const QString &nombre, int esquema)
     if (u == nullptr) {
         return false;
     }
-    u->setEsquemaControles(esquema == Config::ESQUEMA_WASD ? Config::ESQUEMA_WASD
-                                                           : Config::ESQUEMA_FLECHAS);
+    if (esquema == Config::ESQUEMA_WASD) {
+        u->setEsquemaControles(Config::ESQUEMA_WASD);
+    } else {
+        u->setEsquemaControles(Config::ESQUEMA_FLECHAS);
+    }
     return guardar();
 }
 
@@ -579,13 +612,15 @@ bool GestorUsuarios::registrarResultado(const QString &nombre, int nivel, int pu
 int GestorUsuarios::estrellasNivel(const QString &nombre, int nivel) const
 {
     Usuario *u = buscar(nombre);
-    return (u != nullptr) ? u->getMejoresEstrellas(nivel) : 0;
+    if ((u != nullptr)) { return u->getMejoresEstrellas(nivel); }
+    return 0;
 }
 
 int GestorUsuarios::estrellasTotales(const QString &nombre) const
 {
     Usuario *u = buscar(nombre);
-    return (u != nullptr) ? u->estrellasTotales() : 0;
+    if ((u != nullptr)) { return u->estrellasTotales(); }
+    return 0;
 }
 
 bool GestorUsuarios::restablecerDatos(const QString &nombre)

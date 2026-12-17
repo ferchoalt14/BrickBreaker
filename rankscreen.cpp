@@ -73,8 +73,14 @@ void RankScreen::actualizar(const EntradaRanking *lista, int cantidad, const QSt
         else if (i == 1)   color = QColor("#cfd8e3");     // plata
         else if (i == 2)   color = QColor("#e0925a");     // bronce
 
-        const QString nombre = esActual ? lista[i].nombre + QString::fromUtf8("  (tú)") : lista[i].nombre;
-        const QString tiempo = (lista[i].tiempoS > 0) ? formatearTiempo(lista[i].tiempoS) : QString("--:--");
+        QString nombre = lista[i].nombre;
+        if (esActual) {
+            nombre = lista[i].nombre + QString::fromUtf8("  (tú)");
+        }
+        QString tiempo = QString("--:--");
+        if ((lista[i].tiempoS > 0)) {
+            tiempo = formatearTiempo(lista[i].tiempoS);
+        }
 
         QString textos[5] = {
             QString::number(i + 1), nombre, QString::number(lista[i].niveles),
@@ -82,7 +88,11 @@ void RankScreen::actualizar(const EntradaRanking *lista, int cantidad, const QSt
         };
         for (int c = 0; c < 5; ++c) {
             QTableWidgetItem *item = new QTableWidgetItem(textos[c]);
-            item->setTextAlignment(c == 1 ? (Qt::AlignLeft | Qt::AlignVCenter) : Qt::AlignCenter);
+            if (c == 1) {
+                item->setTextAlignment((Qt::AlignLeft | Qt::AlignVCenter));
+            } else {
+                item->setTextAlignment(Qt::AlignCenter);
+            }
             item->setForeground(QBrush(color));
             if (esActual || i < 3) {
                 QFont f = item->font();

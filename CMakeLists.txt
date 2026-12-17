@@ -15,6 +15,9 @@ qt_add_executable(BrickBreaker
     configjuego.h
     eventoslibre.h
     bloque.h bloque.cpp
+    catalogobloques.h catalogobloques.cpp
+    catalogopowerups.h catalogopowerups.cpp
+    configfisicas.h
     paleta.h paleta.cpp
     pelota.h pelota.cpp
     skinbola.h skinbola.cpp

@@ -1,5 +1,6 @@
 #include "fisicabola.h"
 #include "configjuego.h"
+#include "configfisicas.h"
 #include <QtMath>
 
 namespace FisicaBola {
@@ -17,8 +18,23 @@ void fijarDireccion(BolaDatos &b, double gradosDesdeVertical)
     b.vy = -b.velocidad * qCos(a);
 }
 
+// Ajusta la magnitud del vector manteniendo su direccion.
+static void limitarVelocidad(BolaDatos &b)
+{
+    double magnitud = qSqrt(b.vx * b.vx + b.vy * b.vy);
+    if (magnitud <= 0.0) { return; }
+    double nueva = qBound(FisicasConfig::VELOCIDAD_MINIMA, magnitud, FisicasConfig::VELOCIDAD_LIMITE_FISICA);
+    b.vx *= nueva / magnitud;
+    b.vy *= nueva / magnitud;
+    b.velocidad = nueva;
+}
+
 void mover(BolaDatos &b)
 {
+    if (FisicasConfig::GRAVEDAD != 0.0) {
+        b.vy += FisicasConfig::GRAVEDAD;
+        limitarVelocidad(b);
+    }
     b.x += b.vx;
     b.y += b.vy;
 }
@@ -30,22 +46,44 @@ bool rebotarParedes(BolaDatos &b, bool *reboto)
     if (reboto) *reboto = false;
 
     if (b.x <= Config::CAMPO_X_MIN) {
-        if (reboto && b.vx < 0) *reboto = true;
+        if (b.vx < 0) {
+            if (reboto) { *reboto = true; }
+            b.vx *= FisicasConfig::REBOTE_PARED;
+            if (FisicasConfig::REBOTE_PARED != 1.0) { limitarVelocidad(b); }
+        }
         b.x = Config::CAMPO_X_MIN;
         b.vx = qAbs(b.vx);
     } else if (b.x + d >= Config::CAMPO_X_MAX) {
-        if (reboto && b.vx > 0) *reboto = true;
+        if (b.vx > 0) {
+            if (reboto) { *reboto = true; }
+            b.vx *= FisicasConfig::REBOTE_PARED;
+            if (FisicasConfig::REBOTE_PARED != 1.0) { limitarVelocidad(b); }
+        }
         b.x = Config::CAMPO_X_MAX - d;
         b.vx = -qAbs(b.vx);
     }
 
     if (b.y <= 0) {
-        if (reboto && b.vy < 0) *reboto = true;
+        if (b.vy < 0) {
+            if (reboto) { *reboto = true; }
+            b.vy *= FisicasConfig::REBOTE_PARED;
+            if (FisicasConfig::REBOTE_PARED != 1.0) { limitarVelocidad(b); }
+        }
         b.y = 0;
         b.vy = qAbs(b.vy);
     }
 
-    return b.y + d >= Config::ESCENA_ALTO;
+    if (b.y + d >= Config::ESCENA_ALTO) {
+        if (FisicasConfig::REBOTAR_EN_SUELO) {
+            b.y = Config::ESCENA_ALTO - d;
+            b.vy = -qAbs(b.vy) * FisicasConfig::REBOTE_PARED;
+            limitarVelocidad(b);
+            if (reboto) { *reboto = true; }
+            return false;
+        }
+        return true;
+    }
+    return false;
 }
 
 // Ladrillos: decide por que lado entro la pelota, invierte esa componente y la SACA del ladrillo.
@@ -76,6 +114,7 @@ bool rebotarContraRect(BolaDatos &b, const QRectF &obstaculo)
     }
 
     if (porLado) {
+        b.vx *= FisicasConfig::REBOTE_BLOQUE;
         if (r.center().x() < obstaculo.center().x()) {
             b.vx = -qAbs(b.vx);
             b.x = obstaculo.left() - Config::PELOTA_DIAMETRO;
@@ -84,6 +123,7 @@ bool rebotarContraRect(BolaDatos &b, const QRectF &obstaculo)
             b.x = obstaculo.right();
         }
     } else {
+        b.vy *= FisicasConfig::REBOTE_BLOQUE;
         if (r.center().y() < obstaculo.center().y()) {
             b.vy = -qAbs(b.vy);
             b.y = obstaculo.top() - Config::PELOTA_DIAMETRO;
@@ -92,6 +132,7 @@ bool rebotarContraRect(BolaDatos &b, const QRectF &obstaculo)
             b.y = obstaculo.bottom();
         }
     }
+    if (FisicasConfig::REBOTE_BLOQUE != 1.0) { limitarVelocidad(b); }
     return true;
 }
 
@@ -112,7 +153,9 @@ bool rebotarConPaleta(BolaDatos &b, const QRectF &paleta)
     double offset = (r.center().x() - paleta.center().x()) / (paleta.width() / 2.0);
     offset = qBound(-1.0, offset, 1.0);
 
+    b.velocidad *= FisicasConfig::REBOTE_PALETA;
     fijarDireccion(b, offset * Config::PELOTA_ANGULO_MAX);
+    if (FisicasConfig::REBOTE_PALETA != 1.0) { limitarVelocidad(b); }
     b.y = paleta.top() - Config::PELOTA_DIAMETRO;
     return true;
 }

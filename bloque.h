@@ -5,17 +5,7 @@
 #include <QGraphicsRectItem>
 #include <QRectF>
 
-// Tipos de ladrillo. Para un tipo nuevo: agregarlo aqui y en
-// Bloque::aplicarEstilo() y Bloque::recibirGolpe() (ambos en bloque.cpp).
-enum class TipoBloque {
-    Normal,          // se rompe con 1 golpe
-    Reforzado,       // se rompe con 2 golpes (cambia de color al daniarse)
-    Blindado,        // se rompe con 3 golpes (cambia de color en cada golpe)
-    Indestructible,  // obstaculo fijo
-    Regenerador,     // recupera vida mientras sigue activo
-    Reforzador,      // fortalece vecinos al recibir impacto directo
-    Explosivo        // 2 golpes; al romperse le da 2 golpes de dano a los ladrillos pegados a el (niveles 5 y 6)
-};
+#include "catalogobloques.h"
 
 // Un ladrillo de la matriz. La matriz del nivel es Bloque** (punteros dobles).
 class Bloque
@@ -43,11 +33,12 @@ public:
     void moverA(double x);     // cambia solo la X (filas moviles del nivel 3)
     bool recibirGolpe();       // devuelve true si el ladrillo se destruyo
     void regenerar(qint64 tiempoJuegoMs);
-    bool reforzar();
+    bool reforzar(int tope);
     void destruir();           // libera SOLO este ladrillo (objeto grafico)
 
     bool estaActivo() const { return activo; }
-    bool esDestructible() const { return tipo != TipoBloque::Indestructible; }
+    bool esDestructible() const { return definicion().destructible; }
+    const DatosBloque& definicion() const { return CatalogoBloques::datos(tipo); }
     TipoBloque getTipo() const { return tipo; }
     QRectF rect() const;       // posicion y tamanio en la escena
 };

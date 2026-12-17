@@ -73,7 +73,7 @@ PowerUp::~PowerUp()
 
 void PowerUp::mover()
 {
-    item->setY(item->y() + Config::POWERUP_VELOCIDAD_CAIDA);
+    item->setY(item->y() + datosPowerUp(tipo).velocidadCaida);
 }
 
 bool PowerUp::cayoAbajo() const
@@ -87,29 +87,25 @@ QRectF PowerUp::rect() const
 }
 
 // Sorteo con pesos: un tipo con peso 3 cae el triple que uno con peso 1.
-TipoPowerUp PowerUp::tipoAleatorio(int pesoExtraMultipelota)
+TipoPowerUp PowerUp::tipoAleatorio(int nivel, bool libre, int racha, int pesoExtraMultipelota)
 {
+    int pesos[CANTIDAD_POWERUPS] = {};
     int total = 0;
-    for (int i = 0; i < CANTIDAD_POWERUPS; ++i) {
-        total += datosPowerUp(static_cast<TipoPowerUp>(i)).peso;
+    for (const auto &d : CatalogoPowerUps::todos()) {
+        if (!CatalogoPowerUps::disponible(d, nivel, libre, racha) || d.peso <= 0) { continue; }
+        int peso = d.peso;
+        if (d.bonusMultipelota) { peso += pesoExtraMultipelota; }
+        peso = qMax(0, peso);
+        pesos[static_cast<int>(d.tipo)] = peso;
+        total += peso;
     }
-    total += pesoExtraMultipelota;
-    if (total <= 0) {
-        return TipoPowerUp::BolaExtra;
-    }
-
+    if (total <= 0) { return TipoPowerUp::Cantidad; }
     int sorteo = QRandomGenerator::global()->bounded(total);
     for (int i = 0; i < CANTIDAD_POWERUPS; ++i) {
-        int peso = datosPowerUp(static_cast<TipoPowerUp>(i)).peso;
-        if (static_cast<TipoPowerUp>(i) == TipoPowerUp::Multipelota) {
-            peso += pesoExtraMultipelota;
-        }
-        sorteo -= peso;
-        if (sorteo < 0) {
-            return static_cast<TipoPowerUp>(i);
-        }
+        sorteo -= pesos[i];
+        if (sorteo < 0) { return static_cast<TipoPowerUp>(i); }
     }
-    return TipoPowerUp::BolaExtra;
+    return TipoPowerUp::Cantidad;
 }
 
 // ============================================================
@@ -147,6 +143,7 @@ void GestorPowerUps::liberarCaida()
 
 void GestorPowerUps::soltar(TipoPowerUp tipo, double centroX, double centroY)
 {
+    if (tipo == TipoPowerUp::Cantidad || !CatalogoPowerUps::disponible(datosPowerUp(tipo), nivelActual, modoLibre, rachaLibre)) { return; }
     PowerUp *nuevo = new PowerUp(escena, tipo, centroX, centroY);
     nuevo->siguiente = caida;          // se agrega al inicio de la lista
     caida = nuevo;
@@ -159,7 +156,9 @@ void GestorPowerUps::intentarSoltar(const QRectF &bloqueRoto, qint64 ahoraMs)
         return;
     }
     if (QRandomGenerator::global()->generateDouble() < Config::POWERUP_PROBABILIDAD) {
-        soltar(PowerUp::tipoAleatorio(pesoExtraMultipelota), bloqueRoto.center().x(), bloqueRoto.center().y());
+        TipoPowerUp tipo = PowerUp::tipoAleatorio(nivelActual, modoLibre, rachaLibre, pesoExtraMultipelota);
+        if (tipo == TipoPowerUp::Cantidad) { return; }
+        soltar(tipo, bloqueRoto.center().x(), bloqueRoto.center().y());
         ultimoSoltarMs = ahoraMs;
     }
 }
@@ -192,15 +191,19 @@ void GestorPowerUps::actualizar(const QRectF &paleta, qint64 ahoraMs)
         actual = siguienteNodo;
     }
 
-    // 2) Cola de efectos: solo se revisa el FRENTE (el que se activo primero vence primero)
-    EntradaEfecto frente;
-    while (cola.verFrente(frente) && frente.finMs <= ahoraMs) {
-        cola.desencolar(frente);
-        int i = static_cast<int>(frente.tipo);
-        --efectos[i].cantidad;
-        if (efectos[i].cantidad <= 0) {
-            finalizarEfecto(i);        // ya no queda ninguna activacion de este tipo
+    // Con duraciones diferentes, un efecto posterior puede vencer antes.
+    // Conservamos la cola enlazada y revisamos cada entrada una vez por cuadro.
+    const int pendientes = cola.tamano();
+    for (int k = 0; k < pendientes; ++k) {
+        EntradaEfecto entrada;
+        if (!cola.desencolar(entrada)) { break; }
+        if (entrada.finMs > ahoraMs) {
+            cola.encolar(entrada);
+            continue;
         }
+        int i = static_cast<int>(entrada.tipo);
+        --efectos[i].cantidad;
+        if (efectos[i].cantidad <= 0) { finalizarEfecto(i); }
     }
 
     // 3) El aviso de "power-up obtenido" desaparece solo
@@ -321,7 +324,11 @@ void GestorPowerUps::crearIcono(int indice)
     fuente.setPointSize(10);
     e.texto->setFont(fuente);
     e.texto->setBrush(QBrush(QColor("#ffffff")));
-    e.texto->setPos(e.conImagen ? 45 : 0, 2);
+    if (e.conImagen) {
+        e.texto->setPos(45, 2);
+    } else {
+        e.texto->setPos(0, 2);
+    }
 }
 
 void GestorPowerUps::quitarIcono(int indice)

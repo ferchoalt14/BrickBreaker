@@ -76,7 +76,10 @@ void EndingScreen::construirInterfaz()
     } else {
         lblIconoEuro->hide();
     }
-    const int x0 = lblIconoEuro->isHidden() ? 16 : 58;
+    int x0 = 58;
+    if (lblIconoEuro->isHidden()) {
+        x0 = 16;
+    }
 
     lblPremio = new QLabel(cajaPremio);
     lblPremio->setObjectName("premio");
@@ -130,8 +133,11 @@ void EndingScreen::actualizarTextosPremio()
     const bool conIcono = !lblIconoEuro->isHidden();
     const QString nombre = QString::fromUtf8(Config::EURODOLARES_NOMBRE);
 
-    lblPremio->setText(conIcono ? QString("+ %1").arg(premioActual)
-                                : QString("+ %1 %2").arg(premioActual).arg(nombre));
+    if (conIcono) {
+        lblPremio->setText(QString("+ %1").arg(premioActual));
+    } else {
+        lblPremio->setText(QString("+ %1 %2").arg(premioActual).arg(nombre));
+    }
     lblSaldo->setText(QString("Total en tu cuenta: %1").arg(saldoInicial + premioActual));
 }
 

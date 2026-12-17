@@ -173,7 +173,11 @@ void GaleriaScreen::mostrar(int nuevo)
 
     QString puntos;
     for (int i = 0; i < TOTAL_OBRAS; ++i) {
-        puntos += (i == indice) ? QString::fromUtf8("●") : QString::fromUtf8("○");
+        if ((i == indice)) {
+            puntos += QString::fromUtf8("●");
+        } else {
+            puntos += QString::fromUtf8("○");
+        }
         if (i < TOTAL_OBRAS - 1) {
             puntos += "  ";
         }
@@ -218,7 +222,10 @@ void GaleriaScreen::paintEvent(QPaintEvent *event)
 
     // Obra (completa) o silueta bloqueada
     const bool abierta = desbloqueada(indice);
-    const QPixmap &arte = abierta ? obras[indice] : siluetas[indice];
+    QPixmap arte = siluetas[indice];
+    if (abierta) {
+        arte = obras[indice];
+    }
     if (!arte.isNull()) {
         p.drawPixmap(0, 0, arte);
     }

@@ -23,6 +23,8 @@
 class MotorJuego : public QObject
 {
     Q_OBJECT
+    friend class CatalogoPowerUps;
+    friend class CatalogoBloques;
 private:
     QGraphicsScene *escena;
     QTimer *timer;
@@ -96,6 +98,7 @@ private:
 
     // ---- Construccion del nivel ----
     void crearNivel(int nivel);
+    char letraCelda(int fila, int columna, int nivel) const;
     TipoBloque tipoParaCelda(int fila, int columna, int nivel) const;
     bool celdaVacia(int fila, int columna, int nivel) const;   // true = ahi no va ladrillo
     bool filaMovil(int fila, int nivel) const;                 // true = la fila se desplaza
@@ -107,12 +110,12 @@ private:
 
     // ---- Reglas del juego (una funcion por regla) ----
     void actualizarRegeneradores();
-    void reforzarVecinos(int fila, int columna);
+    void reforzarVecinos(int fila, int columna, int radio, int tope);
     void procesarBloques(Pelota *bola);
     void aplicarGolpe(int fila, int columna, const QPointF &centroBola);
     void registrarDestruccion(const QRectF &rectBloque, int fila, int columna);
-    void explotar(int fila, int columna, const QRectF &rectBloque);   // ladrillo explosivo (nivel 5): dano a los vecinos
-    void dibujarExplosion(const QPointF &centro);
+    void explotar(int fila, int columna, const QRectF &rectBloque, int radio, int golpes);   // ladrillo explosivo (nivel 5): dano a los vecinos
+    void dibujarExplosion(const QPointF &centro, int alcance);
     int vidasTotales() const;
     void pedirCalculoExtras();
     bool promoverExtra();
@@ -128,7 +131,8 @@ private:
     void terminarPorDerrota(RazonDerrota razon);
 
     // ---- Efectos de power-ups (ver REPISA DE POWER-UPS en powerup.h) ----
-    void crearExtras();
+    void crearExtras(int cantidad);
+    int golpesLaserActivos() const;
     void liberarExtras();
     void actualizarTamanoPaleta();
     bool golpearConLaser(Bloque &b);   // >>> REPISA DEL LASER: dano de un impacto segun el tipo de ladrillo

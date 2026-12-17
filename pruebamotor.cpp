@@ -189,11 +189,15 @@ void pruebaMotor::iniciar(int nivel, bool libre, int rachaActual) {
     lblNivel->adjustSize();
     motor->iniciar(nivel, libre, racha);        // deja el nivel armado pero quieto
 
-    const QString titulo = libre ? QString("Modo libre \u2022 Racha %1\n").arg(racha) : QString();
+    QString titulo = QString();
+    if (libre) {
+        titulo = QString("Modo libre \u2022 Racha %1\n").arg(racha);
+    }
+    if (!titulo.trimmed().isEmpty()) { titulo = titulo.trimmed() + "<br>"; }
     lblInicio->setText(QString("<div align='center'><span style='font-size:22px; color:#ffd24a;'>"
                                "%4Nivel %1 \u2022 %2</span><br>%3</div>")
                            .arg(nivel).arg(nombreDeNivel(nivel)).arg(QString::fromUtf8(TEXTO_INICIO))
-                           .arg(titulo.trimmed().isEmpty() ? QString() : titulo.trimmed() + "<br>"));
+                           .arg(titulo));
     if (libre) {
         lblInicio->setText(QString("<div align='center'><span style='font-size:22px; color:#ffd24a;'>Modo libre<br>Racha %1</span><br>%2</div>")
                            .arg(racha).arg(QString::fromUtf8(TEXTO_INICIO)));
@@ -227,13 +231,19 @@ void pruebaMotor::cargarFondoNivel(int nivel, bool libre) {
     // En modo libre todos los escenarios comparten un solo fondo: se usa la clave LLAVE_FONDO_LIBRE (0)
     // en vez del numero de nivel, asi no se recarga entre escenarios (y no se confunde con un nivel).
     const int LLAVE_FONDO_LIBRE = 0;
-    const int llave = libre ? LLAVE_FONDO_LIBRE : nivel;
+    int llave = nivel;
+    if (libre) {
+        llave = LLAVE_FONDO_LIBRE;
+    }
     if (llave == nivelDelFondo) {
         return;
     }
     nivelDelFondo = llave;
 
-    const char *ruta = libre ? Config::FONDO_MODO_LIBRE : Config::fondoNivel(nivel);
+    const char * ruta = Config::fondoNivel(nivel);
+    if (libre) {
+        ruta = Config::FONDO_MODO_LIBRE;
+    }
     QPixmap original(QString::fromUtf8(ruta));
     if (original.isNull()) {
         fondoNivel = QPixmap();              // sin imagen: drawBackground usa el color liso
@@ -336,8 +346,14 @@ void pruebaMotor::manejarTecla(int tecla, bool presionada) {
     Paleta *paleta = motor->getPaleta();
 
     // Solo cuenta el par de teclas elegido en Configuracion
-    const int teclaIzquierda = (esquemaControles == Config::ESQUEMA_WASD) ? Qt::Key_A : Qt::Key_Left;
-    const int teclaDerecha   = (esquemaControles == Config::ESQUEMA_WASD) ? Qt::Key_D : Qt::Key_Right;
+    int teclaIzquierda = Qt::Key_Left;
+    if ((esquemaControles == Config::ESQUEMA_WASD)) {
+        teclaIzquierda = Qt::Key_A;
+    }
+    int teclaDerecha   = Qt::Key_Right;
+    if ((esquemaControles == Config::ESQUEMA_WASD)) {
+        teclaDerecha = Qt::Key_D;
+    }
 
     if (tecla == teclaIzquierda) {
         paleta->setIzquierda(presionada);

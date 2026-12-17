@@ -35,8 +35,8 @@ public:
     bool todoSilenciado() const { return muteTodo; }
 
     // Lo que realmente debe sonar: 0 si ese canal o todo el juego esta silenciado
-    int volumenMusicaEfectivo() const { return (muteTodo || muteMusica) ? 0 : volMusica; }
-    int volumenEfectosEfectivo() const { return (muteTodo || muteEfectos) ? 0 : volEfectos; }
+    int volumenMusicaEfectivo() const { if (muteTodo || muteMusica) { return 0; } return volMusica; }
+    int volumenEfectosEfectivo() const { if (muteTodo || muteEfectos) { return 0; } return volEfectos; }
 
     void setVolumenMusica(int volumen);
     void setVolumenEfectos(int volumen);

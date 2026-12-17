@@ -47,7 +47,10 @@ void EstrellasWidget::encenderSiguiente()
 void EstrellasWidget::dibujarEstrella(QPainter &painter, const QRectF &zona, bool llena) const
 {
     if (usarImagen) {
-        const QPixmap &imagen = llena ? imagenLlena : imagenVacia;
+        QPixmap imagen = imagenVacia;
+        if (llena) {
+            imagen = imagenLlena;
+        }
         painter.drawPixmap(zona.toRect(), imagen.scaled(zona.size().toSize(), Qt::KeepAspectRatio,
                                                         Qt::SmoothTransformation));
         return;
@@ -59,7 +62,10 @@ void EstrellasWidget::dibujarEstrella(QPainter &painter, const QRectF &zona, boo
     const double radioInt = radioExt * 0.40;
     QPolygonF estrella;
     for (int i = 0; i < 10; ++i) {
-        const double radio = (i % 2 == 0) ? radioExt : radioInt;
+        double radio = radioInt;
+        if ((i % 2 == 0)) {
+            radio = radioExt;
+        }
         const double angulo = qDegreesToRadians(-90.0 + i * 36.0);
         estrella << QPointF(centro.x() + radio * qCos(angulo), centro.y() + radio * qSin(angulo));
     }

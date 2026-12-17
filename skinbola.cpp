@@ -96,17 +96,20 @@ bool indiceValido(int indice)
 
 const char* nombre(int indice)
 {
-    return indiceValido(indice) ? TABLA[indice].nombre : TABLA[BASICA].nombre;
+    if (indiceValido(indice)) { return TABLA[indice].nombre; }
+    return TABLA[BASICA].nombre;
 }
 
 const char* ruta(int indice)
 {
-    return indiceValido(indice) ? TABLA[indice].ruta : TABLA[BASICA].ruta;
+    if (indiceValido(indice)) { return TABLA[indice].ruta; }
+    return TABLA[BASICA].ruta;
 }
 
 int precio(int indice)
 {
-    return indiceValido(indice) ? TABLA[indice].precio : 0;
+    if (indiceValido(indice)) { return TABLA[indice].precio; }
+    return 0;
 }
 
 // Se guarda un QImage por skin (no un QPixmap estatico, que se destruiria despues de la aplicacion).

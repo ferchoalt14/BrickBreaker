@@ -100,7 +100,11 @@ QLabel* PerfilScreen::crearDato(const QString &titulo, QWidget *padre, QVBoxLayo
     lblTitulo->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);   // el titulo nunca se corta
 
     QLabel *lblValor = new QLabel(padre);
-    lblValor->setObjectName(conIcono ? "datoOro" : "datoValor");
+    if (conIcono) {
+        lblValor->setObjectName("datoOro");
+    } else {
+        lblValor->setObjectName("datoValor");
+    }
 
     QHBoxLayout *fila = new QHBoxLayout;
     fila->setSpacing(8);

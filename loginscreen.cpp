@@ -95,7 +95,10 @@ void LoginScreen::construirInterfaz()
     connect(editConfirmar, &QLineEdit::returnPressed, this, &LoginScreen::alPresionarAccion);
     connect(btnVolver, &QPushButton::clicked, this, &LoginScreen::volverClicked);
     connect(chkMostrar, &QCheckBox::toggled, this, [this](bool visible) {
-        QLineEdit::EchoMode modoEco = visible ? QLineEdit::Normal : QLineEdit::Password;
+        QLineEdit::EchoMode modoEco = QLineEdit::Password;
+        if (visible) {
+            modoEco = QLineEdit::Normal;
+        }
         editClave->setEchoMode(modoEco);
         editConfirmar->setEchoMode(modoEco);
     });
@@ -125,7 +128,11 @@ void LoginScreen::setModo(Modo nuevoModo)
 
 void LoginScreen::mostrarMensaje(const QString &texto, bool esError)
 {
-    lblMensaje->setStyleSheet(esError ? "color: #ff5c7a;" : "color: #5cff9d;");
+    if (esError) {
+        lblMensaje->setStyleSheet("color: #ff5c7a;");
+    } else {
+        lblMensaje->setStyleSheet("color: #5cff9d;");
+    }
     lblMensaje->setText(texto);
 }
 

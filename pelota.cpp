@@ -49,9 +49,9 @@ void Pelota::setSkin(int indice)
 // Convierte el angulo y la velocidad en el vector (vx, vy). 0 grados = hacia arriba.
 void Pelota::fijarDireccion(double gradosDesdeVertical)
 {
-    double a = qDegreesToRadians(gradosDesdeVertical);
-    vx = velocidad * qSin(a);
-    vy = -velocidad * qCos(a);
+    BolaDatos d = datos();
+    FisicaBola::fijarDireccion(d, gradosDesdeVertical);
+    aplicarDatos(d);
 }
 
 void Pelota::reiniciar(double x, double y)
@@ -71,7 +71,9 @@ void Pelota::lanzar(double x, double y, double gradosDesdeVertical)
 
 void Pelota::mover()
 {
-    item->setPos(item->x() + vx, item->y() + vy);
+    BolaDatos d = datos();
+    FisicaBola::mover(d);
+    aplicarDatos(d);
 }
 
 // La fisica vive en FisicaBola (fisicabola.cpp). Aqui solo se pasa y se devuelve el resultado.

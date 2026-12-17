@@ -114,7 +114,11 @@ void StoryScreen::mostrarPagina(int indice)
     }
     lblTexto->setText(textos[indice]);
     lblPagina->setText(QString("%1 / %2").arg(indice + 1).arg(TOTAL_PAGINAS));
-    btnSiguiente->setText(indice == TOTAL_PAGINAS - 1 ? "Comenzar" : "Siguiente");
+    if (indice == TOTAL_PAGINAS - 1) {
+        btnSiguiente->setText("Comenzar");
+    } else {
+        btnSiguiente->setText("Siguiente");
+    }
 }
 
 void StoryScreen::iniciar()

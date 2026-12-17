@@ -39,7 +39,9 @@ void Paleta::detener()
 
 void Paleta::actualizar()
 {
-    int direccion = (derecha ? 1 : 0) - (izquierda ? 1 : 0);
+    int direccion = 0;
+    if (derecha) { ++direccion; }
+    if (izquierda) { --direccion; }
     if (direccion == 0) {
         return;
     }
@@ -71,6 +73,7 @@ void Paleta::reiniciar()
 void Paleta::setAncho(double ancho)
 {
     double centro = item->x() + item->rect().width() / 2.0;
+    ancho = qBound(1.0, ancho, Config::CAMPO_ANCHO);
     item->setRect(0, 0, ancho, Config::PALETA_ALTO);
     centrarEn(centro);   // mantiene el centro y respeta los bordes
 }

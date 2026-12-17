@@ -75,12 +75,20 @@ void WinScreen::construirInterfaz()
     lblPremio = new QLabel(cajaPremio);
     lblPremio->setObjectName("premio");
     lblPremio->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    lblPremio->setGeometry(lblIconoEuro->isHidden() ? 20 : 108, 12, 320, 48);
+    if (lblIconoEuro->isHidden()) {
+        lblPremio->setGeometry(20, 12, 320, 48);
+    } else {
+        lblPremio->setGeometry(108, 12, 320, 48);
+    }
 
     lblSaldo = new QLabel(cajaPremio);
     lblSaldo->setObjectName("saldo");
     lblSaldo->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    lblSaldo->setGeometry(lblIconoEuro->isHidden() ? 20 : 108, 62, 320, 28);
+    if (lblIconoEuro->isHidden()) {
+        lblSaldo->setGeometry(20, 62, 320, 28);
+    } else {
+        lblSaldo->setGeometry(108, 62, 320, 28);
+    }
 
     premioObjetivo = 0;
     premioActual = 0;
@@ -148,8 +156,11 @@ void WinScreen::actualizarTextosPremio()
     const bool conIcono = !lblIconoEuro->isHidden();
     const QString nombre = QString::fromUtf8(Config::EURODOLARES_NOMBRE);
 
-    lblPremio->setText(conIcono ? QString("+ %1").arg(premioActual)
-                                : QString("+ %1 %2").arg(premioActual).arg(nombre));
+    if (conIcono) {
+        lblPremio->setText(QString("+ %1").arg(premioActual));
+    } else {
+        lblPremio->setText(QString("+ %1 %2").arg(premioActual).arg(nombre));
+    }
     lblSaldo->setText(QString("Total en tu cuenta: %1").arg(saldoInicial + premioActual));
 }
 

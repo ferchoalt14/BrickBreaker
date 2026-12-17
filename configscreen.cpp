@@ -195,7 +195,11 @@ QPushButton* ConfigScreen::crearFila(const QString &titulo, const QString &descr
                                      bool peligro, QLabel **lblValor)
 {
     QPushButton *fila = new QPushButton(contenido);
-    fila->setObjectName(peligro ? "filaPeligro" : "fila");
+    if (peligro) {
+        fila->setObjectName("filaPeligro");
+    } else {
+        fila->setObjectName("fila");
+    }
     if (!peligro) SkinBoton::aplicar(fila);
     fila->setFixedHeight(ALTO_FILA);
     fila->setCursor(Qt::PointingHandCursor);
@@ -310,35 +314,59 @@ void ConfigScreen::sincronizarSonido()
     lblPorcentajeEfectos->setText(QString("%1%").arg(ajustes->volumenEfectos()));
 
     btnSilencioMusica->setChecked(ajustes->musicaSilenciada());
-    btnSilencioMusica->setText(ajustes->musicaSilenciada() ? "Silenciada" : "Silenciar");
+    if (ajustes->musicaSilenciada()) {
+        btnSilencioMusica->setText("Silenciada");
+    } else {
+        btnSilencioMusica->setText("Silenciar");
+    }
     btnSilencioEfectos->setChecked(ajustes->efectosSilenciados());
-    btnSilencioEfectos->setText(ajustes->efectosSilenciados() ? "Silenciados" : "Silenciar");
+    if (ajustes->efectosSilenciados()) {
+        btnSilencioEfectos->setText("Silenciados");
+    } else {
+        btnSilencioEfectos->setText("Silenciar");
+    }
 
     btnSilenciarTodo->setChecked(ajustes->todoSilenciado());
-    btnSilenciarTodo->setText(ajustes->todoSilenciado() ? "Sin sonido" : "Silenciar todo");
+    if (ajustes->todoSilenciado()) {
+        btnSilenciarTodo->setText("Sin sonido");
+    } else {
+        btnSilenciarTodo->setText("Silenciar todo");
+    }
 }
 
 void ConfigScreen::setUsuario(const QString &nombre)
 {
     usuario = nombre;
-    lblUsuario->setText(nombre.isEmpty() ? QString() : QString("Jugador: %1").arg(nombre));
+    if (nombre.isEmpty()) {
+        lblUsuario->setText(QString());
+    } else {
+        lblUsuario->setText(QString("Jugador: %1").arg(nombre));
+    }
 }
 
 // ---------------- Controles ----------------
 
 void ConfigScreen::setEsquema(int esquema)
 {
-    esquemaActual = (esquema == Config::ESQUEMA_WASD) ? Config::ESQUEMA_WASD : Config::ESQUEMA_FLECHAS;
-    lblValorControles->setText(esquemaActual == Config::ESQUEMA_WASD
-                                   ? QString("Teclas  A / D")
-                                   : QString("Flechas  \u2190 \u2192"));
+    if ((esquema == Config::ESQUEMA_WASD)) {
+        esquemaActual = Config::ESQUEMA_WASD;
+    } else {
+        esquemaActual = Config::ESQUEMA_FLECHAS;
+    }
+    if (esquemaActual == Config::ESQUEMA_WASD) {
+        lblValorControles->setText("Teclas  A / D");
+    } else {
+        lblValorControles->setText("Flechas  \u2190 \u2192");
+    }
 }
 
 // Cada clic cambia al otro esquema. (Si algun dia hay un tercero, aqui se agrega el siguiente.)
 void ConfigScreen::alCambiarControles()
 {
-    int nuevo = (esquemaActual == Config::ESQUEMA_WASD) ? Config::ESQUEMA_FLECHAS
-                                                        : Config::ESQUEMA_WASD;
+    int nuevo = Config::ESQUEMA_WASD;
+    if ((esquemaActual == Config::ESQUEMA_WASD)) {
+        nuevo = Config::ESQUEMA_FLECHAS;
+    }
     setEsquema(nuevo);
     emit esquemaElegido(nuevo);
 }
@@ -486,8 +514,11 @@ void ConfigScreen::mousePressEvent(QMouseEvent *event)
                 clicsTitulo = 0;
                 devModo = !devModo;
                 emit devModoCambiado(devModo);
-                mostrarAviso(devModo ? "Modo desarrollador ACTIVADO" : "Modo desarrollador desactivado",
-                             "#ff5c7a");
+                if (devModo) {
+                    mostrarAviso("Modo desarrollador ACTIVADO", "#ff5c7a");
+                } else {
+                    mostrarAviso("Modo desarrollador desactivado", "#ff5c7a");
+                }
             }
         } else {
             clicsTitulo = 0;

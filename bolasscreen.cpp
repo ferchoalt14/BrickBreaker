@@ -187,7 +187,11 @@ protected:
         const int yc = r.height() - 13, alto = 6;
         p.setPen(Qt::NoPen);
         for (int x = 8, k = 0; x < r.width() - 14; x += 10, ++k) {
-            p.setBrush(k % 2 ? QColor(16, 14, 10, 230) : QColor(201, 162, 39, 205));
+            if (k % 2) {
+                p.setBrush(QColor(16, 14, 10, 230));
+            } else {
+                p.setBrush(QColor(201, 162, 39, 205));
+            }
             QPolygon par;
             par << QPoint(x, yc + alto) << QPoint(x + 5, yc) << QPoint(x + 10, yc) << QPoint(x + 5, yc + alto);
             p.drawPolygon(par);
@@ -231,7 +235,12 @@ protected:
         static const QPixmap skinNormal(":/images/boton.png");
         static const QPixmap skinHover(":/images/boton.png");
         static const QPixmap skinPressed(":/images/boton.png");
-        const QPixmap &skin = isDown() ? skinPressed : (encima ? skinHover : skinNormal);
+        QPixmap skin = skinNormal;
+        if (isDown()) {
+            skin = skinPressed;
+        } else if (encima) {
+            skin = skinHover;
+        }
         if (skin.isNull()) p.fillRect(r, QColor(8, 6, 16, 236));
         else p.drawPixmap(r, skin);
         if (encima) {                                           // neon encendido
@@ -239,7 +248,12 @@ protected:
             p.drawRect(r.adjusted(-1, -1, 1, 1));
         }
         p.setBrush(Qt::NoBrush);
-        const QColor borde = (estado == 2) ? QColor("#3dff9a") : (encima ? QColor("#ff2bd6") : QColor("#3b3350"));
+        QColor borde("#3b3350");
+        if (estado == 2) {
+            borde = QColor("#3dff9a");
+        } else if (encima) {
+            borde = QColor("#ff2bd6");
+        }
         p.setPen(QPen(borde, 2));
         p.drawRect(r);
 
@@ -576,12 +590,20 @@ void BolasScreen::refrescarCasillas()
         } else if (gestor->tieneBola(usuarioActual, i)) {
             estado = 1;                                               // TUYA
         } else {
-            estado = devActivo() ? 3 : 0;                             // LIBRE (dev) / con precio
+            if (devActivo()) {
+                estado = 3;
+            } else {
+                estado = 0;
+            }                             // LIBRE (dev) / con precio
         }
         botones[i]->setProperty("estado", estado);
         botones[i]->update();
     }
-    lblContador->setText(devActivo() ? QString("DEV: TODAS LIBRES") : QString("%1 PIEZAS").arg(TOTAL_BOLAS));
+    if (devActivo()) {
+        lblContador->setText(QString("DEV: TODAS LIBRES"));
+    } else {
+        lblContador->setText(QString("%1 PIEZAS").arg(TOTAL_BOLAS));
+    }
 }
 
 // Un solo boton en la ficha:  COMPRAR  ->  EQUIPAR  ->  DESEQUIPAR.
@@ -610,7 +632,11 @@ void BolasScreen::refrescarFicha()
 
     // Si no alcanza el saldo, el precio se ve en rojo (el boton igual responde con la queja de Pops)
     const bool noAlcanza = !esMia(i) && gestor->euroDolares(usuarioActual) < precio;
-    lblPrecio->setStyleSheet(noAlcanza ? "color: #9b1c1c;" : "");
+    if (noAlcanza) {
+        lblPrecio->setStyleSheet("color: #9b1c1c;");
+    } else {
+        lblPrecio->setStyleSheet("");
+    }
 
     QString modo;
     if (!esMia(i)) {
@@ -688,7 +714,11 @@ void BolasScreen::equipar(int indice)
     }
     refrescarCasillas();
     refrescarFicha();
-    decir(indice == SkinBola::BASICA ? elegir(DESEQUIPADA) : elegir(EQUIPADA));
+    if (indice == SkinBola::BASICA) {
+        decir(elegir(DESEQUIPADA));
+    } else {
+        decir(elegir(EQUIPADA));
+    }
 }
 
 void BolasScreen::setModoDev(bool activo)
@@ -705,7 +735,11 @@ void BolasScreen::setModoDev(bool activo)
 
 void BolasScreen::setBolaDev(int indice)
 {
-    bolaDevEquipada = SkinBola::indiceValido(indice) ? indice : -1;
+    if (SkinBola::indiceValido(indice)) {
+        bolaDevEquipada = indice;
+    } else {
+        bolaDevEquipada = -1;
+    }
 }
 
 // ============================================================
@@ -808,7 +842,9 @@ void BolasScreen::actualizar(const QString &usuario)
 
     // Primera vez de este usuario: Pops se presenta. Despues, solo un saludo corto.
     QSettings ajustes("BrickBreaker", "WorkshopPops");
-    const QString clave = "tienda/presentado/" + (usuario.isEmpty() ? QString("anonimo") : usuario);
+    QString nombreClave = usuario;
+    if (usuario.isEmpty()) { nombreClave = "anonimo"; }
+    const QString clave = "tienda/presentado/" + nombreClave;
     const bool primeraVez = SIEMPRE_PRESENTARSE || !ajustes.value(clave, false).toBool();
 
     if (primeraVez) {

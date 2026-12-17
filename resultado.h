@@ -43,7 +43,10 @@ inline DesgloseNivel calcularDesglose(int nivel, int puntosBloques, int tiempoUs
         vidasRestantes = 0;
     }
     // Las vidas de mas (power-up Bola extra) no suben el bono por encima del maximo
-    const int vidasContadas = (vidasRestantes > datos.vidas) ? datos.vidas : vidasRestantes;
+    int vidasContadas = vidasRestantes;
+    if ((vidasRestantes > datos.vidas)) {
+        vidasContadas = datos.vidas;
+    }
 
     // Maximo de cada parte (lo que vale la puntuacion perfecta)
     const int maxBloques = Config::bloquesDestructibles(nivel) * Config::PUNTOS_POR_BLOQUE;
@@ -59,8 +62,14 @@ inline DesgloseNivel calcularDesglose(int nivel, int puntosBloques, int tiempoUs
     d.perfecto = maxBloques + maxTiempo + maxVidas;
 
     // Para las estrellas cada parte cuenta como maximo su valor perfecto
-    const int bloquesCont = (d.puntosBloques > maxBloques) ? maxBloques : d.puntosBloques;
-    const int tiempoCont = (d.bonoTiempo > maxTiempo) ? maxTiempo : d.bonoTiempo;
+    int bloquesCont = d.puntosBloques;
+    if ((d.puntosBloques > maxBloques)) {
+        bloquesCont = maxBloques;
+    }
+    int tiempoCont = d.bonoTiempo;
+    if ((d.bonoTiempo > maxTiempo)) {
+        tiempoCont = maxTiempo;
+    }
     const int contado = bloquesCont + tiempoCont + d.bonoVidas;
 
     if (d.perfecto > 0 && contado >= d.perfecto) {

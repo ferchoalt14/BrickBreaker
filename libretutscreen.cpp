@@ -61,14 +61,21 @@ LibreTutScreen::LibreTutScreen(QWidget *parent) : QWidget(parent), fondo(":/imag
 }
 void LibreTutScreen::iniciar() { paso = 0; mostrar(); EfectosSonido::dialogo(); }
 void LibreTutScreen::mostrar() {
-    int pose = paso == total - 1 ? 3 : (paso % 2 + 1);
+    int pose = (paso % 2 + 1);
+    if (paso == total - 1) {
+        pose = 3;
+    }
     QPixmap imagen(QString(":/images/gabs%1.png").arg(pose));
     personaje->setPixmap(imagen.scaled(personaje->size(), Qt::KeepAspectRatio, Qt::FastTransformation));
     QString texto = QString::fromUtf8(textos[paso]);
     if (paso == 3) texto = texto.arg(Config::LIBRE_EURODOLARES_POR_ESCENARIO);
     dialogo->setText(texto);
     contador->setText(QString("%1 / %2").arg(paso + 1).arg(total));
-    siguiente->setText(paso == total - 1 ? "¡Empezar!" : "Siguiente");
+    if (paso == total - 1) {
+        siguiente->setText("¡Empezar!");
+    } else {
+        siguiente->setText("Siguiente");
+    }
 }
 void LibreTutScreen::paintEvent(QPaintEvent *) {
     QPainter p(this);
