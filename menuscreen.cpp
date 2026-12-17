@@ -32,7 +32,7 @@ void MenuScreen::construirInterfaz()
 
     QFrame *panel = new QFrame(this);
     panel->setObjectName("panel");
-    panel->setFixedWidth(500);      // ancho de sobra para nombres de usuario largos
+    panel->setFixedWidth(500);      
 
     QVBoxLayout *layout = new QVBoxLayout(panel);
     layout->setContentsMargins(50, 28, 50, 28);
@@ -91,11 +91,11 @@ void MenuScreen::construirInterfaz()
 
 void MenuScreen::setUsuario(const QString &usuario)
 {
-    // Ancho disponible para el titulo (el panel mide 500 y los margenes laterales suman 100)
+    
     const int anchoDisponible = 500 - 100;
     const QString completo = "Bienvenido, " + usuario;
 
-    // Si el nombre es largo se achica la letra (de 24 a 14 px) hasta que quepa en una linea.
+    
     int tam = 24;
     QFont fuente = lblTitulo->font();
     fuente.setBold(true);
@@ -108,7 +108,7 @@ void MenuScreen::setUsuario(const QString &usuario)
     fuente.setPixelSize(tam);
     lblTitulo->setStyleSheet(QString("QLabel#titulo { color: #00e5ff; font-size: %1px; font-weight: bold; }").arg(tam));
 
-    // Si aun asi no cabe, se corta con "..." y el nombre completo queda en el tooltip.
+    
     lblTitulo->setText(QFontMetrics(fuente).elidedText(completo, Qt::ElideRight, anchoDisponible));
     lblTitulo->setToolTip(completo);
     lblMensaje->clear();

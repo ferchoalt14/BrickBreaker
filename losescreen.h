@@ -7,7 +7,7 @@
 #include <QPushButton>
 #include "resultado.h"
 
-// Pantalla de derrota (fondo loseScreen): nivel, razon, bloques que faltaron y puntaje.
+
 class LoseScreen : public QWidget
 {
     Q_OBJECT
@@ -15,7 +15,7 @@ class LoseScreen : public QWidget
 public:
     explicit LoseScreen(QWidget *parent = nullptr);
 
-    // >>> REPISA: para mostrar un dato nuevo, agregar un parametro aqui y una linea en losescreen.cpp
+    
     void mostrarResultado(int nivel, RazonDerrota razon, int bloquesFaltantes, int puntos);
 
 signals:
@@ -36,4 +36,4 @@ private:
     QPushButton *btnMapa;
 };
 
-#endif // LOSESCREEN_H
+#endif 

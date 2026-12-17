@@ -4,7 +4,7 @@ TrabajadorFisicas::TrabajadorFisicas(QObject *padre) : QObject(padre)
 {
 }
 
-// Un paso de fisica para cada pelota: mover, paredes, paleta y el primer ladrillo que toque.
+
 void TrabajadorFisicas::calcular(EntradaFisica entrada)
 {
     SalidaFisica salida;
@@ -25,7 +25,7 @@ void TrabajadorFisicas::calcular(EntradaFisica entrada)
                     continue;
                 }
                 if (FisicaBola::rebotarContraRect(bola, entrada.bloque[k])) {
-                    golpe = k;                // un ladrillo por pelota por paso
+                    golpe = k;                
                     break;
                 }
             }

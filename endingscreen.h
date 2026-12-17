@@ -7,8 +7,8 @@
 #include <QPushButton>
 #include <QTimer>
 
-// Pantalla FINAL del juego (fondo endingScreen): se muestra al ganar el ultimo nivel.
-// Cuenta la victoria sobre las megacorporaciones y muestra el premio en EuroDolares.
+
+
 class EndingScreen : public QWidget
 {
     Q_OBJECT
@@ -27,7 +27,7 @@ private:
     void actualizarTextosPremio();
     void avanzarPremio();
 
-    QPixmap fondo;              // la imagen ya escalada al ancho de la ventana
+    QPixmap fondo;              
     QLabel *lblTitulo;
     QLabel *lblMensaje;
     QLabel *lblDatos;
@@ -35,7 +35,7 @@ private:
     QLabel *lblPremio;
     QLabel *lblSaldo;
 
-    // Animacion de suma: los numeros suben de a poco hasta el premio
+    
     QTimer *timerPremio;
     int premioObjetivo;
     int premioActual;
@@ -55,4 +55,4 @@ protected:
     void paintEvent(QPaintEvent *event) override;
 };
 
-#endif // ENDINGSCREEN_H
+#endif 

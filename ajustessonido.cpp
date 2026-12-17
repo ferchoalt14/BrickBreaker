@@ -6,7 +6,7 @@
 #include <QtGlobal>
 
 namespace {
-    const int VOLUMEN_INICIAL = 70;      // volumen con el que empieza el juego la primera vez
+    const int VOLUMEN_INICIAL = 70;      
 
     QString rutaArchivo()
     {

@@ -2,8 +2,8 @@
 #define EVENTOSLIBRE_H
 #include <cstdint>
 
-// Reloj de eventos de una sesion libre (milisegundos de juego, sin pausas).
-// Independiente de Qt y de los cambios de escenario.
+
+
 class EventosLibre
 {
 public:
@@ -13,7 +13,7 @@ public:
     static constexpr Ms DURACION_MS = 15000;
     static constexpr Ms OLEADA_MS = 1000;
     static constexpr Ms ANUNCIO_MS = 2500;
-    // REPISA: instante del sonido principal dentro de jackpot.mp3.
+    
     static constexpr Ms ANTICIPACION_JACKPOT_MS = 4500;
     static constexpr int PROBABILIDAD = 50;
 
@@ -21,14 +21,14 @@ public:
         bool oleada;
         bool anuncio;
         int segundosRestantes;
-        bool anticipacion; // true un solo cuadro, para reproducir el MP3
+        bool anticipacion; 
     };
 
     template<class Sorteo>
     Estado actualizar(Ms ahora, bool primerEscenario, Sorteo sorteo)
     {
         bool anticipacion = false;
-        // Se decide antes del evento, pero no se sueltan capsulas hasta la fecha prevista.
+        
         if (!primeraOportunidad && ahora >= PRIMER_EVENTO_MS - ANTICIPACION_JACKPOT_MS) {
             primeraOportunidad = true;
             if (primerEscenario && ahora < PRIMER_EVENTO_MS + DURACION_MS && ahora >= fin) {

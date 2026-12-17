@@ -14,18 +14,18 @@
 #include <QSettings>
 #include <QStyle>
 
-// ============================================================
-//  CONTENIDO DE LA TIENDA (aqui se editan los textos)
-// ============================================================
+
+
+
 namespace {
 
-// true = Pops se presenta SIEMPRE (util para probar la introduccion). En el juego final: false.
+
 constexpr bool SIEMPRE_PRESENTARSE = false;
 
-// El nombre, la imagen y el PRECIO de cada bola estan en skinbola.cpp (SkinBola), en el mismo orden.
+
 struct Producto {
-    const char *descripcion;   // sale en la ficha (la resistencia no entiende bien que son)
-    const char *frase;         // lo que dice Pops al tocarla
+    const char *descripcion;   
+    const char *frase;         
 };
 
 const Producto PRODUCTOS[BolasScreen::TOTAL_BOLAS] = {
@@ -61,7 +61,7 @@ const Producto PRODUCTOS[BolasScreen::TOTAL_BOLAS] = {
       "Está en unos libros viejos que nadie entiende. Brilla raro." },
 };
 
-// Primera visita: Pops se presenta (una linea tras otra)
+
 const char *INTRODUCCION[] = {
     "Ey, ey... baja la voz. Tú debes ser el maje del que me hablaron.",
     "Soy Pops. Este taller no existe, y tú nunca estuviste aquí.",
@@ -70,14 +70,14 @@ const char *INTRODUCCION[] = {
     "Mira el stock, toca la que te llame y la vemos de cerca. Y aquí no se fía.",
 };
 
-// Visitas siguientes: saludo corto
+
 const char *SALUDOS[] = {
     "Otra vez por aquí. ¿Qué se te antoja hoy?",
     "Pasa rápido y cierra. Mira el stock con calma.",
     "Ya volviste. Tengo cosas nuevas... o eso digo.",
 };
 
-// Pops suelta comentarios al azar mientras estas en la tienda
+
 const char *CHARLA[] = {
     "Si ves un dron de Altamirano, tú no me conoces.",
     "Cada muro que cae es un barrio que vuelve a respirar.",
@@ -92,21 +92,21 @@ const char *CHARLA[] = {
     "Los viejos archivos dicen que estas cosas eran juguetes. Qué cosas.",
 };
 
-// Compra hecha
+
 const char *const COMPRA_OK[] = {
     "Trato hecho. Ya es tuya, y esta venta nunca ocurrió.",
     "Cuídala, que el barrio no te va a regalar otra. Equípala cuando quieras.",
     "Esa sí que sabe reventar muros. Ahora toca equiparla.",
 };
 
-// No alcanza el saldo (%1 = lo que falta)
+
 const char *const SIN_SALDO[] = {
     "Te faltan %1 EuroDolares, maje. Rompe unos muros y vuelve.",
     "Con eso no alcanza: faltan %1. Aquí no se fía, ya te lo dije.",
     "Tu bolsillo está más vacío que mi generador. Faltan %1.",
 };
 
-// Equipar / desequipar
+
 const char *const EQUIPADA[] = {
     "Buena elección. Saldrá en todos los niveles hasta que cambies.",
     "Puesta. Que se note en la calle.",
@@ -128,7 +128,7 @@ constexpr int ALTO_CASILLA   = 106;
 template <typename T, int N>
 constexpr int cantidad(const T (&)[N]) { return N; }
 
-// Una frase al azar de una lista de dialogos
+
 template <int N>
 QString elegir(const char *const (&lineas)[N])
 {
@@ -145,7 +145,7 @@ QFont fuenteMono(int px, bool negrita = true)
     return f;
 }
 
-// ---------------- Panel de chapa: sucio, rayado y atornillado ----------------
+
 class PanelChapa : public QFrame
 {
 public:
@@ -158,7 +158,7 @@ protected:
         const QRect r = rect();
         p.fillRect(r, QColor(14, 11, 24, 228));
 
-        // rayones fijos (siempre los mismos)
+        
         QRandomGenerator g(2098);
         p.setPen(QPen(QColor(255, 255, 255, 16), 1));
         for (int i = 0; i < 34; ++i) {
@@ -166,7 +166,7 @@ protected:
             p.drawLine(x, y, x + g.bounded(8, 46), y + g.bounded(-3, 4));
         }
 
-        // marco de metal
+        
         p.setPen(Qt::NoPen);
         p.setBrush(QColor("#2b2540"));
         p.drawRect(0, 0, r.width(), 3);
@@ -174,16 +174,16 @@ protected:
         p.drawRect(0, 0, 3, r.height());
         p.drawRect(r.width() - 3, 0, 3, r.height());
 
-        // linea de neon, delgada y recta, pegada al marco
+        
         p.setBrush(Qt::NoBrush);
         p.setPen(QPen(QColor(255, 43, 214, 210), 1));
         p.drawRect(QRect(5, 5, r.width() - 11, r.height() - 11));
 
-        // separador de la cabecera
+        
         p.setPen(QPen(QColor(255, 43, 214, 200), 2));
         p.drawLine(6, 40, r.width() - 7, 40);
 
-        // cinta de peligro abajo
+        
         const int yc = r.height() - 13, alto = 6;
         p.setPen(Qt::NoPen);
         for (int x = 8, k = 0; x < r.width() - 14; x += 10, ++k) {
@@ -197,7 +197,7 @@ protected:
             p.drawPolygon(par);
         }
 
-        // tornillos
+        
         const QPoint tornillos[4] = { QPoint(12, 12), QPoint(r.width() - 13, 12),
                                       QPoint(12, r.height() - 22), QPoint(r.width() - 13, r.height() - 22) };
         for (const QPoint &t : tornillos) {
@@ -209,7 +209,7 @@ protected:
     }
 };
 
-// ---------------- Casilla de la repisa: reliquia + etiqueta de papel pegada con cinta ----------------
+
 class CasillaBola : public QPushButton
 {
 public:
@@ -229,7 +229,7 @@ protected:
         p.setRenderHint(QPainter::SmoothPixmapTransform);
         const bool encima = underMouse() || isDown();
         const QRect r = rect().adjusted(1, 1, -1, -1);
-        // Estado que pone BolasScreen::refrescarCasillas: 0 = sin comprar, 1 = tuya, 2 = en uso, 3 = libre (modo dev)
+        
         const int estado = property("estado").toInt();
 
         static const QPixmap skinNormal(":/images/boton.png");
@@ -243,7 +243,7 @@ protected:
         }
         if (skin.isNull()) p.fillRect(r, QColor(8, 6, 16, 236));
         else p.drawPixmap(r, skin);
-        if (encima) {                                           // neon encendido
+        if (encima) {                                           
             p.setPen(QPen(QColor(255, 43, 214, 80), 4));
             p.drawRect(r.adjusted(-1, -1, 1, 1));
         }
@@ -262,7 +262,7 @@ protected:
         p.drawText(QRect(7, 4, 40, 12), Qt::AlignLeft | Qt::AlignVCenter,
                    QString("#%1").arg(idx + 1, 2, 10, QChar('0')));
 
-        // chip de estado, arriba a la derecha
+        
         QString chip;
         QColor colorChip;
         switch (estado) {
@@ -274,7 +274,7 @@ protected:
         p.setPen(colorChip);
         p.drawText(QRect(44, 4, 42, 12), Qt::AlignRight | Qt::AlignVCenter, chip);
 
-        // la reliquia sobre su repisa
+        
         p.setPen(Qt::NoPen);
         p.setBrush(QColor(0, 0, 0, 120));
         p.drawEllipse(QRect(21, 70, 50, 8));
@@ -282,7 +282,7 @@ protected:
         p.setPen(QPen(QColor("#4a3f66"), 2));
         p.drawLine(8, 77, ANCHO_CASILLA - 9, 77);
 
-        // etiqueta de papel, un poco chueca, con su pedazo de cinta
+        
         p.save();
         p.translate(ANCHO_CASILLA / 2.0, 92);
         p.rotate(((idx * 37) % 7 - 3) * 0.6);
@@ -305,11 +305,11 @@ private:
     QPixmap imagen;
 };
 
-} // namespace
+} 
 
-// ============================================================
-//  PANTALLA
-// ============================================================
+
+
+
 BolasScreen::BolasScreen(GestorUsuarios *gestorUsuarios, QWidget *parent) : QWidget(parent),
     gestor(gestorUsuarios), modoDev(false), bolaDevEquipada(-1),
     bolaActual(-1), letrasMostradas(0), secLineas(nullptr), secTotal(0), secIndice(0), ultimaCharla(-1)
@@ -330,16 +330,16 @@ void BolasScreen::construirInterfaz()
 {
     const QString mono = "font-family: 'Consolas', 'Courier New', 'DejaVu Sans Mono', monospace;";
     setStyleSheet(
-        // saldo: letrero de neon tosco
+        
         "QLabel#saldo { background-color: rgba(10, 6, 18, 225); color: #ffd24a; font-size: 15px; font-weight: bold;"
         "  border: 2px solid #ffd24a; padding: 5px 12px; " + mono + " }"
-        // cabecera del panel
+        
         "QLabel#tituloPanel { color: #ff4fd8; font-size: 15px; font-weight: bold; background: transparent; " + mono + " }"
         "QLabel#contador { color: #8f87b3; font-size: 12px; font-weight: bold; background: transparent; " + mono + " }"
         "QPushButton#atras { background: #14101f; color: #ffb3f0; font-size: 12px; font-weight: bold;"
         "  border: 2px solid #ff2bd6; padding: 1px 8px; " + mono + " }"
         "QPushButton#atras:hover { background: #ff2bd6; color: #14101f; }"
-        // scroll: barra cuadrada
+        
         "QScrollArea { background: transparent; border: none; }"
         "QWidget#contenidoStock { background: transparent; }"
         "QScrollBar:vertical { background: #0c0914; width: 14px; border: 1px solid #3b3350; margin: 0; }"
@@ -347,7 +347,7 @@ void BolasScreen::construirInterfaz()
         "QScrollBar::handle:vertical:hover { background: #ff6be4; }"
         "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }"
         "QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }"
-        // ficha
+        
         "QWidget#ficha { background: transparent; }"
         "QLabel#imagenFicha { background: rgba(6, 4, 14, 240); border: 3px solid #3b3350; }"
         "QLabel#nombre { color: #ff4fd8; font-size: 22px; font-weight: bold; background: transparent; " + mono + " }"
@@ -363,31 +363,31 @@ void BolasScreen::construirInterfaz()
         "QPushButton#comprar[modo=\"quitar\"] { background-color: #1a0a16; color: #ff4fd8; border-color: #ff4fd8; }"
         "QPushButton#comprar[modo=\"quitar\"]:hover { background-color: #ff4fd8; color: #1a0a16; }"
         "QPushButton#comprar:disabled { background-color: #17141f; color: #6d6590; border-color: #3b3350; }"
-        // recuadro de Pops: terminal sucia
+        
         "QFrame#globo { background-color: rgba(8, 6, 16, 238); border: 2px solid #00e5ff; }"
         "QLabel#vendedor { background-color: #ff2bd6; color: #12000f; font-size: 12px; font-weight: bold;"
         "  padding-left: 8px; " + mono + " }"
         "QLabel#dialogo { color: #e8f6ff; font-size: 12px; background: transparent; " + mono + " }"
-        // volver
+        
         "QPushButton#volver { background-color: #14101f; color: #ffb3f0; font-size: 14px; font-weight: bold;"
         "  border: 3px solid #ff2bd6; " + mono + " }"
         "QPushButton#volver:hover { background-color: #ff2bd6; color: #14101f; }"
     );
 
-    // Saldo arriba a la derecha
+    
     lblSaldo = new QLabel(this);
     lblSaldo->setObjectName("saldo");
     lblSaldo->setAlignment(Qt::AlignCenter);
     lblSaldo->setGeometry(580, 16, 224, 38);
 
-    // Panel de la tienda: del lado de Pops hasta el fondo del taller, debajo del letrero
+    
     panel = new PanelChapa(this);
     panel->setGeometry(262, 296, 548, 264);
 
     lblTituloPanel = new QLabel("STOCK", panel);
     lblTituloPanel->setObjectName("tituloPanel");
     lblTituloPanel->setGeometry(18, 9, 300, 24);
-    auto *brillo = new QGraphicsDropShadowEffect(lblTituloPanel);     // el neon del titulo
+    auto *brillo = new QGraphicsDropShadowEffect(lblTituloPanel);     
     brillo->setColor(QColor("#ff2bd6"));
     brillo->setBlurRadius(14);
     brillo->setOffset(0, 0);
@@ -411,7 +411,7 @@ void BolasScreen::construirInterfaz()
     construirStock(panel);
     construirFicha(panel);
 
-    // Recuadro de Pops: sobre su cabeza (el de la izquierda), sin tapar su cara
+    
     globo = new QFrame(this);
     globo->setObjectName("globo");
     globo->setGeometry(14, 80, 276, 108);
@@ -445,7 +445,7 @@ void BolasScreen::construirInterfaz()
     mostrarStock();
 }
 
-// Pagina 1: la repisa (cuadricula con scroll)
+
 void BolasScreen::construirStock(QFrame *panel)
 {
     scroll = new QScrollArea(panel);
@@ -474,7 +474,7 @@ void BolasScreen::construirStock(QFrame *panel)
     scroll->setWidget(contenido);
 }
 
-// Pagina 2: ficha de una reliquia (se llena en mostrarFicha)
+
 void BolasScreen::construirFicha(QFrame *panel)
 {
     fichaPagina = new QWidget(panel);
@@ -551,22 +551,22 @@ void BolasScreen::mostrarFicha(int indice)
     decir(p.frase);
 }
 
-// ============================================================
-//  ESTADO DE LAS BOLAS, COMPRA Y EQUIPAR
-// ============================================================
+
+
+
 
 bool BolasScreen::devActivo() const
 {
     return Config::DEV_MODO_DISPONIBLE && modoDev;
 }
 
-// En modo dev todas son "mias" para poder probarlas; si no, solo las compradas (la Basica siempre lo es).
+
 bool BolasScreen::esMia(int indice) const
 {
     return devActivo() || gestor->tieneBola(usuarioActual, indice);
 }
 
-// La bola que se vera en el juego: en modo dev la de pruebas (si hay), si no la de la cuenta.
+
 int BolasScreen::equipadaActual() const
 {
     if (devActivo() && SkinBola::indiceValido(bolaDevEquipada)) {
@@ -586,15 +586,19 @@ void BolasScreen::refrescarCasillas()
     for (int i = 0; i < TOTAL_BOLAS; ++i) {
         int estado;
         if (i == equipada) {
-            estado = 2;                                               // EN USO
+            estado = 2;                                               
         } else if (gestor->tieneBola(usuarioActual, i)) {
-            estado = 1;                                               // TUYA
+            estado = 1;                                               
         } else {
+<<<<<<< HEAD
             if (devActivo()) {
                 estado = 3;
             } else {
                 estado = 0;
             }                             // LIBRE (dev) / con precio
+=======
+            estado = devActivo() ? 3 : 0;                             
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
         }
         botones[i]->setProperty("estado", estado);
         botones[i]->update();
@@ -606,8 +610,8 @@ void BolasScreen::refrescarCasillas()
     }
 }
 
-// Un solo boton en la ficha:  COMPRAR  ->  EQUIPAR  ->  DESEQUIPAR.
-// La Basica no se puede "quitar" (es la de respaldo): equipada, su boton queda apagado.
+
+
 void BolasScreen::refrescarFicha()
 {
     if (bolaActual < 0) {
@@ -630,7 +634,7 @@ void BolasScreen::refrescarFicha()
     }
     lblPrecio->setText(textoPrecio);
 
-    // Si no alcanza el saldo, el precio se ve en rojo (el boton igual responde con la queja de Pops)
+    
     const bool noAlcanza = !esMia(i) && gestor->euroDolares(usuarioActual) < precio;
     if (noAlcanza) {
         lblPrecio->setStyleSheet("color: #9b1c1c;");
@@ -655,7 +659,7 @@ void BolasScreen::refrescarFicha()
         modo = "equipar";
     }
     btnComprar->setProperty("modo", modo);
-    btnComprar->style()->unpolish(btnComprar);                       // para que el estilo lea la propiedad nueva
+    btnComprar->style()->unpolish(btnComprar);                       
     btnComprar->style()->polish(btnComprar);
     btnComprar->update();
 }
@@ -669,7 +673,7 @@ void BolasScreen::alPulsarAccion()
     if (!esMia(i)) {
         comprar(i);
     } else if (i == equipadaActual()) {
-        equipar(SkinBola::BASICA);                                   // desequipar = volver a la Basica
+        equipar(SkinBola::BASICA);                                   
     } else {
         equipar(i);
     }
@@ -682,7 +686,7 @@ void BolasScreen::comprar(int indice)
     case ResultadoCompraBola::Ok:
         refrescarSaldo();
         refrescarCasillas();
-        refrescarFicha();                                            // ahora el boton dice EQUIPAR
+        refrescarFicha();                                            
         decir(elegir(COMPRA_OK));
         break;
     case ResultadoCompraBola::SaldoInsuficiente:
@@ -700,7 +704,7 @@ void BolasScreen::comprar(int indice)
     }
 }
 
-// Equipa la bola (o la Basica, que es "desequipar"). En modo dev solo cambia la bola de pruebas.
+
 void BolasScreen::equipar(int indice)
 {
     if (!esMia(indice)) {
@@ -725,7 +729,7 @@ void BolasScreen::setModoDev(bool activo)
 {
     modoDev = Config::DEV_MODO_DISPONIBLE && activo;
     if (!modoDev) {
-        bolaDevEquipada = -1;                                        // al salir del modo dev vuelve la bola de la cuenta
+        bolaDevEquipada = -1;                                        
     }
     if (!usuarioActual.isEmpty()) {
         refrescarCasillas();
@@ -742,11 +746,11 @@ void BolasScreen::setBolaDev(int indice)
     }
 }
 
-// ============================================================
-//  DIALOGOS DE POPS
-// ============================================================
 
-// Frase suelta: corta cualquier secuencia en curso (el jugador hizo algo)
+
+
+
+
 void BolasScreen::decir(const QString &texto)
 {
     secLineas = nullptr;
@@ -754,7 +758,7 @@ void BolasScreen::decir(const QString &texto)
     decirLinea(texto);
 }
 
-// Escribe una linea con efecto de maquina de escribir
+
 void BolasScreen::decirLinea(const QString &texto)
 {
     EfectosSonido::dialogo();
@@ -762,7 +766,7 @@ void BolasScreen::decirLinea(const QString &texto)
     letrasMostradas = 0;
     lblDialogo->setText(QString());
     timerTexto->start();
-    programarCharla();                                    // despues de hablar, espera para la siguiente
+    programarCharla();                                    
 }
 
 void BolasScreen::avanzarTexto()
@@ -771,7 +775,7 @@ void BolasScreen::avanzarTexto()
     lblDialogo->setText(textoCompleto.left(letrasMostradas));
     if (letrasMostradas >= textoCompleto.size()) {
         timerTexto->stop();
-        if (secLineas) {                                  // en una secuencia: pausa y sigue con la otra
+        if (secLineas) {                                  
             timerSecuencia->start(1300 + 24 * textoCompleto.size());
         }
     }
@@ -792,18 +796,18 @@ void BolasScreen::siguienteLinea()
     }
     ++secIndice;
     if (secIndice >= secTotal) {
-        secLineas = nullptr;                              // se acabo la presentacion
+        secLineas = nullptr;                              
         programarCharla();
         return;
     }
     decirLinea(QString::fromUtf8(secLineas[secIndice]));
 }
 
-// Clic en el recuadro de Pops: termina de escribir la linea o pasa a la siguiente
+
 void BolasScreen::saltarDialogo()
 {
     if (timerTexto->isActive()) {
-        letrasMostradas = textoCompleto.size() - 1;       // completa el texto de un golpe
+        letrasMostradas = textoCompleto.size() - 1;       
         avanzarTexto();
     } else if (secLineas) {
         timerSecuencia->stop();
@@ -811,7 +815,7 @@ void BolasScreen::saltarDialogo()
     }
 }
 
-// Pops se pone a hablar solo de vez en cuando
+
 void BolasScreen::programarCharla()
 {
     timerCharla->start(QRandomGenerator::global()->bounded(11000, 19000));
@@ -819,7 +823,7 @@ void BolasScreen::programarCharla()
 
 void BolasScreen::soltarCharla()
 {
-    if (secLineas || timerTexto->isActive()) {            // esta ocupado hablando: intenta mas tarde
+    if (secLineas || timerTexto->isActive()) {            
         programarCharla();
         return;
     }
@@ -831,7 +835,7 @@ void BolasScreen::soltarCharla()
     decirLinea(QString::fromUtf8(CHARLA[i]));
 }
 
-// ============================================================
+
 void BolasScreen::actualizar(const QString &usuario)
 {
     usuarioActual = usuario;
@@ -840,7 +844,7 @@ void BolasScreen::actualizar(const QString &usuario)
     mostrarStock();
     scroll->verticalScrollBar()->setValue(0);
 
-    // Primera vez de este usuario: Pops se presenta. Despues, solo un saludo corto.
+    
     QSettings ajustes("BrickBreaker", "WorkshopPops");
     QString nombreClave = usuario;
     if (usuario.isEmpty()) { nombreClave = "anonimo"; }
@@ -884,9 +888,9 @@ void BolasScreen::keyPressEvent(QKeyEvent *event)
 {
     if (event->key() == Qt::Key_Escape) {
         if (bolaActual >= 0) {
-            mostrarStock();                 // Esc en la ficha: vuelve al stock
+            mostrarStock();                 
         } else {
-            emit volverClicked();           // Esc en el stock: vuelve al perfil
+            emit volverClicked();           
         }
         return;
     }
@@ -901,7 +905,7 @@ void BolasScreen::paintEvent(QPaintEvent *event)
         painter.drawPixmap(rect(), fondo);
     }
 
-    // Colita del recuadro, apuntando a la cabeza de Pops (queda debajo del recuadro, que se pinta despues)
+    
     const int xg = globo->x() + 128;
     const int yg = globo->y() + globo->height();
     QPolygon cola;

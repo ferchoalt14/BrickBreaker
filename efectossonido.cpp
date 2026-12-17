@@ -11,7 +11,7 @@ EfectosSonido *EfectosSonido::instancia = nullptr;
 EfectosSonido::EfectosSonido(AjustesSonido *config) : ajustes(config)
 {
     instancia = this;
-    // Los WAV se precargan una vez. QObject libera los efectos al cerrar.
+    
     const char *archivos[Cantidad] = {"rebote.wav", "destruir.wav", "golpe.wav", "explosion.wav", "pause.wav", "downgrade.wav", "win.wav", "lose.wav", "dialogs.wav", "laser.wav", "powerUp.wav", "indestructible.wav"};
     for (int i = 0; i < Cantidad; ++i) {
         sonidos[i] = new QSoundEffect(this);
@@ -23,7 +23,7 @@ EfectosSonido::EfectosSonido(AjustesSonido *config) : ajustes(config)
         s->setSource(QUrl(QString("qrc:/sounds/") + QString::fromLatin1(archivos[i])));
         s->setLoopCount(1);
     }
-    // MP3 independiente de la musica: respeta el volumen de efectos.
+    
     reproductorJackpot = new QMediaPlayer(this);
     salidaJackpot = new QAudioOutput(this);
     salidaJackpot->setDevice(QMediaDevices::defaultAudioOutput());
@@ -56,7 +56,7 @@ void EfectosSonido::reproducir(Efecto efecto, bool activo)
     if (!instancia || !activo || instancia->ajustes->volumenEfectosEfectivo() == 0) return;
     auto *s = instancia->sonidos[efecto];
     if (s->status() != QSoundEffect::Ready) return;
-    s->stop(); // reinicia el mismo efecto; otros efectos pueden sonar a la vez
+    s->stop(); 
     s->play();
 }
 void EfectosSonido::rebote() { reproducir(Rebote, ACTIVAR_REBOTE); }

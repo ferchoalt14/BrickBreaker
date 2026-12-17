@@ -38,11 +38,11 @@ MotorJuego::MotorJuego(QObject *parent) : QObject(parent),
     connect(powerUps, &GestorPowerUps::efectoActivado, this, &MotorJuego::aplicarPowerUp);
     connect(powerUps, &GestorPowerUps::efectoTerminado, this, &MotorJuego::quitarPowerUp);
 
-    // Hilo de fisicas: el trabajador vive en otro hilo y solo se comunica con senales/slots
+    
     qRegisterMetaType<EntradaFisica>("EntradaFisica");
     qRegisterMetaType<SalidaFisica>("SalidaFisica");
     hilo = new QThread(this);
-    trabajador = new TrabajadorFisicas();            // sin padre: se mueve de hilo
+    trabajador = new TrabajadorFisicas();            
     trabajador->moveToThread(hilo);
     connect(hilo, &QThread::finished, trabajador, &QObject::deleteLater);
     connect(this, &MotorJuego::pedirCalculo, trabajador, &TrabajadorFisicas::calcular);
@@ -50,24 +50,24 @@ MotorJuego::MotorJuego(QObject *parent) : QObject(parent),
     hilo->start();
 
     timer = new QTimer(this);
-    timer->setTimerType(Qt::PreciseTimer);   // temporizador de alta precision
+    timer->setTimerType(Qt::PreciseTimer);   
     connect(timer, &QTimer::timeout, this, &MotorJuego::actualizarFrame);
 }
 
-// Orden importante: la escena (hija de este objeto) sigue viva mientras
-// se liberan ladrillos, pelota y paleta.
+
+
 MotorJuego::~MotorJuego()
 {
     if (timer) {
         timer->stop();
     }
-    if (hilo) {                // primero se detiene el hilo (espera a que termine)
+    if (hilo) {                
         hilo->quit();
         hilo->wait();
     }
     liberarBloques();
     liberarExtras();
-    delete powerUps;           // antes que la escena: borra sus capsulas e iconos
+    delete powerUps;           
     powerUps = nullptr;
     delete pelota;
     pelota = nullptr;
@@ -75,10 +75,8 @@ MotorJuego::~MotorJuego()
     paleta = nullptr;
 }
 
-// ============================================================
-//  CONSTRUCCION DEL NIVEL
-// ============================================================
 
+<<<<<<< HEAD
 // >>> REPISA DE NIVELES: el tipo de ladrillo de cada celda sale del DIBUJO del nivel
 // (MAPA_NIVEL_x en configjuego.h). CatalogoBloques traduce la letra y aplica el sorteo.
 char MotorJuego::letraCelda(int fila, int columna, int nivel) const
@@ -91,17 +89,46 @@ TipoBloque MotorJuego::tipoParaCelda(int fila, int columna, int nivel) const
     return CatalogoBloques::elegir(letraCelda(fila, columna, nivel), nivel, modoLibre,
                                    rachaLibre, QRandomGenerator::global()->bounded(100));
 }
+=======
+
+
+
+
+
+
+TipoBloque MotorJuego::tipoParaCelda(int fila, int columna, int nivel) const
+{
+    switch (modoLibre ? Config::celdaLibre(rachaLibre, fila, columna)
+                      : Config::celdaDeMapa(nivel, fila, columna)) {
+    case 'R': return TipoBloque::Reforzado;        
+    case 'B': return TipoBloque::Blindado;         
+    case 'X': return TipoBloque::Indestructible;   
+    case 'G': return TipoBloque::Regenerador;
+    case 'F': return TipoBloque::Reforzador;
+    case 'E': return TipoBloque::Explosivo;        
+    case 'N':
+    default:  return TipoBloque::Normal;           
+    }
+}
+
+
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
 bool MotorJuego::celdaVacia(int fila, int columna, int nivel) const
 {
     return letraCelda(fila, columna, nivel) == '.';
 }
+<<<<<<< HEAD
+=======
+
+
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
 bool MotorJuego::filaMovil(int fila, int nivel) const
 {
     if (modoLibre) { return Config::filaMovilLibre(rachaLibre, fila); }
     return Config::filaEsMovil(nivel, fila);
 }
 
-// Arma la matriz de ladrillos del nivel pedido (punteros dobles).
+
 void MotorJuego::crearNivel(int nivel)
 {
     liberarBloques();
@@ -115,26 +142,30 @@ void MotorJuego::crearNivel(int nivel)
     velocidadFilas = datos.velocidadFilas;
     bloquesRestantes = 0;
 
-    // Matriz dinamica: arreglo de filas, y cada fila es un arreglo de Bloque
+    
     matriz = new Bloque*[filas];
     for (int f = 0; f < filas; ++f) {
         matriz[f] = new Bloque[columnas];
     }
 
-    // Una posicion y una direccion por fila (solo se usan en las filas moviles)
+    
     desplazFilas = new double[filas];
     dirFilas = new int[filas];
     for (int f = 0; f < filas; ++f) {
         desplazFilas[f] = 0.0;
+<<<<<<< HEAD
         dirFilas[f] = -1;
         if (f % 4 == 1) { dirFilas[f] = 1; }     // filas 1, 5 salen a la derecha; 3, 7 a la izquierda
+=======
+        dirFilas[f] = (f % 4 == 1) ? 1 : -1;     
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
     }
 
     const double paso = anchoBloque + Config::BLOQUE_SEPARACION;
     for (int f = 0; f < filas; ++f) {
         for (int c = 0; c < columnas; ++c) {
             if (celdaVacia(f, c, nivel)) {
-                continue;                        // la celda queda sin ladrillo (inactiva)
+                continue;                        
             }
             double x = Config::BLOQUES_INICIO_X + c * paso;
             double y = Config::BLOQUES_INICIO_Y + f * (altoBloque + Config::BLOQUE_SEPARACION);
@@ -148,13 +179,13 @@ void MotorJuego::crearNivel(int nivel)
     }
 }
 
-// true solo si el modo desarrollador existe (Config) Y el usuario lo activo en Configuracion.
+
 bool MotorJuego::devActivo() const
 {
     return Config::DEV_MODO_DISPONIBLE && modoDev;
 }
 
-// MODO DESARROLLADOR (tecla P en la partida): gana el nivel al instante.
+
 void MotorJuego::forzarVictoria()
 {
     if (devActivo() && enJuego && !pausado) {
@@ -162,7 +193,7 @@ void MotorJuego::forzarVictoria()
     }
 }
 
-// delete[] de cada fila llama al destructor de cada Bloque (que libera su objeto grafico)
+
 void MotorJuego::liberarBloques()
 {
     if (matriz) {
@@ -179,8 +210,8 @@ void MotorJuego::liberarBloques()
     dirFilas = nullptr;
 }
 
-// Mueve las filas moviles de lado a lado. Cada fila se desplaza como maximo UN
-// casillero a cada lado (el hueco de sus extremos) y rebota al llegar.
+
+
 void MotorJuego::moverFilasMoviles()
 {
     if (velocidadFilas <= 0.0 || !matriz || !desplazFilas || !dirFilas) {
@@ -209,8 +240,8 @@ void MotorJuego::moverFilasMoviles()
     }
 }
 
-// Aceleracion progresiva: cada ACELERACION_CADA_S segundos la pelota va mas rapido
-// (hasta velocidadMaxima). Afecta a la original y a las extras del multipelota.
+
+
 void MotorJuego::acelerarPelotas()
 {
     if (aceleracion <= 1.0 || velocidadActual >= velocidadMaxima) {
@@ -230,17 +261,17 @@ void MotorJuego::acelerarPelotas()
     }
 }
 
-// Milisegundos de juego: el reloj real menos el tiempo que estuvo en pausa.
+
 qint64 MotorJuego::ahoraMs() const
 {
     return reloj.elapsed() - msPausados;
 }
 
-// ============================================================
-//  CONTROL DE LA PARTIDA
-// ============================================================
 
-// Prepara todo desde cero: sirve para empezar, reintentar y repetir un nivel.
+
+
+
+
 void MotorJuego::iniciar(int nivel, bool libre, int racha)
 {
     acumularTiempoLibre();
@@ -272,7 +303,7 @@ void MotorJuego::iniciar(int nivel, bool libre, int racha)
     powerUps->setPesoExtraMultipelota(datos.pesoMultipelota);
 
     pelota->setVelocidadBase(datos.velocidadPelota);
-    liberarExtras();                         // limpia restos de la partida anterior
+    liberarExtras();                         
     reservaBolas.vaciar();
     powerUps->reiniciar();
     paleta->setAncho(Config::PALETA_ANCHO);
@@ -281,14 +312,14 @@ void MotorJuego::iniciar(int nivel, bool libre, int racha)
     paleta->reiniciar();
     paleta->detener();
 
-    // Valores iniciales para el HUD
+    
     emit vidasCambiaron(vidasTotales());
     emit puntosCambiaron(puntos);
     if (modoLibre) { emit segundoTranscurrido(0); }
     else { emit segundoTranscurrido(tiempoLimiteS); }
 
-    // El nivel queda armado pero QUIETO (sin cronometro ni movimiento): empieza cuando el
-    // jugador hace clic (comenzar()). Asi no arranca de golpe.
+    
+    
     enJuego = true;
     reloj.start();
     pausado = true;
@@ -297,7 +328,7 @@ void MotorJuego::iniciar(int nivel, bool libre, int racha)
     timer->stop();
 }
 
-// El jugador hizo clic: se quita la espera y corre igual que al reanudar una pausa.
+
 void MotorJuego::comenzar()
 {
     if (!esperandoInicio) {
@@ -318,8 +349,8 @@ void MotorJuego::detener()
     timer->stop();
 }
 
-// Pausa: se detiene el timer de cuadros (nada se mueve) y se anota cuando empezo
-// la pausa para descontarla del cronometro y de los power-ups al reanudar.
+
+
 void MotorJuego::pausar()
 {
     if (!enJuego || pausado) {
@@ -345,7 +376,7 @@ void MotorJuego::reanudar()
     }
 }
 
-// Aplica la skin a todas las pelotas que existen ahora; las extras nuevas la toman al crearse.
+
 void MotorJuego::setSkinBola(int indice)
 {
     if (!SkinBola::indiceValido(indice)) {
@@ -363,7 +394,7 @@ void MotorJuego::reiniciarPelota()
     pelota->reiniciar(Config::PELOTA_INICIO_X, Config::PELOTA_INICIO_Y);
 }
 
-// Reaparece sobre la posicion ACTUAL de la paleta y sale hacia arriba.
+
 void MotorJuego::relanzarDesdePaleta()
 {
     const QRectF rectPaleta = paleta->rect();
@@ -373,7 +404,7 @@ void MotorJuego::relanzarDesdePaleta()
     pelota->reiniciar(x, y);
 }
 
-// Los eventos usan tiempo acumulado de la sesion, no el reloj de cada ronda.
+
 void MotorJuego::acumularTiempoLibre()
 {
     if (modoLibre && enJuego && reloj.isValid()) {
@@ -411,11 +442,21 @@ void MotorJuego::actualizarEventosLibre()
         emit lluviaPowerUps(lluviaSegundos, lluviaAnuncio);
     }
     if (!estado.oleada) return;
+<<<<<<< HEAD
     // Una capsula de cada tipo por oleada, en carriles y orden aleatorios.
     // Se utiliza la lista enlazada existente; no se activan efectos sin atraparlos.
     std::vector<TipoPowerUp> tipos;
     for (const auto &d : CatalogoPowerUps::todos()) {
         if (d.peso > 0 && CatalogoPowerUps::disponible(d, nivelActual, true, rachaLibre)) { tipos.push_back(d.tipo); }
+=======
+    
+    
+    int tipos[CANTIDAD_POWERUPS];
+    for (int i = 0; i < CANTIDAD_POWERUPS; ++i) tipos[i] = i;
+    for (int i = CANTIDAD_POWERUPS - 1; i > 0; --i) {
+        const int j = azar->bounded(i + 1);
+        const int aux = tipos[i]; tipos[i] = tipos[j]; tipos[j] = aux;
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
     }
     int cantidad = static_cast<int>(tipos.size());
     if (cantidad == 0) { return; }
@@ -432,7 +473,7 @@ void MotorJuego::actualizarEventosLibre()
     }
 }
 
-// Un cuadro del juego: mover paleta, power-ups y pelotas, revisar choques y tiempo.
+
 void MotorJuego::actualizarRegeneradores()
 {
     if (!matriz) return;
@@ -456,18 +497,18 @@ void MotorJuego::actualizarFrame()
     }
 
     paleta->actualizar();
-    moverFilasMoviles();                 // nivel 3: filas de ladrillos que se desplazan
+    moverFilasMoviles();                 
     actualizarEventosLibre();
     actualizarRegeneradores();
     powerUps->actualizar(paleta->rect(), ahoraMs());
 
-    // Pelota original (hilo principal): si cae, se pierde una vida
+    
     pelota->mover();
     bool rebotoPared = false;
     const bool cayo = pelota->rebotarParedes(&rebotoPared);
     if (rebotoPared && !cayo) EfectosSonido::rebote();
-    if (cayo) {      // la pelota cayo por abajo
-        // Multipelota: si quedan extras, una pasa a ser la original y no se pierde vida
+    if (cayo) {      
+        
         if (!promoverExtra()) {
             emit pelotaPerdida();
             perderVida();
@@ -480,16 +521,16 @@ void MotorJuego::actualizarFrame()
         return;
     }
 
-    pedirCalculoExtras();                // las extras las calcula el hilo secundario
+    pedirCalculoExtras();                
 
     revisarTiempo();
 }
 
-// ---------------- Multipelota: comunicacion con el hilo de fisicas ----------------
 
-// Cuando cae la original y aun quedan extras, la original "salta" a una de ellas:
-// toma su posicion y velocidad y esa extra se elimina. Asi la ultima pelota que
-// queda siempre cuenta como la original y no importa cual era cual.
+
+
+
+
 bool MotorJuego::promoverExtra()
 {
     Pelota *candidata = extras;
@@ -501,7 +542,7 @@ bool MotorJuego::promoverExtra()
     return true;
 }
 
-// Muros laterales (coinciden con CAMPO_X_MIN/MAX): cierran los costados de la grilla.
+
 void MotorJuego::crearMuros()
 {
     QColor relleno("#121832");
@@ -521,8 +562,8 @@ void MotorJuego::crearMuros()
     lineaDer->setZValue(1);
 }
 
-// Arma una "foto" del juego (pelotas extra, paleta y ladrillos) y se la manda al hilo.
-// Si el hilo aun no respondio el pedido anterior, no se manda otro.
+
+
 void MotorJuego::pedirCalculoExtras()
 {
     if (!extras || esperandoCalculo || !matriz) {
@@ -551,32 +592,37 @@ void MotorJuego::pedirCalculoExtras()
     entrada.numBloques = k;
 
     esperandoCalculo = true;
-    emit pedirCalculo(entrada);          // cruza al hilo secundario (conexion en cola)
+    emit pedirCalculo(entrada);          
 }
 
-// Llega del hilo secundario, pero este slot SI corre en el hilo principal:
-// aqui es el unico lugar donde se mueven los objetos graficos de las extras.
+
+
 void MotorJuego::aplicarCalculo(SalidaFisica resultado)
 {
     esperandoCalculo = false;
     if (!enJuego || pausado) {
-        return;                          // en pausa el resultado atrasado se descarta
+        return;                          
     }
 
     for (int i = 0; i < resultado.numBolas; ++i) {
         Pelota *bola = buscarExtra(resultado.bolas[i].id);
         if (!bola) {
-            continue;                    // ya no existe (se acabo el efecto mientras se calculaba)
+            continue;                    
         }
-        if (resultado.cayo[i]) {         // las extras al caer solo desaparecen (no quitan vida)
+        if (resultado.cayo[i]) {         
             quitarExtra(bola);
             continue;
         }
 
         if (resultado.reboto[i]) EfectosSonido::rebote();
         bola->aplicarDatos(resultado.bolas[i]);
+<<<<<<< HEAD
         // Si la pelota acelero mientras el hilo calculaba, el resultado trae la velocidad vieja
         if (!FisicasConfig::VELOCIDAD_VARIABLE && qAbs(bola->getVelocidad() - velocidadActual) > 0.01 && aceleracion > 1.0) {
+=======
+        
+        if (qAbs(bola->getVelocidad() - velocidadActual) > 0.01 && aceleracion > 1.0) {
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
             bola->setVelocidad(velocidadActual);
         }
 
@@ -584,7 +630,7 @@ void MotorJuego::aplicarCalculo(SalidaFisica resultado)
         if (indice >= 0 && columnas > 0 && matriz) {
             aplicarGolpe(indice / columnas, indice % columnas, bola->rect().center());
             if (!enJuego) {
-                return;                  // se gano el nivel
+                return;                  
             }
         }
     }
@@ -600,7 +646,7 @@ Pelota* MotorJuego::buscarExtra(int id) const
     return nullptr;
 }
 
-// Saca una pelota de la lista enlazada y libera SOLO esa.
+
 void MotorJuego::quitarExtra(Pelota *objetivo)
 {
     Pelota *anterior = nullptr;
@@ -618,11 +664,11 @@ void MotorJuego::quitarExtra(Pelota *objetivo)
     }
 }
 
-// ============================================================
-//  REGLAS DEL JUEGO (cada una en su funcion)
-// ============================================================
 
-// Revisa la pelota ORIGINAL contra cada ladrillo activo. Un ladrillo por cuadro.
+
+
+
+
 void MotorJuego::procesarBloques(Pelota *bola)
 {
     for (int f = 0; f < filas; ++f) {
@@ -640,7 +686,7 @@ void MotorJuego::procesarBloques(Pelota *bola)
     }
 }
 
-// Lo que pasa cuando UNA pelota (original o extra) golpea el ladrillo [fila][columna].
+
 void MotorJuego::aplicarGolpe(int fila, int columna, const QPointF &centroBola)
 {
     if (fila < 0 || fila >= filas || columna < 0 || columna >= columnas) {
@@ -648,66 +694,98 @@ void MotorJuego::aplicarGolpe(int fila, int columna, const QPointF &centroBola)
     }
     Bloque &b = matriz[fila][columna];
     if (!b.estaActivo()) {
-        return;                              // otra pelota ya lo destruyo
+        return;                              
     }
 
     if (b.definicion().alGolpear) { b.definicion().alGolpear(*this, fila, columna); }
     if (!b.estaActivo() || !enJuego) { return; }
     if (!b.esDestructible()) { EfectosSonido::indestructible(); return; }
+<<<<<<< HEAD
     QRectF rectGolpeado = b.rect();          // se guarda ANTES: al destruirse ya no tiene rect
     const bool laser = golpesLaserActivos() > 0;
     const bool atraviesa = b.definicion().laserAtraviesa;
+=======
+    QRectF rectGolpeado = b.rect();          
+    const bool laser = powerUps->estaActivo(TipoPowerUp::Laser);
+    const bool eraReforzado = b.esDestructible() && b.getTipo() != TipoBloque::Normal;
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
 
     if (b.definicion().radioRefuerzo > 0) {
         reforzarVecinos(fila, columna, b.definicion().radioRefuerzo, b.definicion().topeRefuerzo);
     }
 
+<<<<<<< HEAD
     // Con laser el golpe es mas fuerte (ver golpearConLaser); sin laser es un golpe normal.
     bool destruido = false;
     if (laser) { destruido = golpearConLaser(b); }
     else { destruido = b.recibirGolpe(); }   // true = el ladrillo se destruyo
+=======
+    
+    bool destruido = laser ? golpearConLaser(b) : b.recibirGolpe();   
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
     if (destruido) {
         registrarDestruccion(rectGolpeado, fila, columna);
         if (!enJuego) {
-            return;                          // se gano el nivel
+            return;                          
         }
     }
 
     else { EfectosSonido::golpe(); }
 
+<<<<<<< HEAD
     // Power-up laser (pasivo): si el ladrillo golpeado era NORMAL, el rayo lo atraviesa y golpea al de atras.
     // Un reforzado o blindado detiene el rayo: gasta su fuerza en ese ladrillo y no toca al de atras.
     if (b.esDestructible() && laser && atraviesa) {
+=======
+    
+    
+    if (b.esDestructible() && laser && !eraReforzado) {
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
         dispararLaser(fila, columna, rectGolpeado, centroBola);
     }
 }
 
-// Todo lo que pasa cuando un ladrillo se destruye (por pelota o por laser).
+
 void MotorJuego::registrarDestruccion(const QRectF &rectBloque, int fila, int columna)
 {
     EfectosSonido::destruccion();
     --bloquesRestantes;
     sumarPuntos(Config::PUNTOS_POR_BLOQUE);
-    powerUps->intentarSoltar(rectBloque, ahoraMs());        // a veces suelta un power-up
+    powerUps->intentarSoltar(rectBloque, ahoraMs());        
     emit bloqueDestruido();
 
+<<<<<<< HEAD
     // El tipo se conserva en la celda aunque el ladrillo ya se haya destruido.
     const auto &d = matriz[fila][columna].definicion();
     if (d.alDestruir) { d.alDestruir(*this, fila, columna); }
     if (d.radioExplosion > 0 && d.golpesExplosion > 0 && enJuego) {
         explotar(fila, columna, rectBloque, d.radioExplosion, d.golpesExplosion);
+=======
+    
+    if (matriz[fila][columna].getTipo() == TipoBloque::Explosivo) {
+        explotar(fila, columna, rectBloque);
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
     }
-    if (bloquesRestantes == 0 && enJuego) {                 // enJuego: una explosion en cadena ya pudo ganar el nivel
+    if (bloquesRestantes == 0 && enJuego) {                 
         terminarPorVictoria();
     }
 }
 
+<<<<<<< HEAD
 // >>> REPISA DEL EXPLOSIVO: al romperse, le da Config::EXPLOSION_GOLPES golpe(s) de dano a cada
 // ladrillo destructible pegado a el (alcance Config::EXPLOSION_RADIO celdas). Con 2 golpes (valor actual):
 // normales, reforzados y explosivos se rompen; los blindados (morados, 3) quedan con 1 golpe y cambian
 // de color. A los indestructibles no les pasa nada. Si un vecino explosivo llega a romperse, estalla
 // tambien (reaccion en cadena, por recursion).
 void MotorJuego::explotar(int fila, int columna, const QRectF &rectBloque, int radio, int golpes)
+=======
+
+
+
+
+
+void MotorJuego::explotar(int fila, int columna, const QRectF &rectBloque)
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
 {
     EfectosSonido::explosion();
     dibujarExplosion(rectBloque.center(), radio);
@@ -720,23 +798,33 @@ void MotorJuego::explotar(int fila, int columna, const QRectF &rectBloque, int r
             if (!vecino.estaActivo() || !vecino.esDestructible()) {
                 continue;
             }
-            QRectF rectVecino = vecino.rect();               // se guarda ANTES de golpearlo
+            QRectF rectVecino = vecino.rect();               
             bool destruido = false;
+<<<<<<< HEAD
             for (int i = 0; i < golpes && !destruido; ++i) {
                 destruido = vecino.recibirGolpe();           // si se rompe, libera SOLO ese ladrillo
+=======
+            for (int i = 0; i < Config::EXPLOSION_GOLPES && !destruido; ++i) {
+                destruido = vecino.recibirGolpe();           
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
             }
             if (destruido) {
                 registrarDestruccion(rectVecino, f, c);
                 if (!enJuego) {
-                    return;                                  // la cadena gano el nivel
+                    return;                                  
                 }
             } else { EfectosSonido::golpe(); }
         }
     }
 }
 
+<<<<<<< HEAD
 // Destello naranja que desaparece solo (igual que el rayo del laser).
 void MotorJuego::dibujarExplosion(const QPointF &centro, int alcance)
+=======
+
+void MotorJuego::dibujarExplosion(const QPointF &centro)
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
 {
     const double radio = (anchoBloque + Config::BLOQUE_SEPARACION) * (alcance + 0.5);
     QGraphicsEllipseItem *destello = escena->addEllipse(
@@ -751,7 +839,7 @@ void MotorJuego::dibujarExplosion(const QPointF &centro, int alcance)
     });
 }
 
-// Vidas que ve el jugador = vidas normales + bolas guardadas en la pila.
+
 int MotorJuego::vidasTotales() const
 {
     return vidas + reservaBolas.tamano();
@@ -759,20 +847,25 @@ int MotorJuego::vidasTotales() const
 
 void MotorJuego::sumarPuntos(int cantidad)
 {
+<<<<<<< HEAD
     for (const auto &d : CatalogoPowerUps::todos()) {
         if (powerUps->estaActivo(d.tipo)) { cantidad *= d.multiplicadorPuntos; }
+=======
+    if (powerUps->estaActivo(TipoPowerUp::PuntosDobles)) {
+        cantidad *= Config::MULTIPLICADOR_PUNTOS;    
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
     }
     puntos += cantidad;
     emit puntosCambiaron(puntos);
 }
 
-// Pierde una pelota: primero se usa la ultima bola guardada en la PILA (si hay);
-// si no hay, se resta una vida. Sin vidas se pierde la partida.
+
+
 void MotorJuego::perderVida()
 {
     int bolaGuardada = 0;
     if (modoLibre || (devActivo() && Config::DEV_VIDAS_INFINITAS)) {
-        // MODO LIBRE / DESARROLLADOR: la pelota vuelve a empezar y no se gasta nada
+        
     } else if (reservaBolas.desapilar(bolaGuardada)) {
         emit vidasCambiaron(vidasTotales());
     } else {
@@ -783,18 +876,24 @@ void MotorJuego::perderVida()
             return;
         }
     }
+<<<<<<< HEAD
     EfectosSonido::downgrade(); // pelota perdida, pero la partida sigue
     for (const auto &d : CatalogoPowerUps::todos()) {
         if (d.pelotasExtra > 0) { powerUps->terminar(d.tipo); }
     }   // las extras se van con la original
     // Tras perder una vida la pelota vuelve a la velocidad inicial del nivel
+=======
+    EfectosSonido::downgrade(); 
+    powerUps->terminar(TipoPowerUp::Multipelota);   
+    
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
     velocidadActual = velocidadInicial;
     pelota->setVelocidadBase(velocidadActual);
     ultimaAceleracionS = static_cast<int>(ahoraMs() / 1000);
     relanzarDesdePaleta();
 }
 
-// Cuenta el tiempo real. Avisa una vez por segundo y pierde si llega a cero.
+
 void MotorJuego::revisarTiempo()
 {
     int usado = static_cast<int>(ahoraMs() / 1000);
@@ -802,9 +901,9 @@ void MotorJuego::revisarTiempo()
         return;
     }
     ultimoSegundo = usado;
-    acelerarPelotas();                   // solo hace algo en niveles con aceleracion
+    acelerarPelotas();                   
 
-    if (modoLibre) {                     // sin limite: el reloj cuenta hacia arriba
+    if (modoLibre) {                     
         segundosLibre = usado;
         emit segundoTranscurrido(usado);
         return;
@@ -813,7 +912,7 @@ void MotorJuego::revisarTiempo()
     int restante = tiempoLimiteS - usado;
     emit segundoTranscurrido(restante);
 
-    const bool sinLimite = devActivo() && Config::DEV_TIEMPO_INFINITO;   // modo desarrollador
+    const bool sinLimite = devActivo() && Config::DEV_TIEMPO_INFINITO;   
     if (restante <= 0 && !sinLimite) {
         terminarPorDerrota(RazonDerrota::TiempoAgotado);
     }
@@ -823,7 +922,7 @@ void MotorJuego::terminarPorVictoria()
 {
     EfectosSonido::victoria();
     if (modoLibre) {
-        // Modo libre: no hay pantalla de victoria ni puntaje final; main carga el siguiente escenario.
+        
         detener();
         emit escenarioLibreCompletado(nivelActual);
         return;
@@ -831,7 +930,7 @@ void MotorJuego::terminarPorVictoria()
     detener();
     int usado = static_cast<int>(ahoraMs() / 1000);
 
-    // Puntaje final = ladrillos + bono por tiempo sobrante + bono por vidas restantes (ver resultado.h)
+    
     const DesgloseNivel d = calcularDesglose(nivelActual, puntos, usado, vidasTotales());
     puntos = d.total;
     emit puntosCambiaron(puntos);
@@ -845,15 +944,24 @@ void MotorJuego::terminarPorDerrota(RazonDerrota razon)
     emit nivelPerdido(nivelActual, razon, bloquesRestantes, puntos);
 }
 
+<<<<<<< HEAD
 // ============================================================
 //  EFECTOS DE POWER-UPS
 //  Los efectos se obtienen de CatalogoPowerUps; no hay un case por tipo.
 //  El tiempo, la caida y los iconos los maneja GestorPowerUps.
 // ============================================================
+=======
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
 
-// (2/3) Que pasa cuando el power-up SE ACTIVA
+
+
+
+
+
+
 void MotorJuego::aplicarPowerUp(TipoPowerUp tipo)
 {
+<<<<<<< HEAD
     const auto &d = datosPowerUp(tipo);
     if (d.sonidoNegativo) { EfectosSonido::downgrade(); }
     else { EfectosSonido::powerUp(); }
@@ -862,10 +970,31 @@ void MotorJuego::aplicarPowerUp(TipoPowerUp tipo)
     if (d.bolasReserva > 0) {
         for (int i = 0; i < d.bolasReserva; ++i) { reservaBolas.apilar(++contadorBolasExtra); }
         emit vidasCambiaron(vidasTotales());
+=======
+    if (tipo == TipoPowerUp::PaletaChica) EfectosSonido::downgrade();
+    else EfectosSonido::powerUp();
+    switch (tipo) {
+    case TipoPowerUp::PaletaGrande:
+    case TipoPowerUp::PaletaChica:
+        actualizarTamanoPaleta();
+        break;
+    case TipoPowerUp::Multipelota:
+        crearExtras();
+        break;
+    case TipoPowerUp::BolaExtra:             
+        reservaBolas.apilar(++contadorBolasExtra);
+        emit vidasCambiaron(vidasTotales());
+        break;
+    case TipoPowerUp::Laser:                 
+    case TipoPowerUp::PuntosDobles:          
+    case TipoPowerUp::Cantidad:
+        break;
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
     }
     if (d.alActivar) { d.alActivar(*this); }
 }
 
+<<<<<<< HEAD
 void MotorJuego::quitarPowerUp(TipoPowerUp tipo)
 {
     const auto &d = datosPowerUp(tipo);
@@ -876,10 +1005,25 @@ void MotorJuego::quitarPowerUp(TipoPowerUp tipo)
         for (const auto &otro : CatalogoPowerUps::todos()) {
             if (otro.pelotasExtra > 0 && powerUps->estaActivo(otro.tipo)) { return; }
         }
+=======
+
+void MotorJuego::quitarPowerUp(TipoPowerUp tipo)
+{
+    switch (tipo) {
+    case TipoPowerUp::PaletaGrande:
+    case TipoPowerUp::PaletaChica:
+        actualizarTamanoPaleta();            
+        break;
+    case TipoPowerUp::Multipelota:
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
         liberarExtras();
     }
 }
 
+<<<<<<< HEAD
+=======
+
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
 void MotorJuego::actualizarTamanoPaleta()
 {
     double factor = 1.0;
@@ -889,6 +1033,7 @@ void MotorJuego::actualizarTamanoPaleta()
     paleta->setAncho(Config::PALETA_ANCHO * factor);
 }
 
+<<<<<<< HEAD
 int MotorJuego::golpesLaserActivos() const
 {
     int golpes = 0;
@@ -901,6 +1046,11 @@ int MotorJuego::golpesLaserActivos() const
 // Crea las pelotas extra en abanico desde la posicion de la original.
 // Desde aqui en adelante su fisica la calcula el hilo secundario.
 void MotorJuego::crearExtras(int cantidad)
+=======
+
+
+void MotorJuego::crearExtras()
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
 {
     liberarExtras();
 
@@ -913,11 +1063,11 @@ void MotorJuego::crearExtras(int cantidad)
         double angulo = 0.0;
         if (cantidad > 1) { angulo = -FisicasConfig::ANGULO_ABANICO + i * (2.0 * FisicasConfig::ANGULO_ABANICO / (cantidad - 1)); }
         Pelota *nueva = new Pelota(escena);
-        nueva->setSkin(skinBola);            // las extras llevan la misma skin que la original
+        nueva->setSkin(skinBola);            
         nueva->id = ++siguienteIdExtra;
         nueva->setVelocidadBase(pelota->getVelocidad());
         nueva->lanzar(origen.x(), origen.y(), angulo);
-        nueva->siguiente = extras;           // se agrega al inicio de la lista
+        nueva->siguiente = extras;           
         extras = nueva;
     }
 }
@@ -931,12 +1081,12 @@ void MotorJuego::liberarExtras()
     }
 }
 
-// >>> REPISA DEL LASER: un impacto de laser = Config::LASER_GOLPES golpes seguidos (2 por defecto).
-//   Normal (1 de durabilidad)    -> se rompe
-//   Reforzado (2 de durabilidad) -> se rompe
-//   Blindado (3 de durabilidad)  -> le quita 2 y queda con 1
-//   Indestructible               -> no le pasa nada
-// Devuelve true si el ladrillo se destruyo.
+
+
+
+
+
+
 bool MotorJuego::golpearConLaser(Bloque &b)
 {
     bool destruido = false;
@@ -946,29 +1096,34 @@ bool MotorJuego::golpearConLaser(Bloque &b)
     return destruido;
 }
 
-// Laser: busca el primer ladrillo "detras" del golpeado, en su misma columna,
-// saltando huecos. Un metalico indestructible absorbe el rayo.
+
+
 void MotorJuego::dispararLaser(int fila, int columna, const QRectF &rectGolpeado, const QPointF &centroBola)
 {
+<<<<<<< HEAD
     // Si la pelota esta debajo del ladrillo, "atras" es hacia arriba (filas menores)
     int direccion = 1;
     if (centroBola.y() > rectGolpeado.center().y()) { direccion = -1; }
+=======
+    
+    int direccion = (centroBola.y() > rectGolpeado.center().y()) ? -1 : 1;
+>>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
 
     for (int f = fila + direccion; f >= 0 && f < filas; f += direccion) {
         Bloque &objetivo = matriz[f][columna];
         if (!objetivo.estaActivo()) {
-            continue;                        // hueco: el rayo sigue
+            continue;                        
         }
         if (!objetivo.esDestructible()) {
             EfectosSonido::indestructible();
-            return;                          // metal: se detiene aqui
+            return;                          
         }
 
         QRectF rectObjetivo = objetivo.rect();
         EfectosSonido::laser();
         dibujarRayo(centroBola, rectObjetivo.center());
 
-        bool destruido = golpearConLaser(objetivo);     // mismas reglas que el ladrillo golpeado
+        bool destruido = golpearConLaser(objetivo);     
         if (destruido) {
             registrarDestruccion(rectObjetivo, f, columna);
         } else { EfectosSonido::golpe(); }
@@ -976,7 +1131,7 @@ void MotorJuego::dispararLaser(int fila, int columna, const QRectF &rectGolpeado
     }
 }
 
-// Linea roja que desaparece sola a los pocos milisegundos.
+
 void MotorJuego::dibujarRayo(const QPointF &desde, const QPointF &hasta)
 {
     QGraphicsLineItem *rayo = escena->addLine(QLineF(desde, hasta));

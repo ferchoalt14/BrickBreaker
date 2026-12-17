@@ -19,7 +19,7 @@ public:
     explicit CreditosScreen(QWidget *parent = nullptr);
     void iniciar();
 
-    // REPISA: tiempos modificables (milisegundos).
+    
     static constexpr int ESPERA_VICTORIA_MS = 5500;
     static constexpr int CANTIDAD = 9;
     static constexpr int PAUSA_LECTURA_MS = 15000;
