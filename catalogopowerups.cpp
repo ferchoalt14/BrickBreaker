@@ -101,10 +101,10 @@ DatosPowerUp CatalogoPowerUps::bolaExtra()
     d.bolasReserva = 1;
     return d;
 }
-const std::vector<DatosPowerUp>& CatalogoPowerUps::todos()
+RangoCatalogo<DatosPowerUp> CatalogoPowerUps::todos()
 {
     // Agrega la llamada de tu nueva funcion aqui.
-    static const std::vector<DatosPowerUp> lista = {paletaGrande(), paletaChica(), laser(),
+    static const DatosPowerUp lista[] = {paletaGrande(), paletaChica(), laser(),
         multipelota(), puntosDobles(), bolaExtra()};
     return lista;
 }

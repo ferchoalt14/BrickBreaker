@@ -13,7 +13,7 @@
 #include <QUrl>
 
 namespace {
-    
+    // Mensaje de detalle: solo sale si Config::AUDIO_DEPURAR es true.
     void infoAudio(const QString &texto)
     {
         if (Config::AUDIO_DEPURAR) {
@@ -21,19 +21,19 @@ namespace {
         }
     }
 
-    
+    // Problema: SIEMPRE sale (para que "no suena" nunca sea un misterio).
     void avisoAudio(const QString &texto)
     {
         qWarning().noquote() << "[Audio]" << texto;
     }
 }
 
+// =====================================================================
+//  ReproductorMusica (hilo principal)
+// =====================================================================
 
-
-
-
-
-
+// >>> REPISA DE LISTAS: las canciones de cada lista, en orden. (Maximo 4 por lista;
+// para mas, subir el tamano de "pistas" en gestoraudio.h.)
 ReproductorMusica::DatosLista ReproductorMusica::pistasDeLista(ListaMusica lista)
 {
     switch (lista) {
@@ -55,22 +55,22 @@ ReproductorMusica::DatosLista ReproductorMusica::pistasDeLista(ListaMusica lista
     return { 0, { Pista::TheRain } };
 }
 
-
-
+// >>> REPISA DE CARPETAS: donde se busca la carpeta sounds/, en este orden (gana la primera que tenga el mp3).
+// Para agregar otro lugar: una linea mas en la lista.
 QStringList ReproductorMusica::carpetasDeSonidos()
 {
     const QString exe = QCoreApplication::applicationDirPath();
     QStringList carpetas;
-    carpetas << exe + "/sounds"                         
+    carpetas << exe + "/sounds"                         // copia que CMake deja junto al ejecutable al compilar
              << exe + "/../sounds"
-             << QDir::currentPath() + "/sounds";        
+             << QDir::currentPath() + "/sounds";        // la carpeta desde donde se lanzo el juego
 #ifdef RUTA_SONIDOS_FUENTE
-    carpetas << QString::fromUtf8(RUTA_SONIDOS_FUENTE); 
+    carpetas << QString::fromUtf8(RUTA_SONIDOS_FUENTE); // respaldo: la carpeta sounds del proyecto (la pone CMakeLists.txt)
 #endif
     return carpetas;
 }
 
-
+// Busca el mp3 en las carpetas de carpetasDeSonidos(). Si no esta en ninguna devuelve "" (y lo avisa).
 QString ReproductorMusica::rutaDePista(Pista pista)
 {
     QString archivo;
@@ -96,7 +96,7 @@ QString ReproductorMusica::rutaDePista(Pista pista)
     return QString();
 }
 
-
+// Crea el reproductor en el hilo principal.
 void ReproductorMusica::iniciar()
 {
     reproductor = new QMediaPlayer(this);
@@ -128,7 +128,7 @@ void ReproductorMusica::reproducirLista(int lista)
     if (reproductor == nullptr || nueva == ListaMusica::Ninguna) {
         return;
     }
-    if (nueva == listaActual) {                  
+    if (nueva == listaActual) {                  // esa lista ya esta puesta: solo se asegura de que suene
         if (habilitado && reproductor->playbackState() != QMediaPlayer::PlayingState) {
             reproductor->play();
         }
@@ -147,13 +147,12 @@ void ReproductorMusica::cargarYReproducir()
     }
     const QString ruta = rutaDePista(datos.pistas[indice]);
     if (ruta.isEmpty()) {
-        return;                                  
+        return;                                  // sin archivo no hay musica (pero el juego sigue; rutaDePista() ya lo aviso)
     }
     QString aviso = "Cargando " + ruta;
     if (!habilitado) { aviso += "  (audio deshabilitado: no va a sonar)"; }
     infoAudio(aviso);
 
-<<<<<<< HEAD
     // Una sola cancion: se repite sola. Varias: al terminar, alCambiarEstado() pone la siguiente.
     if (datos.cantidad == 1) {
         reproductor->setLoops(QMediaPlayer::Infinite);
@@ -165,17 +164,12 @@ void ReproductorMusica::cargarYReproducir()
     } else {
         reproductor->setSource(QUrl::fromLocalFile(ruta));
     }
-=======
-    
-    reproductor->setLoops(datos.cantidad == 1 ? QMediaPlayer::Infinite : 1);
-    reproductor->setSource(ruta.startsWith(":/") ? QUrl("qrc" + ruta) : QUrl::fromLocalFile(ruta));
->>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
     if (habilitado) {
         reproductor->play();
     }
 }
 
-
+// Cuando una cancion termina (EndOfMedia), pasa a la siguiente de la lista (y vuelve a la primera).
 void ReproductorMusica::alCambiarEstado(int estado)
 {
     const QMediaPlayer::MediaStatus estadoMedia = static_cast<QMediaPlayer::MediaStatus>(estado);
@@ -198,7 +192,7 @@ void ReproductorMusica::detener()
     if (reproductor) {
         reproductor->stop();
     }
-    listaActual = ListaMusica::Ninguna;          
+    listaActual = ListaMusica::Ninguna;          // la proxima vez que se pida, arranca de cero
 }
 
 void ReproductorMusica::pausar()
@@ -240,9 +234,9 @@ void ReproductorMusica::habilitar(bool activo)
     }
 }
 
-
-
-
+// =====================================================================
+//  GestorAudio (hilo principal)
+// =====================================================================
 
 GestorAudio::GestorAudio(QObject *parent)
     : QObject(parent), trabajador(new ReproductorMusica),
@@ -250,7 +244,7 @@ GestorAudio::GestorAudio(QObject *parent)
 {
     trabajador->setParent(this);
     trabajador->iniciar();
-    
+    // Conexiones directas: ambos objetos pertenecen al hilo principal.
     connect(this, &GestorAudio::pedirLista, trabajador, &ReproductorMusica::reproducirLista);
     connect(this, &GestorAudio::pedirDetener, trabajador, &ReproductorMusica::detener);
     connect(this, &GestorAudio::pedirPausar, trabajador, &ReproductorMusica::pausar);
@@ -260,7 +254,7 @@ GestorAudio::GestorAudio(QObject *parent)
 
 }
 
-
+// Detiene la musica; QObject libera el reproductor hijo.
 GestorAudio::~GestorAudio()
 {
     trabajador->detener();
@@ -275,14 +269,14 @@ void GestorAudio::enlazarAjustes(AjustesSonido *nuevosAjustes)
     aplicarAjustes();
 }
 
-
-
+// Pasa el volumen de Configuracion (0 a 100) al reproductor (0.0 a 1.0).
+// Volumen lineal para evitar que un ajuste intermedio resulte demasiado bajo.
 void GestorAudio::aplicarAjustes()
 {
     if (ajustes == nullptr) {
         return;
     }
-    const int efectivo = ajustes->volumenMusicaEfectivo();      
+    const int efectivo = ajustes->volumenMusicaEfectivo();      // 0 si esta silenciado
     const float v = efectivo / 100.0f;
     if (efectivo == 0) {
         infoAudio(QString("Volumen efectivo de musica: %1% (silencio: %2)").arg(efectivo).arg("si"));
@@ -323,14 +317,14 @@ void GestorAudio::reanudarMusica()
     emit pedirReanudar();
 }
 
-
-
+// >>> REPISA: niveles 1 a 3 -> Fight Against Time; niveles 4 y 5 -> Another Paradox; nivel 6 -> las dos.
+// Para darle musica propia a un nivel: una lista nueva en gestoraudio.h y un "if" aqui.
 ListaMusica GestorAudio::listaDeNivel(int nivel)
 {
-    if (nivel >= Config::NIVEL_6) {            
+    if (nivel >= Config::NIVEL_6) {            // nivel final: las canciones de los otros niveles, una tras otra
         return ListaMusica::Nivel6;
     }
-    if (nivel >= Config::NIVEL_4) {            
+    if (nivel >= Config::NIVEL_4) {            // el nivel 5 comparte la musica del 4
         return ListaMusica::Nivel4;
     }
     return ListaMusica::Niveles1a3;

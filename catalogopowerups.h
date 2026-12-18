@@ -2,7 +2,7 @@
 #define CATALOGOPOWERUPS_H
 #include <QString>
 #include <QColor>
-#include <vector>
+#include "rangocatalogo.h"
 
 class MotorJuego;
 
@@ -42,7 +42,7 @@ public:
     static DatosPowerUp multipelota();
     static DatosPowerUp puntosDobles();
     static DatosPowerUp bolaExtra();
-    static const std::vector<DatosPowerUp>& todos();
+    static RangoCatalogo<DatosPowerUp> todos();
     static bool disponible(const DatosPowerUp &d, int nivel, bool libre, int racha);
 };
 const DatosPowerUp& datosPowerUp(TipoPowerUp tipo);

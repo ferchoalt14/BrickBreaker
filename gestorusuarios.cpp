@@ -36,7 +36,7 @@ bool GestorUsuarios::nombreValido(const QString &nombre)
 
 bool GestorUsuarios::claveValida(const QString &clave)
 {
-    
+    // El ';' separa las columnas de usuarios.txt y cada linea es un usuario
     return clave.length() >= 4 && clave.length() <= 32
            && !clave.contains(';') && !clave.contains('\n') && !clave.contains('\r');
 }
@@ -79,8 +79,8 @@ void GestorUsuarios::liberar()
 }
 
 
-
-
+// Lee una lista "a,b,c,..." (una cifra por nivel) y la guarda en los records del usuario.
+// tipo: mejores puntajes, mejores tiempos o mejores estrellas.
 void GestorUsuarios::leerLista(const std::string &texto, Usuario *u, TipoLista tipo)
 {
     std::size_t inicio = 0;
@@ -118,10 +118,10 @@ void GestorUsuarios::cargar()
         if (!linea.empty() && linea.back() == '\r') {
             linea.pop_back();
         }
-        
-        
-        
-        
+        // Formato: nombre;clave;historiaVista;nivelesCompletados;euroDolares;controles;puntajes;tiempos;estrellas;bolasCompradas;bolaEquipada;versionDatos;introLibreVista
+        // "puntajes", "tiempos" y "estrellas" son listas separadas por coma (una cifra por nivel).
+        // "bolasCompradas" tiene un caracter por bola ('1' = la tiene, '0' = no) y "bolaEquipada" es un indice.
+        // (las columnas despues de la clave son opcionales: asi se leen archivos viejos)
         std::string campos[13];
         int cantidadCampos = 0;
         std::size_t inicio = 0;
@@ -135,7 +135,7 @@ void GestorUsuarios::cargar()
             inicio = pos + 1;
         }
         if (cantidadCampos < 2 || campos[0].empty() || campos[1].empty()) {
-            continue;   
+            continue;   // linea danada, se ignora
         }
 
         QString nombre = QString::fromStdString(campos[0]);
@@ -171,41 +171,36 @@ void GestorUsuarios::cargar()
             if (cantidadCampos >= 10) {
                 for (int i = 0; i < SkinBola::TOTAL && i < static_cast<int>(campos[9].size()); ++i) {
                     if (campos[9][i] == '1') {
-                        nuevo->agregarBola(i);                                          
+                        nuevo->agregarBola(i);                                          // primero las compradas...
                     }
                 }
             }
             if (cantidadCampos >= 11) {
-                nuevo->setBolaEquipada(QString::fromStdString(campos[10]).toInt());     
+                nuevo->setBolaEquipada(QString::fromStdString(campos[10]).toInt());     // ...y luego la equipada
             }
-<<<<<<< HEAD
             // Archivo viejo (sin la columna de version): version 0, para que migrarDatos() lo ponga al dia
             if (cantidadCampos >= 12) {
                 nuevo->setVersionDatos(QString::fromStdString(campos[11]).toInt());
             } else {
                 nuevo->setVersionDatos(0);
             }
-=======
-            
-            nuevo->setVersionDatos(cantidadCampos >= 12 ? QString::fromStdString(campos[11]).toInt() : 0);
->>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
             nuevo->setIntroLibreVista(cantidadCampos >= 13 && campos[12] == "1");
             agregarAlFinal(nuevo);
         }
     }
 
-    
+    // Cuentas guardadas con un formato anterior: se ponen al dia y, si cambio algo, se vuelve a guardar
     if (migrarDatos()) {
         guardar();
     }
 }
 
-
-
-
-
-
-
+// >>> REPISA DE MIGRACION: bono retroactivo de EuroDolares.
+// Para cada usuario con version de datos menor a Config::VERSION_DATOS se SUMAN a sus EuroDolares los
+// premios actuales (Config::datosNivel(n).eurodolares) de todos los niveles que ya tenia completados
+// (del 1 hasta nivelesCompletados: los niveles se desbloquean en orden). Despues se marca la cuenta con
+// la version actual, asi el bono se da UNA sola vez. Lo que ya habia ganado antes no se toca.
+// Devuelve true si se modifico alguna cuenta (para guardar el archivo).
 bool GestorUsuarios::migrarDatos()
 {
     bool huboCambios = false;
@@ -318,8 +313,8 @@ bool GestorUsuarios::validar(const QString &nombre, const QString &clave) const
     return u->getClave() == clave;
 }
 
-
-
+// Pasos: 1) el usuario existe, 2) la clave actual es correcta, 3) la nueva es valida y distinta,
+// 4) se cambia la clave y se guarda. Si no se puede guardar, se deja la clave anterior.
 ResultadoCambioClave GestorUsuarios::cambiarClave(const QString &nombre, const QString &claveActual,
                                                   const QString &claveNueva)
 {
@@ -340,14 +335,14 @@ ResultadoCambioClave GestorUsuarios::cambiarClave(const QString &nombre, const Q
     const QString claveAnterior = u->getClave();
     u->setClave(claveNueva);
     if (!guardar()) {
-        u->setClave(claveAnterior);              
+        u->setClave(claveAnterior);              // no se pudo guardar: todo queda como estaba
         return ResultadoCambioClave::ErrorGuardado;
     }
     return ResultadoCambioClave::Ok;
 }
 
-
-
+// Pasos: 1) existe, 2) la clave es correcta, 3) el nombre nuevo es valido, distinto y libre,
+// 4) se cambia el nombre y se guarda (si falla el guardado, todo vuelve a como estaba).
 ResultadoCambioNombre GestorUsuarios::cambiarNombre(const QString &nombreActual,
                                                     const QString &nombreNuevo, const QString &clave)
 {
@@ -366,7 +361,7 @@ ResultadoCambioNombre GestorUsuarios::cambiarNombre(const QString &nombreActual,
     }
     Usuario *otro = buscar(nombreNuevo);
     if (otro != nullptr && otro != u) {
-        return ResultadoCambioNombre::NombreEnUso;     
+        return ResultadoCambioNombre::NombreEnUso;     // (cambiar solo mayusculas de TU nombre si se permite)
     }
 
     const QString nombreAnterior = u->getNombre();
@@ -378,8 +373,8 @@ ResultadoCambioNombre GestorUsuarios::cambiarNombre(const QString &nombreActual,
     return ResultadoCambioNombre::Ok;
 }
 
-
-
+// Se saca el nodo de la lista enlazada, se guarda el archivo y solo entonces se libera.
+// Si no se puede guardar, el nodo vuelve a su lugar.
 bool GestorUsuarios::eliminarCuenta(const QString &nombre)
 {
     Usuario *previo = nullptr;
@@ -404,7 +399,7 @@ bool GestorUsuarios::eliminarCuenta(const QString &nombre)
     }
     --total;
 
-    if (!guardar()) {                          
+    if (!guardar()) {                          // deshacer
         if (previo != nullptr) {
             previo->setSiguiente(actual);
         } else {
@@ -458,7 +453,7 @@ bool GestorUsuarios::marcarHistoriaVista(const QString &nombre)
     return guardar();
 }
 
-
+// ---------- Progreso por niveles ----------
 
 int GestorUsuarios::nivelesCompletados(const QString &nombre) const
 {
@@ -467,7 +462,7 @@ int GestorUsuarios::nivelesCompletados(const QString &nombre) const
     return 0;
 }
 
-
+// Solo sube el progreso: repetir un nivel viejo no lo borra.
 bool GestorUsuarios::marcarNivelCompletado(const QString &nombre, int nivel)
 {
     Usuario *u = buscar(nombre);
@@ -481,7 +476,7 @@ bool GestorUsuarios::marcarNivelCompletado(const QString &nombre, int nivel)
     return true;
 }
 
-
+// ---------- EuroDolares ----------
 
 int GestorUsuarios::euroDolares(const QString &nombre) const
 {
@@ -490,8 +485,8 @@ int GestorUsuarios::euroDolares(const QString &nombre) const
     return 0;
 }
 
-
-
+// Suma (o resta, si es negativo) al saldo del usuario y lo guarda en el archivo.
+// El saldo nunca baja de cero.
 bool GestorUsuarios::sumarEuroDolares(const QString &nombre, int cantidad)
 {
     Usuario *u = buscar(nombre);
@@ -507,7 +502,7 @@ bool GestorUsuarios::sumarEuroDolares(const QString &nombre, int cantidad)
     return guardar();
 }
 
-
+// ---------- Bolas (skins) ----------
 
 bool GestorUsuarios::tieneBola(const QString &nombre, int indice) const
 {
@@ -522,8 +517,8 @@ int GestorUsuarios::bolaEquipada(const QString &nombre) const
     return SkinBola::BASICA;
 }
 
-
-
+// Pasos: 1) usuario y bola validos, 2) no la tiene ya, 3) le alcanzan los EuroDolares,
+// 4) se descuenta y se guarda. Si no se puede guardar, se deja todo como estaba.
 ResultadoCompraBola GestorUsuarios::comprarBola(const QString &nombre, int indice)
 {
     Usuario *u = buscar(nombre);
@@ -552,7 +547,7 @@ ResultadoCompraBola GestorUsuarios::comprarBola(const QString &nombre, int indic
     return ResultadoCompraBola::Ok;
 }
 
-
+// Equipa una bola que el usuario ya tiene. Equipar la 0 (la basica) es lo mismo que "desequipar".
 bool GestorUsuarios::equiparBola(const QString &nombre, int indice)
 {
     Usuario *u = buscar(nombre);
@@ -563,13 +558,13 @@ bool GestorUsuarios::equiparBola(const QString &nombre, int indice)
     return guardar();
 }
 
-
+// El nivel 1 siempre esta abierto; los demas piden haber superado el anterior.
 bool GestorUsuarios::nivelDesbloqueado(const QString &nombre, int nivel) const
 {
     return nivel <= 1 || nivelesCompletados(nombre) >= nivel - 1;
 }
 
-
+// ---------- Controles ----------
 
 int GestorUsuarios::esquemaControles(const QString &nombre) const
 {
@@ -592,9 +587,9 @@ bool GestorUsuarios::setEsquemaControles(const QString &nombre, int esquema)
     return guardar();
 }
 
+// ---------- Records y ranking ----------
 
-
-
+// Solo se guarda si mejora: mas puntos, mas estrellas, o menos tiempo en ese nivel.
 bool GestorUsuarios::registrarResultado(const QString &nombre, int nivel, int puntos, int tiempoS, int estrellas)
 {
     Usuario *u = buscar(nombre);
@@ -638,8 +633,8 @@ bool GestorUsuarios::restablecerDatos(const QString &nombre)
     return guardar();
 }
 
-
-
+// Copia los datos de la lista enlazada a un arreglo dinamico y lo ordena por insercion:
+// mas puntos primero; si empatan, mas niveles; si empatan, menos tiempo; luego por nombre.
 EntradaRanking* GestorUsuarios::obtenerRanking(int &cuantos) const
 {
     cuantos = total;
@@ -656,7 +651,7 @@ EntradaRanking* GestorUsuarios::obtenerRanking(int &cuantos) const
             return a.niveles > b.niveles;
         }
         if (a.tiempoS != b.tiempoS) {
-            
+            // sin tiempo (0) cuenta como el peor
             if (a.tiempoS == 0) return false;
             if (b.tiempoS == 0) return true;
             return a.tiempoS < b.tiempoS;
@@ -669,7 +664,7 @@ EntradaRanking* GestorUsuarios::obtenerRanking(int &cuantos) const
     while (actual != nullptr) {
         EntradaRanking nueva{ actual->getNombre(), actual->getNivelesCompletados(),
                              actual->puntosTotales(), actual->tiempoTotalS() };
-        int i = n - 1;                       
+        int i = n - 1;                       // insercion ordenada
         while (i >= 0 && va_antes(nueva, lista[i])) {
             lista[i + 1] = lista[i];
             --i;

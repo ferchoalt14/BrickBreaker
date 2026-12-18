@@ -1,7 +1,7 @@
 #ifndef CATALOGOBLOQUES_H
 #define CATALOGOBLOQUES_H
 #include <QColor>
-#include <vector>
+#include "rangocatalogo.h"
 
 class MotorJuego;
 
@@ -31,7 +31,7 @@ struct DatosBloque {
     int rachaMinima = 0;
     void (*alGolpear)(MotorJuego &, int fila, int columna) = nullptr;
     void (*alDestruir)(MotorJuego &, int fila, int columna) = nullptr;
-    std::vector<ColoresBloque> colores; // orden: 1 golpe, 2 golpes, 3 golpes...
+    ColoresBloque colores[8] = {}; // indice 0 = 1 golpe, 1 = 2 golpes...
 };
 class CatalogoBloques {
 public:
@@ -42,7 +42,7 @@ public:
     static DatosBloque regenerador();
     static DatosBloque reforzador();
     static DatosBloque explosivo();
-    static const std::vector<DatosBloque>& todos();
+    static RangoCatalogo<DatosBloque> todos();
     static const DatosBloque& datos(TipoBloque tipo);
     static TipoBloque desdeLetra(char letra);
     static TipoBloque elegir(char letra, int nivel, bool libre, int racha, int azar);

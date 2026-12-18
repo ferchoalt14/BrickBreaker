@@ -19,7 +19,7 @@ Bloque::~Bloque()
 void Bloque::crear(QGraphicsScene *nuevaEscena, double x, double y, TipoBloque nuevoTipo,
                    double nuevoAncho, double nuevoAlto)
 {
-    destruir();   
+    destruir();   // por si la celda ya tenia un ladrillo
 
     escena = nuevaEscena;
     tipo = nuevoTipo;
@@ -34,85 +34,16 @@ void Bloque::crear(QGraphicsScene *nuevaEscena, double x, double y, TipoBloque n
     aplicarEstilo();
 }
 
-<<<<<<< HEAD
 // Los colores se editan en catalogobloques.cpp, no en esta funcion.
 void Bloque::aplicarEstilo()
 {
     const auto &colores = definicion().colores;
     ColoresBloque c{QColor("#aaaaaa"), QColor("#555555"), QColor("#222222")};
-    if (!colores.empty()) {
-        int indice = qBound(0, golpesRestantes - 1, static_cast<int>(colores.size()) - 1);
-        c = colores[indice];
-    }
+    int indice = qBound(0, golpesRestantes - 1, int(sizeof(colores) / sizeof(colores[0])) - 1);
+    while (indice >= 0 && !colores[indice].claro.isValid()) { --indice; }
+    if (indice >= 0) { c = colores[indice]; }
+    // Sin colores configurados, conserva el gris de respaldo.
     // Degradado vertical para dar efecto metalico
-=======
-
-void Bloque::aplicarEstilo()
-{
-    QColor claro, oscuro, borde;
-
-    switch (tipo) {
-    case TipoBloque::Regenerador:
-        claro = QColor(golpesRestantes == Config::REGENERADOR_VIDA ? "#a6ff69" : "#48bc78");
-        oscuro = QColor("#07552a");
-        borde = QColor("#39ff88");
-        break;
-    case TipoBloque::Reforzador:
-        claro = QColor(golpesRestantes > 1 ? "#55f7ff" : "#2689ad");
-        oscuro = QColor("#163572");
-        borde = QColor("#ffe66a");
-        break;
-    case TipoBloque::Normal:            
-        claro = QColor("#9aa7b4");
-        oscuro = QColor("#4d5963");
-        borde = QColor("#262d34");
-        break;
-    case TipoBloque::Reforzado:         
-        if (golpesRestantes >= 2) {
-            claro = QColor("#6f9bc4");
-            oscuro = QColor("#2f4f6e");
-            borde = QColor("#16293b");
-        } else {
-            claro = QColor("#d08a4a");
-            oscuro = QColor("#7a3f1b");
-            borde = QColor("#3d1d0a");
-        }
-        break;
-    case TipoBloque::Blindado:          
-        if (golpesRestantes >= 3) {
-            claro = QColor("#9a86d6");
-            oscuro = QColor("#3f2f75");
-            borde = QColor("#1f1640");
-        } else if (golpesRestantes == 2) {
-            claro = QColor("#6f9bc4");
-            oscuro = QColor("#2f4f6e");
-            borde = QColor("#16293b");
-        } else {
-            claro = QColor("#d08a4a");
-            oscuro = QColor("#7a3f1b");
-            borde = QColor("#3d1d0a");
-        }
-        break;
-    case TipoBloque::Explosivo:         
-        if (golpesRestantes >= 2) {
-            claro = QColor("#ff5a4a");
-            oscuro = QColor("#8f1a14");
-            borde = QColor("#ffb02e");
-        } else {
-            claro = QColor("#fff07a");
-            oscuro = QColor("#e8590c");
-            borde = QColor("#ffffff");
-        }
-        break;
-    case TipoBloque::Indestructible:    
-        claro = QColor("#4a5058");
-        oscuro = QColor("#1b1e23");
-        borde = QColor("#00e5ff");
-        break;
-    }
-
-    
->>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
     QLinearGradient degradado(0, 0, 0, 1);
     degradado.setCoordinateMode(QGradient::ObjectBoundingMode);
     degradado.setColorAt(0.0, c.claro);
@@ -122,11 +53,7 @@ void Bloque::aplicarEstilo()
     item->setPen(QPen(c.borde, 1));
 }
 
-<<<<<<< HEAD
 // Aplica la durabilidad definida en el catalogo.
-=======
-
->>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
 bool Bloque::recibirGolpe()
 {
     if (!activo) {
@@ -139,33 +66,11 @@ bool Bloque::recibirGolpe()
     if (golpesRestantes <= 0) {
         destruir();
         return true;
-<<<<<<< HEAD
-=======
-    case TipoBloque::Regenerador:
-    case TipoBloque::Reforzador:
-    case TipoBloque::Reforzado:
-    case TipoBloque::Blindado:
-    case TipoBloque::Explosivo:
-        proximaRegeneracion = -1;
-        --golpesRestantes;
-        if (golpesRestantes <= 0) {
-            destruir();
-            return true;
-        }
-        aplicarEstilo();            
-        return false;
-    case TipoBloque::Indestructible:
-        return false;
->>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
     }
     aplicarEstilo();
     return false;
 }
 
-<<<<<<< HEAD
-=======
-
->>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
 void Bloque::regenerar(qint64 tiempoJuegoMs)
 {
     const auto &d = definicion();
@@ -177,12 +82,7 @@ void Bloque::regenerar(qint64 tiempoJuegoMs)
     aplicarEstilo();
 }
 
-<<<<<<< HEAD
 bool Bloque::reforzar(int tope)
-=======
-
-bool Bloque::reforzar()
->>>>>>> 912a6878d64528b7607a95856f31921355f06ae6
 {
     if (!activo || !esDestructible() || !definicion().admiteRefuerzo || golpesRestantes >= tope) { return false; }
     ++golpesRestantes;

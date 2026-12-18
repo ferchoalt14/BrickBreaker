@@ -26,4 +26,4 @@ private:
     QPushButton *btnSalir;
 };
 
-#endif 
+#endif // STARTSCREEN_H

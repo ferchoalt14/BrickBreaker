@@ -1,0 +1,166 @@
+BRICKBREAKER - GUIA PARA MODIFICAR EL JUEGO
+==========================================
+Abre CMakeLists.txt desde Qt Creator con tu kit Qt 6 (Widgets y Multimedia).
+Usa una carpeta de compilacion nueva. El proyecto mantiene la estructura de
+matriz dinamica, lista enlazada, pila, cola e hilo de fisicas original.
+
+1. DONDE CAMBIAR CADA COSA
+---------------------------
+catalogobloques.cpp   : funcion de cada bloque: vida, colores, habilidades,
+                        probabilidades y niveles de aparicion aleatoria.
+catalogobloques.h     : lista de tipos (cada tipo tiene una letra unica).
+catalogopowerups.cpp  : funcion de cada power-up: icono, color, duracion,
+                        niveles, peso de aparicion, velocidad de caida y efecto.
+catalogopowerups.h    : lista de tipos y propiedades disponibles.
+configfisicas.h       : gravedad, rebotes, angulos, limites y suelo.
+fisicabola.cpp        : formulas de movimiento y colisiones.
+configjuego.h         : mapas, filas, columnas, vidas, velocidad por nivel,
+                        probabilidad global de power-ups, tiempo y puntajes.
+
+2. BLOQUES
+----------
+Cada bloque tiene su propia funcion en CatalogoBloques. Los colores se
+especifican en grupos de tres: claro, oscuro y borde. El indice 0 se usa
+cuando queda 1 golpe, el indice 1 cuando quedan 2 y asi sucesivamente.
+Hay 8 posiciones de color (indices 0 a 7). Si falta un color se busca
+el anterior; si no hay ninguno se usa gris. La vida puede superar 8.
+
+Ejemplo: un bloque dorado de 4 golpes, con 10% de probabilidad en celdas N
+entre niveles 3 y 6, y 5% en modo libre desde la tercera ronda (racha 2):
+
+    DatosBloque CatalogoBloques::dorado()
+    {
+        DatosBloque d;
+        d.tipo = TipoBloque::Dorado;
+        d.vida = 4;
+        d.probabilidad = 10;
+        d.nivelMinimo = 3;
+        d.nivelMaximo = 6;
+        d.probabilidadLibre = 5;
+        d.rachaMinima = 2;
+        d.colores[0] = {QColor("#ffe87c"), QColor("#b88719"), QColor("#fff4ad")};
+        return d;
+    }
+
+Para incorporarlo:
+  1) En catalogobloques.h agrega Dorado = 'D' al enum TipoBloque y declara
+     static DatosBloque dorado(); en CatalogoBloques.
+  2) Copia la funcion anterior en catalogobloques.cpp.
+  3) Agrega dorado() a la lista de CatalogoBloques::todos().
+  4) Posicion: escribe D en la fila y columna que quieras de los mapas de
+     configjuego.h. Las coordenadas de pantalla se calculan en crearNivel.
+     Los mapas explicitos tienen prioridad sobre el sorteo y los rangos.
+
+Las probabilidades son porcentajes absolutos por celda N y se evalúan en el
+orden de registro. Mantener la suma <= 100 deja espacio para bloques normales.
+La campana no reemplaza aleatoriamente N por indestructibles, para conservar
+la puntuacion maxima calculada a partir del mapa. Los indestructibles se
+pueden colocar directamente en los mapas.
+
+Propiedades extra:
+  destructible       = false para que no se rompa.
+  regeneracionMs     = intervalo entre recuperaciones de un golpe; 0 desactiva.
+  radioRefuerzo      = alcance de refuerzo a vecinos; 0 desactiva.
+  topeRefuerzo       = vida maxima de los vecinos que refuerza.
+  radioExplosion     = alcance al romperse; 0 desactiva.
+  golpesExplosion    = cantidad de golpes a cada vecino.
+  admiteRefuerzo     = permite que lo fortalezca otro bloque.
+  laserAtraviesa     = permite continuar el rayo al siguiente ladrillo.
+
+3. POWER-UPS
+------------
+Ejemplo: un power-up que triplica los puntos por 15 segundos, desde nivel 4:
+
+    DatosPowerUp CatalogoPowerUps::puntosTriples()
+    {
+        DatosPowerUp d;
+        d.tipo = TipoPowerUp::PuntosTriples;
+        d.letra = "x3";
+        d.icono = "";
+        d.mensaje = "Puntos triples";
+        d.color = QColor("#ffcc00");
+        d.duracionS = 15;
+        d.peso = 2;
+        d.nivelMinimo = 4;
+        d.nivelMaximo = 6;
+        d.modoLibre = true;
+        d.rachaMinima = 0;
+        d.velocidadCaida = 3.0;
+        d.multiplicadorPuntos = 3;
+        return d;
+    }
+
+  1) En catalogopowerups.h agrega PuntosTriples ANTES de Cantidad al enum
+     y declara static DatosPowerUp puntosTriples(); en CatalogoPowerUps.
+  2) Copia la funcion en catalogopowerups.cpp.
+  3) Agrega puntosTriples() en CatalogoPowerUps::todos().
+  4) Si deseas imagen, agregala en images y resources.qrc; usa su ruta
+     :/images/nombre.png. Sin imagen se muestra la letra con el color.
+
+El motor aplica automaticamente los efectos configurables:
+  factorPaleta        : 2.0 duplica el ancho; 0.5 lo reduce a la mitad.
+  multiplicadorPuntos: 3 triplica los puntos; 1 no cambia nada.
+  golpesLaser        : cantidad de golpes del laser; 0 lo desactiva.
+  pelotasExtra       : cantidad de pelotas adicionales (maximo 7).
+  bolasReserva       : bolas guardadas en la pila al recogerlo.
+  sonidoNegativo     : true reproduce el sonido de penalizacion.
+
+Usa duracionS > 0 para los efectos temporales (paleta, puntos, laser y
+multipelota); duracionS = 0 para efectos instantaneos (bola de reserva).
+Se pueden combinar propiedades en la misma funcion.
+Para mecanicas completamente nuevas hay callbacks opcionales alActivar y
+alTerminar (power-ups), alGolpear y alDestruir (bloques). Ejemplo dentro de
+una funcion del catalogo: d.alActivar = [](MotorJuego &motor) {
+    motor.sumarPuntos(250);
+};
+Los catalogos son amigos del motor para poder llamar sus funciones privadas.
+Un efecto personalizado temporal debe restaurar su estado en alTerminar;
+si modifica estado persistente tambien debe contemplar el reinicio de nivel.
+
+PROBABILIDAD: primero se comprueba POWERUP_PROBABILIDAD (0.12 = 12%) y
+POWERUP_ENFRIAMIENTO_MS en configjuego.h. Si pasa ese sorteo, se elige un tipo
+proporcionalmente a su peso entre los tipos habilitados en ese nivel.
+Con pesos 3, 2, 2, 2, 2, 1 el total es 12; peso 3 representa 25% de las
+capsulas sorteadas y 3% de los bloques elegibles (12% x 25%). Los niveles
+pueden sumar un peso extra a Multipelota mediante pesoMultipelota.
+Peso 0 deshabilita el tipo. La lluvia del modo libre respeta los tipos
+habilitados y su rango de rachas, pero no usa el sorteo normal de pesos.
+
+4. FISICAS
+----------
+configfisicas.h:
+  GRAVEDAD             = 0.0 por defecto. Prueba 0.03 para una caida gradual.
+  REBOTE_PARED         = 1.0 (conserva la componente normal del impacto).
+  REBOTE_BLOQUE        = 1.0 (igual, para ladrillos).
+  REBOTE_PALETA        = 1.0 (multiplica la velocidad de salida de la paleta).
+  ANGULO_INICIAL       = 25 grados, medidos desde la vertical.
+  ANGULO_MAX_PALETA    = 60 grados, limite del rebote en el borde.
+  REBOTAR_EN_SUELO     = false (pierde la pelota al caer); true la rebota.
+  ANGULO_ABANICO       = apertura del abanico para la multipelota.
+  VELOCIDAD_MINIMA y VELOCIDAD_LIMITE_FISICA acotan los cambios de magnitud
+  provocados por gravedad y rebotes modificados.
+En configjuego.h puedes cambiar velocidadPelota, velocidadMaxima y
+aceleracion en cada nivel, y las constantes LIBRE_VELOCIDAD... en modo libre.
+Valores extremos pueden hacer que la pelota atraviese bloques entre cuadros;
+prueba cambios graduales. La aceleracion de nivel reajusta la velocidad
+periodicamente igual que en el juego original.
+
+5. ESTRUCTURAS Y VERIFICACION
+---------------
+Se conservaron las 72 unidades .cpp/.h originales de la raiz y sus recursos.
+Se agregaron dos catalogos y un encabezado de configuracion de fisicas.
+No quedan operadores ternarios en los archivos C++ (los signos de pregunta
+que quedan pertenecen a textos de la interfaz). Todos los recursos listados
+en resources.qrc existen. No se incluyo el historial .git, la configuracion
+personal de Qt Creator ni la copia duplicada del proyecto dentro de sounds;
+la carpeta de audio real y las imagenes se mantienen.
+En esta revision se eliminaron los usos de std::vector. Los catalogos son
+arreglos C++ tradicionales estaticos y RangoCatalogo solo permite recorrerlos
+mediante un puntero y una cantidad (begin/end); no administra memoria. La lluvia usa un
+arreglo local de capacidad CANTIDAD_POWERUPS y un contador. La grilla sigue
+siendo Bloque**; la multipelota y capsulas siguen siendo listas enlazadas
+manuales, y se conservan Cola y Pila manuales. QStringList en audio y tabla
+GUI y std::array en creditos no gestionan bloques, pelotas ni power-ups.
+
+No se pudo compilar o ejecutar con Qt 6 en el entorno de entrega porque
+no esta instalado el SDK. Compila en Qt Creator antes de entregar o presentar.

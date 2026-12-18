@@ -48,4 +48,4 @@ private:
     QPushButton *btnVolver;
 };
 
-#endif 
+#endif // LOGINSCREEN_H
